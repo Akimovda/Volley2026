@@ -16,20 +16,20 @@ $rankNumerals = [1=>'I', 2=>'II', 3=>'III', 4=>'IV', 5=>'V', 6=>'VI', 7=>'VII', 
 @endphp
 
 <div style="overflow-x:auto">
-    <table class="table" style="border-collapse:collapse;font-size:13px;min-width:100%">
+    <table class="table" style="border-collapse:collapse;font-size:1.3rem;min-width:100%">
         <thead>
             <tr style="border-bottom:2px solid rgba(128,128,128,.2)">
-                <th class="p-1" style="text-align:center;width:28px">#</th>
-                <th class="p-1" style="text-align:left;min-width:120px">{{ __('tournaments.standings_col_team') }}</th>
+                <th class="p-1" style="text-align:center;width:2.8rem">#</th>
+                <th class="p-1" style="text-align:left;min-width:12rem">{{ __('tournaments.standings_col_team') }}</th>
                 @foreach($teamIds as $idx => $tid)
-                <th class="p-1" style="text-align:center;width:50px;color:#6b7280">{{ $idx + 1 }}</th>
+                <th class="p-1" style="text-align:center;width:5rem;color:#6b7280">{{ $idx + 1 }}</th>
                 @endforeach
-                <th class="p-1" style="text-align:center;width:34px" title="{{ __('tournaments.crosstable_matches') }}">{{ __('tournaments.matches_short') }}</th>
-                <th class="p-1" style="text-align:center;width:34px" title="{{ __('tournaments.crosstable_wins') }}">{{ __('tournaments.wins_short') }}</th>
-                <th class="p-1" style="text-align:center;width:52px">{{ __('tournaments.sets_short') }}</th>
-                <th class="p-1" style="text-align:center;width:44px">{{ __('tournaments.points_short') }}</th>
-                <th class="p-1" style="text-align:center;width:56px">{{ __('tournaments.balls_ratio') }}</th>
-                <th class="p-1" style="text-align:center;width:46px">{{ __('tournaments.place_short') }}</th>
+                <th class="p-1" style="text-align:center;width:3.4rem" title="{{ __('tournaments.crosstable_matches') }}">{{ __('tournaments.matches_short') }}</th>
+                <th class="p-1" style="text-align:center;width:3.4rem" title="{{ __('tournaments.crosstable_wins') }}">{{ __('tournaments.wins_short') }}</th>
+                <th class="p-1" style="text-align:center;width:5.2rem">{{ __('tournaments.sets_short') }}</th>
+                <th class="p-1" style="text-align:center;width:4.4rem">{{ __('tournaments.points_short') }}</th>
+                <th class="p-1" style="text-align:center;width:5.6rem">{{ __('tournaments.balls_ratio') }}</th>
+                <th class="p-1" style="text-align:center;width:4.6rem">{{ __('tournaments.place_short') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -49,7 +49,7 @@ $rankNumerals = [1=>'I', 2=>'II', 3=>'III', 4=>'IV', 5=>'V', 6=>'VI', 7=>'VII', 
             };
             @endphp
             <tr style="{{ $isOutsider ? 'opacity:0.65' : '' }}">
-                <td style="text-align:center;color:#6b7280;padding:4px">{{ $rowIdx + 1 }}</td>
+                <td style="text-align:center;color:#6b7280;padding:.4rem">{{ $rowIdx + 1 }}</td>
                 <td class="p-1">
                     <div class="b-600 cd">@include('tournaments._partials.team_name_link', ['team' => $standing?->team])@if($isOutsider) <span class="f-12" style="font-weight:400"> · аут.</span>@endif</div>
                     @include('tournaments._partials.team_roster_line', ['team' => $standing?->team, 'class' => 'f-12', 'style' => 'color:#6b7280', 'showAvatar' => true])
@@ -91,15 +91,15 @@ $rankNumerals = [1=>'I', 2=>'II', 3=>'III', 4=>'IV', 5=>'V', 6=>'VI', 7=>'VII', 
                 @if($cellHref)
                 <td style="text-align:center;padding:0;{{ $cellStyle }}"><a href="{{ $cellHref }}" class="crosstable-cell-link">{{ $cellText }}</a></td>
                 @else
-                <td style="text-align:center;padding:4px 2px;{{ $cellStyle }}">{{ $cellText }}</td>
+                <td style="text-align:center;padding:.4rem 2px;{{ $cellStyle }}">{{ $cellText }}</td>
                 @endif
                 @endforeach
-                <td style="text-align:center;padding:4px"><span class="b-600 alert-info pt-05 pb-05 p-1">{{ $standing?->played ?? '—' }}</span></td>
-                <td style="text-align:center;padding:4px"><span class="b-600 alert-success pt-05 pb-05 p-1">{{ $standing?->wins ?? '—' }}</span></td>
-                <td style="text-align:center;padding:4px">{{ $standing ? ($standing->sets_won . ':' . $standing->sets_lost) : '—' }}</td>
-                <td class="b-600" style="text-align:center;padding:4px">{{ $standing?->rating_points ?? '—' }}</td>
-                <td style="text-align:center;padding:4px;font-size:12px;color:#6b7280">{{ $standing ? ($cleanPs . ':' . $cleanPc) : '—' }}</td>
-                <td style="text-align:center;padding:4px 2px;border-radius:4px;{{ $rankStyle }}">{{ $rankLabel }}</td>
+                <td style="text-align:center;padding:.4rem"><span class="b-600 alert-info pt-05 pb-05 p-1">{{ $standing?->played ?? '—' }}</span></td>
+                <td style="text-align:center;padding:.4rem"><span class="b-600 alert-success pt-05 pb-05 p-1">{{ $standing?->wins ?? '—' }}</span></td>
+                <td style="text-align:center;padding:.4rem">{{ $standing ? ($standing->sets_won . ':' . $standing->sets_lost) : '—' }}</td>
+                <td class="b-600" style="text-align:center;padding:.4rem">{{ $standing?->rating_points ?? '—' }}</td>
+                <td style="text-align:center;padding:.4rem;font-size:1.2rem;color:#6b7280">{{ $standing ? ($cleanPs . ':' . $cleanPc) : '—' }}</td>
+                <td style="text-align:center;padding:.4rem 2px;border-radius:.4rem;{{ $rankStyle }}">{{ $rankLabel }}</td>
             </tr>
             @endforeach
         </tbody>

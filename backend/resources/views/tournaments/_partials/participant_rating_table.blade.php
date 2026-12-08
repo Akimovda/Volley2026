@@ -29,7 +29,7 @@ $direction = $ratingData['direction'];
         <table class="table f-14">
             <thead>
                 <tr>
-                    <th class="p-1" rowspan="2" style="width:32px;text-align:left;vertical-align:bottom">#</th>
+                    <th class="p-1" rowspan="2" style="width:3.2rem;text-align:left;vertical-align:bottom">#</th>
                     <th class="p-1" rowspan="2" style="text-align:left;vertical-align:bottom">{{ __('tournaments.stats_col_player') }}</th>
                     <th class="p-1" colspan="{{ $hasPoints ? 3 : 2 }}" style="text-align:center;border-bottom:1px solid rgba(128,128,128,.15)">{{ __('tournaments.in_tournament') }}</th>
                     <th class="p-1" colspan="3" style="text-align:center;border-bottom:1px solid rgba(128,128,128,.15)">{{ __('tournaments.overall_rating') }}</th>
@@ -57,7 +57,7 @@ $direction = $ratingData['direction'];
                     </td>
                     <td class="p-1">
                         <div class="d-flex gap-1" style="align-items:center">
-                            <img src="{{ $r['user']?->profile_photo_url }}" alt="" loading="lazy" style="width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0">
+                            <img src="{{ $r['user']?->profile_photo_url }}" alt="" loading="lazy" style="width:2.4rem;height:2.4rem;border-radius:50%;object-fit:cover;flex-shrink:0">
                             <a href="{{ route('users.show', $r['user_id']) }}" class="blink b-600">{{ $r['user']?->displayName() ?? '#' . $r['user_id'] }}</a>
                             @if($event->tournament_mvp_user_id && (int) $event->tournament_mvp_user_id === (int) $r['user_id'])
                             <span class="f-13" title="MVP турнира (назначен организатором)"><x-ico name="trophy" size="1em" /> MVP</span>

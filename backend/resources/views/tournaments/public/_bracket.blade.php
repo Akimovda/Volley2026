@@ -2,30 +2,30 @@
 @include('tournaments._partials.flip_score_css')
 <style>
 /* ───── Tournament Bracket ───── */
-.bk-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 16px}
+.bk-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:.4rem 2px 1.6rem}
 .bk-inner{position:relative;display:inline-block;min-width:max-content}
 .bk-rounds{display:flex;align-items:flex-start}
-.bk-col{flex-shrink:0;width:244px}
-.bk-col-gap{width:56px;flex-shrink:0}
+.bk-col{flex-shrink:0;width:24.4rem}
+.bk-col-gap{width:5.6rem;flex-shrink:0}
 .bk-col-label{
     text-align:center;font-size:.85rem;font-weight:700;
     letter-spacing:.07em;text-transform:uppercase;
-    color:#9ca3af;margin-bottom:12px;height:22px;line-height:22px;
+    color:#9ca3af;margin-bottom:1.2rem;height:2.2rem;line-height:2.2rem;
 }
 .bk-matches{display:flex;flex-direction:column}
 
 /* ── Карточка матча ── */
 .bk-match{
-    width:244px;background:#fff;
+    width:24.4rem;background:#fff;
     border:1.5px solid rgba(0,0,0,.09);
-    border-left:3px solid #2967BA;
-    border-radius:12px;overflow:hidden;
-    box-shadow:0 1px 5px rgba(0,0,0,.07);
+    border-left:.3rem solid #2967BA;
+    border-radius:1.2rem;overflow:hidden;
+    box-shadow:0 1px .5rem rgba(0,0,0,.07);
 }
 .bk-match--completed{
     border-color:rgba(16,185,129,.28);
     border-left-color:#10b981;
-    box-shadow:0 2px 8px rgba(16,185,129,.1);
+    box-shadow:0 2px .8rem rgba(16,185,129,.1);
 }
 .bk-match--empty{border-color:rgba(0,0,0,.07);border-left-color:#d1d5db}
 .bk-match--cancelled{border-color:rgba(0,0,0,.07);border-left-color:#d1d5db;opacity:.65}
@@ -34,14 +34,14 @@
 
 /* ── Bracket reset: GF2 отменён (reset не потребовался) ── */
 .bk-cancelled-note{
-    padding:16px 10px;text-align:center;
+    padding:1.6rem 1rem;text-align:center;
     font-size:.78rem;color:#9ca3af;font-style:italic;
 }
 
 /* ── Шапка матча ── */
 .bk-header{
-    display:flex;align-items:center;gap:6px;
-    height:30px;padding:0 10px;
+    display:flex;align-items:center;gap:.6rem;
+    height:3rem;padding:0 1rem;
     background:rgba(0,0,0,.025);
     border-bottom:1px solid rgba(0,0,0,.07);
     font-size:.73rem;color:#6b7280;font-weight:700;
@@ -49,7 +49,7 @@
 }
 .bk-court{
     background:rgba(41,103,186,.11);color:#2967BA;
-    border-radius:5px;padding:2px 6px;
+    border-radius:.5rem;padding:2px .6rem;
     font-size:.68rem;font-weight:700;flex-shrink:0;
 }
 .bk-time{margin-left:auto;font-size:.68rem;opacity:.6;flex-shrink:0}
@@ -58,28 +58,28 @@
 /* ── Секция команды ── */
 .bk-team{
     display:flex;align-items:center;
-    padding:8px 10px;gap:10px;
+    padding:.8rem 1rem;gap:1rem;
     border-bottom:1px solid rgba(0,0,0,.06);
-    min-height:52px;
+    min-height:5.2rem;
 }
 .bk-team:last-child{border-bottom:none}
 .bk-team--win{background:rgba(16,185,129,.07)}
 
 /* ── Список игроков ── */
-.bk-players{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.bk-players{flex:1;display:flex;flex-direction:column;gap:.5rem;min-width:0}
 
 .bk-player{
-    display:flex;align-items:center;gap:8px;
+    display:flex;align-items:center;gap:.8rem;
     text-decoration:none;color:inherit;
     transition:opacity .15s;
 }
 .bk-player:hover{opacity:.75}
 
 .bk-player-avatar{
-    width:28px;height:28px;border-radius:50%;
+    width:2.8rem;height:2.8rem;border-radius:50%;
     object-fit:cover;flex-shrink:0;
     border:1.5px solid rgba(255,255,255,.9);
-    box-shadow:0 1px 3px rgba(0,0,0,.12);
+    box-shadow:0 1px .3rem rgba(0,0,0,.12);
 }
 .bk-player-avatar--initials{
     display:flex;align-items:center;justify-content:center;
@@ -96,7 +96,7 @@
 .bk-team--win .bk-player-name{color:#065f46;font-weight:700}
 
 /* ── Название команды (классика) + капитан ── */
-.bk-team-classic{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.bk-team-classic{flex:1;display:flex;flex-direction:column;gap:.6rem;min-width:0}
 .bk-team-name-link{
     font-size:.85rem;font-weight:700;color:#2967BA;text-decoration:none;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;
@@ -106,7 +106,7 @@
 
 /* ── Счёт ── */
 .bk-score{
-    width:32px;height:32px;border-radius:8px;
+    width:3.2rem;height:3.2rem;border-radius:.8rem;
     display:flex;align-items:center;justify-content:center;
     font-size:.9rem;font-weight:800;flex-shrink:0;
 }
@@ -114,10 +114,10 @@
 .bk-score--lose{background:rgba(0,0,0,.08);color:#6b7280}
 
 /* ── Матч за 3-е ── */
-.bk-third-section{margin-top:24px;padding-top:20px;border-top:1px dashed rgba(0,0,0,.1)}
+.bk-third-section{margin-top:2.4rem;padding-top:2rem;border-top:1px dashed rgba(0,0,0,.1)}
 .bk-third-section-label{
     font-size:.8rem;font-weight:700;color:#9ca3af;
-    text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;
+    text-transform:uppercase;letter-spacing:.07em;margin-bottom:1.2rem;
 }
 /* double_elim: бронза без дискретного матча — просто имя команды, без карточки счёта */
 .bk-third-place-name{font-size:.95rem;font-weight:700;color:#111827}
@@ -150,35 +150,35 @@ body.dark .bk-third-place-name{color:#e2e8f0}
 /* ───── Оформление 2026-11: крупнее, мягче, акценты победителя ───── */
 .bk-wrap{text-align:center}
 .bk-inner{text-align:left}
-.bk-col{width:264px}
+.bk-col{width:26.4rem}
 .bk-match{
-    width:264px;border-radius:16px;border:1px solid rgba(15,23,42,.08);border-left:4px solid #2967BA;
-    background:linear-gradient(#fff,#fbfcff);box-shadow:0 2px 10px rgba(15,23,42,.08);
+    width:26.4rem;border-radius:1.6rem;border:1px solid rgba(15,23,42,.08);border-left:.4rem solid #2967BA;
+    background:linear-gradient(#fff,#fbfcff);box-shadow:0 2px 1rem rgba(15,23,42,.08);
     transition:box-shadow .2s,transform .2s;
 }
-.bk-match:hover{box-shadow:0 10px 24px rgba(15,23,42,.15);transform:translateY(-1px)}
-.bk-match--completed{border-color:rgba(16,185,129,.3);border-left-color:#10b981;box-shadow:0 3px 12px rgba(16,185,129,.12)}
+.bk-match:hover{box-shadow:0 1rem 2.4rem rgba(15,23,42,.15);transform:translateY(-1px)}
+.bk-match--completed{border-color:rgba(16,185,129,.3);border-left-color:#10b981;box-shadow:0 .3rem 1.2rem rgba(16,185,129,.12)}
 .bk-match--live{border-color:rgba(220,38,38,.35);border-left-color:#dc2626;animation:bk-livepulse 2s infinite}
-@keyframes bk-livepulse{0%,100%{box-shadow:0 2px 10px rgba(220,38,38,.15)}50%{box-shadow:0 0 0 4px rgba(220,38,38,.12),0 3px 16px rgba(220,38,38,.3)}}
-.bk-header{height:34px;background:linear-gradient(90deg,rgba(41,103,186,.07),rgba(41,103,186,0));font-size:.76rem;color:#475569}
-.bk-live-pill{display:inline-flex;align-items:center;gap:5px;background:#dc2626;color:#fff;border-radius:999px;padding:1px 9px;font-size:.66rem;font-weight:800;letter-spacing:.04em;flex-shrink:0;margin-left:auto}
-.bk-live-pill i{width:6px;height:6px;border-radius:50%;background:#fff;animation:bk-livepulse-dot 1.2s infinite}
+@keyframes bk-livepulse{0%,100%{box-shadow:0 2px 1rem rgba(220,38,38,.15)}50%{box-shadow:0 0 0 .4rem rgba(220,38,38,.12),0 .3rem 1.6rem rgba(220,38,38,.3)}}
+.bk-header{height:3.4rem;background:linear-gradient(90deg,rgba(41,103,186,.07),rgba(41,103,186,0));font-size:.76rem;color:#475569}
+.bk-live-pill{display:inline-flex;align-items:center;gap:.5rem;background:#dc2626;color:#fff;border-radius:99.9rem;padding:1px .9rem;font-size:.66rem;font-weight:800;letter-spacing:.04em;flex-shrink:0;margin-left:auto}
+.bk-live-pill i{width:.6rem;height:.6rem;border-radius:50%;background:#fff;animation:bk-livepulse-dot 1.2s infinite}
 @keyframes bk-livepulse-dot{0%,100%{opacity:1}50%{opacity:.35}}
-.bk-team{min-height:58px;padding:9px 12px;position:relative}
+.bk-team{min-height:5.8rem;padding:.9rem 1.2rem;position:relative}
 .bk-team--win{background:linear-gradient(90deg,rgba(16,185,129,.16),rgba(16,185,129,.03))}
-.bk-team--win::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#10b981}
+.bk-team--win::before{content:'';position:absolute;left:0;top:0;bottom:0;width:.3rem;background:#10b981}
 .bk-player-name,.bk-team-name-link{font-size:.9rem}
-.bk-flip{display:inline-flex;font-size:30px;flex-shrink:0;line-height:1}
+.bk-flip{display:inline-flex;font-size:3rem;flex-shrink:0;line-height:1}
 .bk-team:not(.bk-team--win) .bk-flip{opacity:.5;filter:saturate(.35)}
-.bk-col-label{display:flex;align-items:center;justify-content:center;gap:6px}
+.bk-col-label{display:flex;align-items:center;justify-content:center;gap:.6rem}
 .bk-col-label--final{color:#b45309}
-.bk-ribbon{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;font-weight:800;font-size:.85rem;letter-spacing:.01em}
+.bk-ribbon{display:flex;align-items:center;justify-content:center;gap:.8rem;padding:.9rem 1.2rem;font-weight:800;font-size:.85rem;letter-spacing:.01em}
 .bk-ribbon--champ{background:linear-gradient(90deg,#f59e0b,#fcd34d,#f59e0b);color:#3b2a05}
 .bk-ribbon--bronze{background:linear-gradient(90deg,#c2763a,#e6a574,#c2763a);color:#2b1606}
 .bk-ribbon span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bk-third-section{text-align:center}
 .bk-third-section .bk-match{margin:0 auto;text-align:left}
-.bk-third-section-label{display:flex;align-items:center;justify-content:center;gap:6px}
+.bk-third-section-label{display:flex;align-items:center;justify-content:center;gap:.6rem}
 @media (max-width:600px){.bk-wrap{scroll-snap-type:x proximity}.bk-col{scroll-snap-align:center}}
 body.dark .bk-match{background:linear-gradient(#1e293b,#18222f)}
 body.dark .bk-header{background:linear-gradient(90deg,rgba(59,130,246,.14),rgba(59,130,246,0));color:#94a3b8}
@@ -186,24 +186,24 @@ body.dark .bk-team--win{background:linear-gradient(90deg,rgba(16,185,129,.22),rg
 body.dark .bk-col-label--final{color:#fbbf24}
 
 /* подписи источника: «Гр. A · 1 место» цветом группы; «Победитель матча N» в пустых слотах */
-.bk-nameline{display:flex;align-items:center;gap:8px;min-width:0}
+.bk-nameline{display:flex;align-items:center;gap:.8rem;min-width:0}
 .bk-nameline .bk-team-name-link{flex:1;min-width:0}
-.bk-src{display:inline-flex;align-items:center;flex-shrink:0;background:var(--gc,#64748b);color:#fff;border-radius:6px;padding:1px 7px;font-size:.62rem;font-weight:700;letter-spacing:.02em;line-height:1.5;white-space:nowrap}
+.bk-src{display:inline-flex;align-items:center;flex-shrink:0;background:var(--gc,#64748b);color:#fff;border-radius:.6rem;padding:1px .7rem;font-size:.62rem;font-weight:700;letter-spacing:.02em;line-height:1.5;white-space:nowrap}
 .bk-src--line{align-self:flex-start;margin-bottom:1px}
 
 /* ── Симметричная сетка: ФИНАЛ по центру ── */
-.bk-rounds--sym{margin-top:96px}
-.bk-col--final{width:300px}
-.bk-col--final .bk-match{width:300px;box-shadow:0 8px 28px rgba(245,158,11,.22);border-left-color:#f59e0b}
+.bk-rounds--sym{margin-top:9.6rem}
+.bk-col--final{width:30rem}
+.bk-col--final .bk-match{width:30rem;box-shadow:0 .8rem 2.8rem rgba(245,158,11,.22);border-left-color:#f59e0b}
 .bk-col--final .bk-match--completed{border-left-color:#f59e0b}
-.bk-hero{position:absolute;left:0;right:0;bottom:calc(100% + 14px);text-align:center;color:#b45309}
+.bk-hero{position:absolute;left:0;right:0;bottom:calc(100% + 1.4rem);text-align:center;color:#b45309}
 .bk-hero svg{display:block;margin:0 auto 2px}
 .bk-hero-title{font-size:2rem;font-weight:900;letter-spacing:.18em;line-height:1;background:linear-gradient(90deg,#2563eb,#7c3aed 45%,#e7612f);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:uppercase}
-.bk-hero-date{font-size:.9rem;font-weight:600;color:#64748b;margin-top:4px}
-.bk-hero-dots{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:8px}
+.bk-hero-date{font-size:.9rem;font-weight:600;color:#64748b;margin-top:.4rem}
+.bk-hero-dots{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-top:.8rem}
 .bk-hero-dots i{display:block;background:linear-gradient(135deg,#38bdf8,#6366f1);transform:rotate(45deg);border-radius:2px}
 body.dark .bk-hero-date{color:#94a3b8}
-.bk-scroll-hint{text-align:center;font-size:.8rem;color:#94a3b8;margin:-4px 0 6px}
+.bk-scroll-hint{text-align:center;font-size:.8rem;color:#94a3b8;margin:-.4rem 0 .6rem}
 body.dark .bk-hero{color:#fbbf24}
 </style>
 @endonce
@@ -542,7 +542,7 @@ if ($isDoubleElim) {
 @endphp
 
 @if($totalRounds === 0)
-    <div style="text-align:center;padding:36px 0;opacity:.4;font-size:.95rem">
+    <div style="text-align:center;padding:3.6rem 0;opacity:.4;font-size:.95rem">
         Сетка появится после жеребьёвки плей-офф
     </div>
 @else
@@ -667,7 +667,7 @@ if ($isDoubleElim) {
 @endphp
 <div class="bk-third-section">
     <div class="bk-third-section-label"><x-ico name="medal-bronze" size="1.1em" /> Матч за 3-е место</div>
-    <div class="{{ $cls3 }}" style="max-width:264px">
+    <div class="{{ $cls3 }}" style="max-width:26.4rem">
         <div class="bk-header">
             <span>Матч&thinsp;{{ $m3->match_number }}</span>
             @if($m3->court)<span class="bk-court">{{ $courtLabel($m3->court) }}</span>@endif

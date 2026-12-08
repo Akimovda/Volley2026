@@ -38,7 +38,7 @@
 
 	<div class="ramka">
 
-		<div class="d-flex between fvc mb-2" style="flex-wrap:wrap;gap:8px">
+		<div class="d-flex between fvc mb-2" style="flex-wrap:wrap;gap:.8rem">
 			<a href="{{ route('tournament.setup', $event) }}#stage_{{ $stage->id }}" class="btn btn-secondary btn-small">← {{ __('tournaments.koc_btn_back_to_setup') }}</a>
 		</div>
 
@@ -85,7 +85,7 @@
 		     (тот же team_colors, что и в TV-режиме/лидерборде). --}}
 		<div class="card mt-2 p-2">
 			<div class="f-13 mb-1 text-center" style="opacity:.7">{{ __('tournaments.koc_lbl_all_teams') }}</div>
-			<div class="d-flex" style="gap:20px;flex-wrap:wrap;justify-content:center">
+			<div class="d-flex" style="gap:2rem;flex-wrap:wrap;justify-content:center">
 				@foreach($courtTeamIds as $tId)
 				@php
 					$t = $teamsById->get($tId);

@@ -90,14 +90,14 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
     .tm-id{flex:1 1 auto;min-width:0}
     .tm-name{font-weight:600;font-size:1.7rem;line-height:1.25;overflow-wrap:anywhere}
     .tm-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
-    .tm-chip{display:inline-flex;align-items:center;gap:.5rem;padding:.2rem 1rem;border-radius:99px;font-size:1.3rem;font-weight:600;line-height:1.5}
+    .tm-chip{display:inline-flex;align-items:center;gap:.5rem;padding:.2rem 1rem;border-radius:9.9rem;font-size:1.3rem;font-weight:600;line-height:1.5}
     .tm-chip--captain{background:#fef3c7;color:#92400e}
     .tm-chip--player{background:#dbeafe;color:#1e40af}
     .tm-chip--reserve{background:#f3f4f6;color:#4b5563}
     .tm-chip--pos{background:#ede9fe;color:#5b21b6}
     .tm-chip--ok{background:#f0fdf4;color:#166534}
     .tm-chip--wait{background:#fff7e6;color:#92400e}
-    .tm-status{flex:0 0 auto;align-self:flex-start;padding:.2rem 1rem;border-radius:99px;font-size:1.2rem;font-weight:600;white-space:nowrap}
+    .tm-status{flex:0 0 auto;align-self:flex-start;padding:.2rem 1rem;border-radius:9.9rem;font-size:1.2rem;font-weight:600;white-space:nowrap}
     .tm-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:1.2rem 1.6rem;align-items:end;margin-top:1.3rem;padding-top:1.3rem;border-top:1px solid rgba(128,128,128,.2)}
     .tm-lbl{display:block;font-size:1.25rem;opacity:.65;margin-bottom:.4rem}
     .tm-field .form,.tm-field .form select{width:100%}
@@ -378,7 +378,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
         {{-- Вакантный слот (beach_pair) --}}
         @if($team->team_kind === 'beach_pair' && $activeMembers->where('confirmation_status','confirmed')->count() < 2)
         <div class="card d-flex fvc mb-1" style="gap:.8rem;border:2px dashed var(--border-color,#ddd)">
-            <div style="width:36px;height:36px;border-radius:50%;background:var(--bg2,#f5f5f5);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#aaa;">?</div>
+            <div style="width:3.6rem;height:3.6rem;border-radius:50%;background:var(--bg2,#f5f5f5);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#aaa;">?</div>
             <span class="f-16" style="font-style:italic">Место партнёра свободно</span>
         </div>
         @endif
@@ -391,7 +391,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
         @foreach($joinRequests as $member)
         <div class="card d-flex between fvc mb-1" style="flex-wrap:wrap;gap:1rem">
             <div class="d-flex fvc" style="gap:.8rem">
-                <img src="{{ $member->user->profile_photo_url ?? '' }}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+                <img src="{{ $member->user->profile_photo_url ?? '' }}" alt="" style="width:4rem;height:4rem;border-radius:50%;object-fit:cover;flex-shrink:0;">
                 <div>
                     <div class="b-600 f-16">{{ $member->user->name ?? ('#'.$member->user_id) }}</div>
                     <div class="f-16">{{ $member->joined_at?->format('d.m.Y H:i') }}</div>
@@ -431,7 +431,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
                         @if($inv->position_code) · {{ $posLabels[$inv->position_code] ?? $inv->position_code }} @endif
                     </span>
                 </div>
-                <span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600;background:{{ $invStBg[$inv->status] ?? '#fff7e6' }};color:{{ $invStColor[$inv->status] ?? '#92400e' }}">
+                <span style="display:inline-block;padding:2px 1rem;border-radius:1rem;font-size:1.2rem;font-weight:600;background:{{ $invStBg[$inv->status] ?? '#fff7e6' }};color:{{ $invStColor[$inv->status] ?? '#92400e' }}">
                     {{ $invStLabels[$inv->status] ?? $inv->status }}
                 </span>
             </div>
@@ -597,7 +597,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
         <h2 class="-mt-05 tm-h2"><x-ico name="clipboard" size="1.2em" /> Подача заявки</h2>
         @if($team->application)
             @php $appSt = $team->application->status ?? 'pending'; @endphp
-            <div class="d-flex fvc" style="gap:.6rem;margin-bottom:.75rem;padding:.6rem .9rem;border-radius:8px;background:{{ $appStBg[$appSt] ?? '#f8f9fa' }}">
+            <div class="d-flex fvc" style="gap:.6rem;margin-bottom:.75rem;padding:.6rem .9rem;border-radius:.8rem;background:{{ $appStBg[$appSt] ?? '#f8f9fa' }}">
                 <span style="font-size:1.1rem"><x-ico :name="$appStIcon[$appSt] ?? 'clipboard'" /></span>
                 <div>
                     <span class="f-16">Статус заявки</span>
@@ -696,7 +696,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
         @elseif(in_array($team->status, ['approved', 'submitted'], true))
             {{-- Команда принята/подана автоматически (autoApprove или подтверждение резерва) без явной заявки --}}
             @php $autoSt = $team->status === 'approved' ? 'approved' : 'pending'; @endphp
-            <div class="d-flex fvc" style="gap:.6rem;margin-bottom:.75rem;padding:.6rem .9rem;border-radius:8px;background:{{ $appStBg[$autoSt] }}">
+            <div class="d-flex fvc" style="gap:.6rem;margin-bottom:.75rem;padding:.6rem .9rem;border-radius:.8rem;background:{{ $appStBg[$autoSt] }}">
                 <span style="font-size:1.1rem"><x-ico :name="$appStIcon[$autoSt] ?? 'clipboard'" /></span>
                 <div>
                     <span class="f-16">Статус заявки</span>
@@ -929,8 +929,8 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
 
 {{-- Ракировка амплуа внутри команды: заполняется из data-* кнопки .tm-posswap-btn --}}
 <div id="tmPosSwapModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center">
-    <div class="card p-3" style="max-width:480px;width:95%;max-height:90vh;overflow-y:auto;position:relative">
-        <button type="button" class="tm-posswap-close" style="position:absolute;top:10px;right:12px;background:none;border:none;cursor:pointer;line-height:1" aria-label="Закрыть"><x-ico name="x" size="2rem" /></button>
+    <div class="card p-3" style="max-width:48rem;width:95%;max-height:90vh;overflow-y:auto;position:relative">
+        <button type="button" class="tm-posswap-close" style="position:absolute;top:1rem;right:1.2rem;background:none;border:none;cursor:pointer;line-height:1" aria-label="Закрыть"><x-ico name="x" size="2rem" /></button>
         <h3 class="-mt-05 mb-1"><x-ico name="swap-vert" size="1.2em" /> Ракировка амплуа</h3>
         <div class="f-16 mb-2" id="tmPosSwapLabel"></div>
         <form method="POST" id="tmPosSwapForm">
@@ -942,8 +942,8 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
 
 @if($leagueForSubs && $team->occurrence_id && !$tourStarted)
 <div id="subModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center">
-    <div class="card p-3" style="max-width:480px;width:95%;max-height:90vh;overflow-y:auto;position:relative">
-        <button onclick="closeSubModal()" style="position:absolute;top:10px;right:12px;background:none;border:none;font-size:18px;cursor:pointer;line-height:1"><x-ico name="x" size="2rem" /></button>
+    <div class="card p-3" style="max-width:48rem;width:95%;max-height:90vh;overflow-y:auto;position:relative">
+        <button onclick="closeSubModal()" style="position:absolute;top:1rem;right:1.2rem;background:none;border:none;font-size:1.8rem;cursor:pointer;line-height:1"><x-ico name="x" size="2rem" /></button>
         <h3 class="-mt-05 mb-1" id="subModalTitle"><x-ico name="swap" size="1.2em" /> Замена на тур</h3>
         <div class="f-13 mb-2" style="opacity:.6" id="subReplacingLabel"></div>
 
@@ -958,7 +958,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
             @if($reserveForSubs->isNotEmpty())
             @foreach($reserveForSubs as $rlt)
             @if($rlt->user)
-            <div class="d-flex" style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.08);align-items:center;gap:8px">
+            <div class="d-flex" style="padding:.6rem 0;border-bottom:1px solid rgba(128,128,128,.08);align-items:center;gap:.8rem">
                 <span style="flex:1">{{ $rlt->user->last_name }} {{ $rlt->user->first_name }}</span>
                 <button type="button" class="btn btn-small"
                     onclick="selectSubstitute({{ $rlt->user_id }}, '{{ addslashes($rlt->user->last_name.' '.$rlt->user->first_name) }}', 'reserve')">
@@ -986,7 +986,7 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
             <input type="hidden" name="original_player_id" id="subOriginalId">
             <input type="hidden" name="substitute_player_id" id="subSubstituteId">
             <input type="hidden" name="substitute_source" id="subSource">
-            <div class="mt-3 p-2" style="background:rgba(128,128,128,.08);border-radius:8px" id="subConfirmBlock">
+            <div class="mt-3 p-2" style="background:rgba(128,128,128,.08);border-radius:.8rem" id="subConfirmBlock">
                 <div class="f-13 mb-2" id="subConfirmText"></div>
                 <button type="submit" class="btn w-100">Отправить приглашение</button>
             </div>

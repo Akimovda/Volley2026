@@ -22,7 +22,7 @@
 @php $nt = $serve['teams'][$serve['needs_first_side']]; @endphp
 <div class="lu-hint so-first-panel" style="border-color:#2967BA;background:rgba(41,103,186,.07)">
 	<div class="lu-hint-ttl" style="color:#2967BA">{{ __('tournaments.so_pick_title', ['team' => $nt['name']]) }}</div>
-	<div class="f-13" style="opacity:.75;margin:2px 0 8px">{{ __('tournaments.so_pick_hint') }}</div>
+	<div class="f-13" style="opacity:.75;margin:2px 0 .8rem">{{ __('tournaments.so_pick_hint') }}</div>
 	<div class="so-pair-cards">
 		@foreach($nt['players'] as $p)
 		@include('tournaments._partials.beach_serve_card', ['p' => $p, 't' => $nt, 'selected' => false, 'withInput' => false])

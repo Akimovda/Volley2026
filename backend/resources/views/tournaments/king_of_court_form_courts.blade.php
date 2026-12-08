@@ -48,15 +48,15 @@
 			</div>
 
 			<div class="d-flex gap-1 mb-2 mt-2" style="flex-wrap:wrap">
-				<label class="d-flex fvc" style="gap:6px">
+				<label class="d-flex fvc" style="gap:.6rem">
 					<input type="radio" name="mode" value="single" checked class="koc-mode-radio">
 					{{ __('tournaments.koc_lbl_single_mode') }}
 				</label>
-				<label class="d-flex fvc" style="gap:6px {{ $range ? '' : 'opacity:.4' }}">
+				<label class="d-flex fvc" style="gap:.6rem {{ $range ? '' : 'opacity:.4' }}">
 					<input type="radio" name="mode" value="random" class="koc-mode-radio" {{ $range ? '' : 'disabled' }}>
 					{{ __('tournaments.koc_lbl_random_multi_mode') }}
 				</label>
-				<label class="d-flex fvc" style="gap:6px">
+				<label class="d-flex fvc" style="gap:.6rem">
 					<input type="radio" name="mode" value="manual" class="koc-mode-radio">
 					{{ __('tournaments.koc_lbl_manual_mode') }}
 				</label>
@@ -66,9 +66,9 @@
 			<div id="koc-single-block">
 				<div class="card mb-2">
 					<div class="b-700 f-16 mb-1">{{ __('tournaments.koc_assign_pick_teams') }}</div>
-					<div class="d-flex" style="gap:8px;flex-wrap:wrap">
+					<div class="d-flex" style="gap:.8rem;flex-wrap:wrap">
 						@foreach($teams as $team)
-						<label class="checkbox-item d-flex fvc" style="gap:6px">
+						<label class="checkbox-item d-flex fvc" style="gap:.6rem">
 							<input type="checkbox" name="team_ids[]" value="{{ $team->id }}" class="koc-single-team-cb">
 							<div class="custom-checkbox"></div>
 							<span>{{ $team->name }}</span>
@@ -128,7 +128,7 @@
 						<thead>
 							<tr>
 								<th class="p-1">{{ __('tournaments.setup_col_team') }}</th>
-								<th class="p-1" style="width:140px">{{ __('tournaments.setup_kb_col_group_label') }}</th>
+								<th class="p-1" style="width:14rem">{{ __('tournaments.setup_kb_col_group_label') }}</th>
 							</tr>
 						</thead>
 						<tbody>

@@ -183,7 +183,7 @@
 		@if($soOn && !$board['decided'])
 			@if(!empty($serve['server']))
 			@php $sv = $serve['server']; $svt = $serve['teams'][$serve['serving_side']]; @endphp
-			<div class="card mb-2 so-now" style="display:flex;align-items:center;justify-content:center;gap:8px">
+			<div class="card mb-2 so-now" style="display:flex;align-items:center;justify-content:center;gap:.8rem">
 				<span class="rw-bi">@include('tournaments._partials.ball_icon')</span>
 				<span class="f-13" style="opacity:.7">{{ __('tournaments.so_serving') }}</span>
 				<span class="ls-av so-av28" style="background:{{ $sv['photo'] ? 'transparent' : $svt['color'] }};color:{{ $svt['text'] }}">@if($sv['photo'])<img src="{{ $sv['photo'] }}" alt="" data-ini="{{ $sv['initials'] }}" data-bg="{{ $svt['color'] }}" data-fg="{{ $svt['text'] }}">@else{{ $sv['initials'] }}@endif</span>
@@ -197,7 +197,7 @@
 		<div class="card mb-2" style="text-align:center">
 			<form method="POST" action="{{ $urls['match_start'] }}" class="js-rw-match-start" data-set="{{ $setNumber }}">
 				@csrf
-				<button type="submit" class="btn btn-primary w-100" style="font-size:16px;padding:14px 8px">@include('tournaments._partials.ui_icon', ['n' => 'play', 'size' => 18]) {{ __('broadcast.match_start_btn') }}</button>
+				<button type="submit" class="btn btn-primary w-100" style="font-size:1.6rem;padding:1.4rem .8rem">@include('tournaments._partials.ui_icon', ['n' => 'play', 'size' => 18]) {{ __('broadcast.match_start_btn') }}</button>
 			</form>
 		</div>
 		@elseif(!empty($canMatchUnstart) && !empty($urls['match_unstart']))
@@ -212,7 +212,7 @@
 
 		@if(!empty($canServeMark))
 		<div class="card mb-2" style="text-align:center">
-			<div class="f-13 mb-1" style="font-size:calc(1.3rem + 2.5px);font-weight:700">{{ __('broadcast.serve_mark_label') }}</div>
+			<div class="f-13 mb-1" style="font-size:calc(1.3rem + .25rem);font-weight:700">{{ __('broadcast.serve_mark_label') }}</div>
 			<div class="d-flex gap-1" style="justify-content:center;flex-wrap:wrap">
 				@foreach($sides as $sd)
 				@php
@@ -224,9 +224,9 @@
 					$svBorder = $svLight ? '#B5C3D9' : $svColor;
 					$svSel    = (int) $serveMarkTeamId === $sd['team_id'];
 				@endphp
-				<form method="POST" action="{{ $urls['serve_mark'] }}" class="js-rw-serve-mark" data-set="{{ $setNumber }}" data-team="{{ $sd['team_id'] }}" style="flex:1;min-width:120px">
+				<form method="POST" action="{{ $urls['serve_mark'] }}" class="js-rw-serve-mark" data-set="{{ $setNumber }}" data-team="{{ $sd['team_id'] }}" style="flex:1;min-width:12rem">
 					@csrf
-					<button type="submit" class="btn w-100 rw-serve-btn{{ $svSel ? ' on' : '' }}" style="padding:10px 8px;border:2px solid {{ $svBorder }};@if($svSel)background:{{ $svColor }};color:{{ $svLight ? '#14306B' : '#fff' }};@endif">@if($svSel)<span class="rw-srv-ball" style="color:inherit">@include('tournaments._partials.ball_icon')</span> @endif{!! str_replace('/', '/<wbr>', e($sd['team']->name ?? 'TBD')) !!}@unless($isBeachMatch)@include('tournaments._partials.team_sub_lines', ['team' => $sd['team'], 'inline' => true])@endunless</button>
+					<button type="submit" class="btn w-100 rw-serve-btn{{ $svSel ? ' on' : '' }}" style="padding:1rem .8rem;border:2px solid {{ $svBorder }};@if($svSel)background:{{ $svColor }};color:{{ $svLight ? '#14306B' : '#fff' }};@endif">@if($svSel)<span class="rw-srv-ball" style="color:inherit">@include('tournaments._partials.ball_icon')</span> @endif{!! str_replace('/', '/<wbr>', e($sd['team']->name ?? 'TBD')) !!}@unless($isBeachMatch)@include('tournaments._partials.team_sub_lines', ['team' => $sd['team'], 'inline' => true])@endunless</button>
 				</form>
 				@endforeach
 			</div>

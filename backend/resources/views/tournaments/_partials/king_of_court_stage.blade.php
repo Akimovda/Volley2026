@@ -30,7 +30,7 @@ $kocShowFormFinalBtn = $kocBatchId && $stage->isCompleted() && $batchInfo && $ba
 
 <div class="ramka" id="stage_{{ $stage->id }}">
 	{{-- Шапка стадии --}}
-	<div class="d-flex between fvc" style="flex-wrap:wrap;gap:8px">
+	<div class="d-flex between fvc" style="flex-wrap:wrap;gap:.8rem">
 		<div>
 			<h2 class="-mt-05">
 				{{ $stage->name }}
@@ -53,7 +53,7 @@ $kocShowFormFinalBtn = $kocBatchId && $stage->isCompleted() && $batchInfo && $ba
 				@endif
 			</p>
 		</div>
-		<div class="d-flex" style="gap:6px">
+		<div class="d-flex" style="gap:.6rem">
 			<form method="POST" action="{{ route('tournament.stages.destroy', $stage) }}">
 				@csrf @method('DELETE')
 				<button class="btn btn-danger f-12 btn-alert"
@@ -76,7 +76,7 @@ $kocShowFormFinalBtn = $kocBatchId && $stage->isCompleted() && $batchInfo && $ba
 	{{-- Состав корта --}}
 	<div class="card mt-2 p-3">
 		<div class="b-700 f-16 mb-1">{{ __('tournaments.koc_lbl_court_teams') }}</div>
-		<div class="d-flex koc-court-teams" style="gap:8px;flex-wrap:wrap">
+		<div class="d-flex koc-court-teams" style="gap:.8rem;flex-wrap:wrap">
 			@foreach($kocCourtTeamIds as $tId)
 			@php $t = $kocTeamsById->get($tId); @endphp
 			<span class="badge badge-sm" style="{{ !empty($kocColors[$tId]) ? 'background:'.$kocColors[$tId].';color:#fff' : '' }}">
@@ -93,14 +93,14 @@ $kocShowFormFinalBtn = $kocBatchId && $stage->isCompleted() && $batchInfo && $ba
 			<summary class="f-13" style="cursor:pointer;opacity:.7">{{ __('tournaments.koc_lbl_colors') }}</summary>
 			<form method="POST" action="{{ route('tournament.kingOfCourt.saveColors', $stage) }}" class="form mt-1">
 				@csrf
-				<div class="d-flex" style="gap:14px;flex-wrap:wrap">
+				<div class="d-flex" style="gap:1.4rem;flex-wrap:wrap">
 					@foreach($kocCourtTeamIds as $tId)
 					@php $t = $kocTeamsById->get($tId); $tColorInit = $kocColors[$tId] ?? '#2967BA'; @endphp
-					<label class="d-flex fvc" style="gap:8px">
+					<label class="d-flex fvc" style="gap:.8rem">
 						<input type="color" name="colors[{{ $tId }}]" value="{{ $tColorInit }}"
 							style="width:2.6rem;height:2.6rem;padding:0;border:none;cursor:pointer"
 							oninput="this.nextElementSibling.style.borderBottom='4px solid '+this.value">
-						<span class="f-14 b-600" style="border-bottom:4px solid {{ $tColorInit }};padding-bottom:2px">{{ $t?->name ?? '?' }}</span>
+						<span class="f-14 b-600" style="border-bottom:.4rem solid {{ $tColorInit }};padding-bottom:2px">{{ $t?->name ?? '?' }}</span>
 					</label>
 					@endforeach
 				</div>

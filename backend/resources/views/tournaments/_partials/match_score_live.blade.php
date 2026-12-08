@@ -8,4 +8,4 @@
 	$__sa  = (int) ($__st['awayWins'] ?? $m->sets_away ?? 0);
 @endphp
 @include('tournaments._partials.flip_score', ['home' => (int) ($__inf['home'] ?? 0), 'away' => (int) ($__inf['away'] ?? 0), 'size' => 'sm', 'id' => 'pub-pts-' . $m->id])
-<div class="f-11 b-400" style="opacity:.7;margin-top:3px"><span id="pub-setlbl-{{ $m->id }}">{{ __('tournaments.rally_set_n', ['n' => $__no]) }}</span> · {{ __('tournaments.score_by_sets') }} {{ $__sh }}:{{ $__sa }}</div>
+<div class="f-11 b-400" style="opacity:.7;margin-top:.3rem"><span id="pub-setlbl-{{ $m->id }}">{{ __('tournaments.rally_set_n', ['n' => $__no]) }}</span> · {{ __('tournaments.score_by_sets') }} {{ $__sh }}:{{ $__sa }}</div>

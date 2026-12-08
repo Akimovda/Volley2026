@@ -26,9 +26,9 @@
 
 			<div class="card mb-2">
 				<div class="b-700 f-16 mb-1">{{ __('tournaments.koc_assign_pick_teams') }}</div>
-				<div class="d-flex" style="gap:8px;flex-wrap:wrap">
+				<div class="d-flex" style="gap:.8rem;flex-wrap:wrap">
 					@foreach($teams as $team)
-					<label class="checkbox-item d-flex fvc" style="gap:6px">
+					<label class="checkbox-item d-flex fvc" style="gap:.6rem">
 						<input type="checkbox" name="team_ids[]" value="{{ $team->id }}" class="koc-team-cb">
 						<div class="custom-checkbox"></div>
 						<span>{{ $team->name }}</span>

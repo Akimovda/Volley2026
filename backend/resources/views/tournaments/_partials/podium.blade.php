@@ -57,8 +57,8 @@ $cls   = [1 => 'podium-gold', 2 => 'podium-silver', 3 => 'podium-bronze'];
 @if($rest->isNotEmpty())
 <div class="podium-rest">
 	@foreach($rest as $s)
-	<div class="d-flex gap-1" style="padding:4px 0">
-		<span class="b-600" style="width:22px">{{ $s->rank }}.</span>
+	<div class="d-flex gap-1" style="padding:.4rem 0">
+		<span class="b-600" style="width:2.2rem">{{ $s->rank }}.</span>
 		<span>
 			<div>@include('tournaments._partials.team_name_link', ['team' => $s->team, 'fallback' => $s->team_name_fallback ?? null])</div>
 			@include('tournaments._partials.team_roster_line', ['team' => $s->team, 'class' => 'f-13'])
@@ -82,8 +82,8 @@ $rankColor = [1 => '#a07c10', 2 => '#555', 3 => '#8b5e1a'];
 <div class="podium-rest">
 	@foreach($podiumItems as $s)
 	@php $rc = (int) $s->rank; @endphp
-	<div class="d-flex gap-1" style="padding:4px 6px;{{ isset($rankBg[$rc]) ? 'background:' . $rankBg[$rc] . ';border-radius:6px' : '' }}">
-		<span class="b-600" style="width:22px;{{ isset($rankColor[$rc]) ? 'color:' . $rankColor[$rc] : '' }}">{{ $s->rank }}.</span>
+	<div class="d-flex gap-1" style="padding:.4rem .6rem;{{ isset($rankBg[$rc]) ? 'background:' . $rankBg[$rc] . ';border-radius:6px' : '' }}">
+		<span class="b-600" style="width:2.2rem;{{ isset($rankColor[$rc]) ? 'color:' . $rankColor[$rc] : '' }}">{{ $s->rank }}.</span>
 		<span>
 			<div>@include('tournaments._partials.team_name_link', ['team' => $s->team, 'fallback' => $s->team_name_fallback ?? null])</div>
 			@include('tournaments._partials.team_roster_line', ['team' => $s->team, 'class' => 'f-13'])

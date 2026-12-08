@@ -49,7 +49,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 
 <div class="ramka" id="stage_{{ $stage->id }}">
 	{{-- Шапка стадии --}}
-	<div class="d-flex between fvc" style="flex-wrap:wrap;gap:8px">
+	<div class="d-flex between fvc" style="flex-wrap:wrap;gap:.8rem">
 		<div>
 			<h2 class="-mt-05">
 				{{ $stage->name }}
@@ -63,7 +63,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 			</h2>
 			<p>{{ __('tournaments.setup_stage_lbl_king_beach') }} · Bo1 · {{ __('tournaments.score_to_pts') }} {{ $kbSetPoints }} {{ __('tournaments.pub_pts_label') }} · {{ __('tournaments.setup_stage_kb_advance_label', ['n' => $kbAdvanceCount]) }}</p>
 		</div>
-		<div class="d-flex" style="gap:6px">
+		<div class="d-flex" style="gap:.6rem">
 			@if($stage->isInProgress() || $stage->isCompleted())
 			<form method="POST" action="{{ route('tournament.stages.revert', $stage) }}">
 				@csrf
@@ -145,7 +145,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 			<table class="table">
 				<thead>
 					<tr style="border-bottom:2px solid rgba(128,128,128,.2)">
-						<th class="p-1" style="text-align:center;width:28px">#</th>
+						<th class="p-1" style="text-align:center;width:2.8rem">#</th>
 						<th class="p-1">{{ __('tournaments.setup_kb_col_player') }}</th>
 						@foreach($rotations as $rot)
 						<th class="p-1" style="text-align:center">{{ __('tournaments.setup_kb_col_game', ['n' => $rot]) }}</th>
@@ -175,7 +175,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 							<span class="b-600">—</span>
 							@endif
 							@if($isAdvancing)
-							<span class="f-14" style="color:#059669;margin-left:6px">→</span>
+							<span class="f-14" style="color:#059669;margin-left:.6rem">→</span>
 							@endif
 						</td>
 						@foreach($rotations as $rot)
@@ -210,21 +210,21 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 			$homeNames  = array_map($nameOf, $homeUids);
 			$awayNames  = array_map($nameOf, $awayUids);
 			@endphp
-			<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(128,128,128,.12)">
-				<div style="flex:0 0 70px;color:#6b7280;font-size:13px">{{ __('tournaments.setup_kb_match_label', ['n' => $match->round]) }}</div>
-				<div style="flex:1;display:flex;align-items:center;gap:6px">
+			<div style="display:flex;align-items:center;gap:.8rem;padding:.8rem 0;border-top:1px solid rgba(128,128,128,.12)">
+				<div style="flex:0 0 7rem;color:#6b7280;font-size:1.3rem">{{ __('tournaments.setup_kb_match_label', ['n' => $match->round]) }}</div>
+				<div style="flex:1;display:flex;align-items:center;gap:.6rem">
 					<span class="b-600">{{ implode(' + ', $homeNames) }}</span>
-					<span style="color:#6b7280;margin:0 4px">vs</span>
+					<span style="color:#6b7280;margin:0 .4rem">vs</span>
 					<span class="b-600">{{ implode(' + ', $awayNames) }}</span>
 				</div>
-				<div style="flex:0 0 80px;text-align:center">
+				<div style="flex:0 0 8rem;text-align:center">
 					@if($match->isCompleted())
 					<span class="b-700 f-16">{{ $match->total_points_home }} : {{ $match->total_points_away }}</span>
 					@else
 					<span style="color:#9ca3af">—</span>
 					@endif
 				</div>
-				<div style="flex:0 0 80px;text-align:right">
+				<div style="flex:0 0 8rem;text-align:right">
 					@if($match->isCompleted())
 					<a href="{{ route('tournament.matches.score.form', $match) }}?edit=1" class="btn btn-small btn-secondary">{{ __('tournaments.setup_match_fix_btn') }}</a>
 					@elseif($stage->isInProgress())
@@ -259,10 +259,10 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 				@endphp
 				<div class="col-md-6 col-xl-3">
 					<div class="card" style="opacity:.9">
-						<label class="checkbox-item" style="align-items:center;gap:10px;margin:0">
+						<label class="checkbox-item" style="align-items:center;gap:1rem;margin:0">
 							<input type="checkbox" class="kb-player-cb" name="player_ids[]" value="{{ $p->id }}">
 							<div class="custom-checkbox" style="margin-right:0"></div>
-							<img src="{{ $p->profile_photo_url }}" alt="" loading="lazy" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0">
+							<img src="{{ $p->profile_photo_url }}" alt="" loading="lazy" style="width:4rem;height:4rem;border-radius:50%;object-fit:cover;flex-shrink:0">
 							<div style="min-width:0">
 								<div class="b-600" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ trim(($p->last_name ?? '') . ' ' . ($p->first_name ?? '')) ?: ($p->name ?? '?') }}</div>
 								<div class="f-13" style="opacity:.85">
@@ -280,7 +280,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 				@endforeach
 			</div>
 
-			<div class="mt-2 d-flex fvc" style="gap:10px;flex-wrap:wrap">
+			<div class="mt-2 d-flex fvc" style="gap:1rem;flex-wrap:wrap">
 				@if(!empty($kbCourts))
 				<select name="court">
 					<option value="">{{ __('tournaments.setup_kb_court_none') }}</option>
@@ -303,12 +303,12 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 					@csrf
 					<input type="hidden" name="stage_id" value="{{ $stage->id }}">
 					<p class="f-13" style="opacity:.7">{{ __('tournaments.setup_kb_manual_table_hint', ['n' => $kbGroupSize]) }}</p>
-					<div class="table-scrollable" style="max-width:640px">
+					<div class="table-scrollable" style="max-width:64rem">
 						<table class="table">
 							<thead>
 								<tr>
 									<th class="p-1">{{ __('tournaments.setup_kb_col_player') }}</th>
-									<th class="p-1" style="width:140px">{{ __('tournaments.setup_kb_col_group_label') }}</th>
+									<th class="p-1" style="width:14rem">{{ __('tournaments.setup_kb_col_group_label') }}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -321,8 +321,8 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 								@endphp
 								<tr>
 									<td class="p-1">
-										<div style="display:flex;align-items:center;gap:10px">
-											<img src="{{ $p->profile_photo_url }}" alt="" loading="lazy" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0">
+										<div style="display:flex;align-items:center;gap:1rem">
+											<img src="{{ $p->profile_photo_url }}" alt="" loading="lazy" style="width:3.2rem;height:3.2rem;border-radius:50%;object-fit:cover;flex-shrink:0">
 											<div style="min-width:0">
 												<div class="b-600" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ trim(($p->last_name ?? '') . ' ' . ($p->first_name ?? '')) ?: ($p->name ?? '?') }}</div>
 												<div class="f-13" style="opacity:.85">
@@ -364,8 +364,8 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 
 	{{-- Кнопка: следующий раунд --}}
 	@if($stage->isInProgress() && $stage->matches->where('status', TournamentMatch::STATUS_COMPLETED)->count() === $stage->matches->count() && $stage->matches->count() > 0)
-	<div class="p-3 mt-2" style="background:rgba(41,103,186,.08);border-radius:10px">
-		<form method="POST" action="{{ route('tournament.stages.nextRound', $stage) }}" class="d-flex fvc" style="gap:10px">
+	<div class="p-3 mt-2" style="background:rgba(41,103,186,.08);border-radius:1rem">
+		<form method="POST" action="{{ route('tournament.stages.nextRound', $stage) }}" class="d-flex fvc" style="gap:1rem">
 			@csrf
 			<div class="b-600">{{ __('tournaments.setup_kb_btn_next_round') }}</div>
 			<button type="submit" class="btn btn-primary">{{ __('tournaments.setup_btn_next_arrow') }}</button>
@@ -375,15 +375,15 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 
 	{{-- Дивизионы Hard/Medium/Lite после завершения группового этапа --}}
 	@if($stage->isCompleted() && count($kbDivisionNames) > 0 && !$kbHasSpawnedDivisions)
-	<div class="p-3 mt-2" style="background:rgba(16,185,129,.08);border-radius:10px">
+	<div class="p-3 mt-2" style="background:rgba(16,185,129,.08);border-radius:1rem">
 		<div class="b-600 mb-1">
 			{{ __('tournaments.setup_kb_divisions_intro', ['names' => implode(', ', $kbDivisionNames)]) }}
 		</div>
-		<form method="POST" action="{{ route('tournament.kingBeach.formDivisions', $stage) }}" class="d-flex fvc" style="gap:10px;flex-wrap:wrap">
+		<form method="POST" action="{{ route('tournament.kingBeach.formDivisions', $stage) }}" class="d-flex fvc" style="gap:1rem;flex-wrap:wrap">
 			@csrf
 			<label class="f-13" style="margin:0">
 				{{ __('tournaments.setup_groups_advance_to_div', ['name' => 'Hard']) }}
-				<input name="advance_per_group" type="number" value="{{ $kbAdvanceCount }}" min="1" max="4" style="width:70px">
+				<input name="advance_per_group" type="number" value="{{ $kbAdvanceCount }}" min="1" max="4" style="width:7rem">
 			</label>
 			<button type="submit" class="btn btn-primary">{{ __('tournaments.setup_kb_btn_form_divisions') }}</button>
 		</form>

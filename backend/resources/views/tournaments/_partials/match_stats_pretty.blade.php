@@ -208,7 +208,7 @@ $awayWonMatch = $match->winner_team_id && (int) $match->winner_team_id === (int)
     </div>
 
     @if(!$homePlayers && !$awayPlayers)
-    <div class="f-13" style="opacity:.5;text-align:center;padding:20px 0">{{ __('tournaments.pub_no_finished_matches') }}</div>
+    <div class="f-13" style="opacity:.5;text-align:center;padding:2rem 0">{{ __('tournaments.pub_no_finished_matches') }}</div>
     @else
 
     {{-- Блок 2: герои матча --}}

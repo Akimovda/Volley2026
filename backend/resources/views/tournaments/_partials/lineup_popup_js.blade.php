@@ -2,14 +2,14 @@
      поэтому работает и для строк, подставленных live-обновлением. Один раз на страницу. --}}
 @once
 <style>
-.lu-pop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10001;display:none;align-items:center;justify-content:center;padding:16px}
+.lu-pop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10001;display:none;align-items:center;justify-content:center;padding:1.6rem}
 .lu-pop.lu-open{display:flex}
-.lu-pop-box{background:#fff;color:#2c2c2c;width:100%;max-width:420px;border-radius:16px;padding:18px}
+.lu-pop-box{background:#fff;color:#2c2c2c;width:100%;max-width:42rem;border-radius:1.6rem;padding:1.8rem}
 body.dark .lu-pop-box{background:#222333;color:#cacaca}
-.lu-pop-title{font-weight:700;font-size:17px;margin-bottom:4px}
-.lu-pop-sub{font-size:13px;opacity:.65;margin-bottom:12px}
-.lu-pop-line{font-size:15px;margin:6px 0}
-.lu-pop-close{margin-top:14px;width:100%}
+.lu-pop-title{font-weight:700;font-size:1.7rem;margin-bottom:.4rem}
+.lu-pop-sub{font-size:1.3rem;opacity:.65;margin-bottom:1.2rem}
+.lu-pop-line{font-size:1.5rem;margin:.6rem 0}
+.lu-pop-close{margin-top:1.4rem;width:100%}
 </style>
 <script>
 (function () {

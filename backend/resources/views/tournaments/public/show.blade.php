@@ -110,7 +110,7 @@
 				@auth
 				@if(auth()->user()->role === 'admin' || (int)($event->organizer_id ?? 0) === auth()->id())
 				<a href="{{ route('tournament.setup', [$event, 'occurrence_id' => $selectedOccurrence?->id]) }}"
-				class="btn btn-primary f-13" style="padding:6px 12px">
+				class="btn btn-primary f-13" style="padding:.6rem 1.2rem">
 					<x-ico name="settings" size="1.1em" /> {{ __('tournaments.pub_setup_btn') }}
 				</a>
 				@endif
@@ -232,7 +232,7 @@
 			<div class="mt-2">
 				<div class="cd b-600 mb-1">{{ __('tournaments.pub_recent_results') }}</div>
 				@foreach($recent as $m)
-				<div class="d-flex gap-1" style="padding:3px 0;border-bottom:1px solid rgba(128,128,128,.08)">
+				<div class="d-flex gap-1" style="padding:.3rem 0;border-bottom:1px solid rgba(128,128,128,.08)">
 					<span class="{{ $m->winner_team_id === $m->team_home_id ? 'b-600' : '' }}">{{ $m->teamHome->name ?? '?' }}</span>
 					<span>vs</span>
 					<span class="{{ $m->winner_team_id === $m->team_away_id ? 'b-600' : '' }}">{{ $m->teamAway->name ?? '?' }}</span>
@@ -382,7 +382,7 @@
 						<div class="b-600 cd mb-2 mt-2">{{ $roundLabel }}</div>
 
 						@foreach($roundMatches->sortBy('match_number') as $m)
-						<div class="d-flex f-14 match-row" style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.08);gap:8px;align-items:center">
+						<div class="d-flex f-14 match-row" style="padding:.5rem 0;border-bottom:1px solid rgba(128,128,128,.08);gap:.8rem;align-items:center">
 							<span class="match-team-cell match-team-cell--right {{ $m->winner_team_id === $m->team_home_id ? 'b-700' : '' }}">
 								@include('tournaments._partials.team_name_link', ['team' => $m->teamHome, 'fallback' => 'TBD'])
 								@include('tournaments._partials.team_roster_line', ['team' => $m->teamHome, 'class' => 'f-11', 'style' => 'color:#6b7280'])
@@ -394,7 +394,7 @@
 							</span>
 						</div>
 						@if($m->isCompleted() && !empty($matchStatsByMatchId[$m->id]['has_stats']))
-						<div style="text-align:center;margin:2px 0 8px">
+						<div style="text-align:center;margin:2px 0 .8rem">
 							<button type="button" class="btn btn-small btn-secondary" onclick="toggleMatchStats({{ $m->id }})"><x-ico name="chart" size="1.1em" /> {{ __('tournaments.pub_match_stats_toggle') }}</button>
 						</div>
 						<div id="match-stats-{{ $m->id }}" class="card mb-2" style="display:none">
@@ -462,7 +462,7 @@
 				@foreach($gMatches->sortBy('round')->groupBy('round') as $round => $matches)
 				<div class="b-600 f-13 mb-1 mt-2" style="opacity:.5">Тур {{ $round }}</div>
 				@foreach($matches->sortBy('match_number') as $m)
-				<div class="d-flex f-14 match-row" style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.08);gap:8px;align-items:center">
+				<div class="d-flex f-14 match-row" style="padding:.5rem 0;border-bottom:1px solid rgba(128,128,128,.08);gap:.8rem;align-items:center">
 					<span class="match-team-cell match-team-cell--right {{ $m->winner_team_id === $m->team_home_id ? 'b-700' : '' }}">
 						@include('tournaments._partials.team_name_link', ['team' => $m->teamHome, 'fallback' => 'TBD'])
 						@include('tournaments._partials.team_roster_line', ['team' => $m->teamHome, 'class' => 'f-11', 'style' => 'color:#6b7280'])
@@ -474,7 +474,7 @@
 					</span>
 				</div>
 				@if($m->isCompleted() && !empty($matchStatsByMatchId[$m->id]['has_stats']))
-				<div style="text-align:center;margin:2px 0 8px">
+				<div style="text-align:center;margin:2px 0 .8rem">
 					<button type="button" class="btn btn-small btn-secondary" onclick="toggleMatchStats({{ $m->id }})"><x-ico name="chart" size="1.1em" /> {{ __('tournaments.pub_match_stats_toggle') }}</button>
 				</div>
 				<div id="match-stats-{{ $m->id }}" class="card mb-2" style="display:none">
@@ -507,7 +507,7 @@
 		
 		@php $hasBracket = $stages->whereIn('type', ['single_elim', 'double_elim'])->isNotEmpty(); @endphp
 		@if(!$hasBracket)
-		<div style="text-align:center;opacity:.5;padding:30px 0">{{ __('tournaments.pub_no_playoff') }}</div>
+		<div style="text-align:center;opacity:.5;padding:3rem 0">{{ __('tournaments.pub_no_playoff') }}</div>
 	
 		@endif
 		</div>
@@ -556,7 +556,7 @@
 		@if($hasDivisions)
 		<div class="row mb-3" id="division_results">
 			@foreach($divisions as $divName => $divTeams)
-			<div class="col-md-{{ (int)(12 / $divisions->count()) }}" style="margin-bottom:16px">
+			<div class="col-md-{{ (int)(12 / $divisions->count()) }}" style="margin-bottom:1.6rem">
 				<div class="card p-3">
 					<div class="b-700 f-16 mb-2"><x-ico name="trophy" size="1.1em" /> Итоги дивизиона {{ $divName }}</div>
 					@include('tournaments._partials.podium', ['items' => $toPodiumItems($divTeams)])
@@ -606,7 +606,7 @@
 			// порядок, а не R1+счёт в одну строку с обрезкой длинных имён).
 			$placementLabel = $stage->placementLabelFor($m);
 			@endphp
-			<div class="d-flex f-14 match-row" style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.08);gap:8px;align-items:center">
+			<div class="d-flex f-14 match-row" style="padding:.5rem 0;border-bottom:1px solid rgba(128,128,128,.08);gap:.8rem;align-items:center">
 				<div class="match-row-meta">
 					<span class="f-12 match-row-badge">R{{ $m->round }}</span>
 					@if($placementLabel)
@@ -635,14 +635,14 @@
 				</span>
 			</div>
 			@if(!empty($matchStatsByMatchId[$m->id]['has_stats']))
-			<div style="text-align:center;margin:2px 0 8px">
+			<div style="text-align:center;margin:2px 0 .8rem">
 				<button type="button" class="btn btn-small btn-secondary" onclick="toggleMatchStats({{ $m->id }})"><x-ico name="chart" size="1.1em" /> {{ __('tournaments.pub_match_stats_toggle') }}</button>
 			</div>
 			<div id="match-stats-r-{{ $m->id }}" class="card mb-2" style="display:none">
 				@include('tournaments._partials.match_stats_pretty', ['statsData' => $matchStatsByMatchId[$m->id], 'match' => $m, 'stage' => $stage, 'event' => $event])
 			</div>
 			@endif
-			<div style="text-align:center;margin:2px 0 8px">
+			<div style="text-align:center;margin:2px 0 .8rem">
 				<button type="button" class="btn btn-small btn-secondary" onclick="toggleMatchProgress({{ $m->id }})"><x-ico name="play" size="1em" /> @if($m->isLive())<x-ico name="dot-red" size="1em" /> {{ __('tournaments.pub_match_progress_toggle_live') }}@else{{ __('tournaments.pub_match_progress_toggle') }}@endif</button>
 			</div>
 			<div id="match-progress-r-{{ $m->id }}" class="card mb-2" data-match-progress="{{ $m->id }}" data-match-live="{{ $m->isLive() ? '1' : '0' }}" style="display:none">
@@ -675,7 +675,7 @@
 			<div class="mb-2">
 				<div class="cd b-600 mb-1" style="opacity:.6">{{ $stage->name }}</div>
 				@foreach($stageCompletedForStatsTab as $m)
-				<div class="d-flex f-14 match-row" style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.08);gap:8px;align-items:center">
+				<div class="d-flex f-14 match-row" style="padding:.5rem 0;border-bottom:1px solid rgba(128,128,128,.08);gap:.8rem;align-items:center">
 					<span class="match-team-cell match-team-cell--right {{ $m->winner_team_id === $m->team_home_id ? 'b-700' : '' }}">
 						@include('tournaments._partials.team_name_link', ['team' => $m->teamHome, 'fallback' => '?'])
 					</span>
@@ -685,7 +685,7 @@
 					</span>
 				</div>
 				@if(!empty($matchStatsByMatchId[$m->id]['has_stats']))
-				<div style="text-align:center;margin:2px 0 8px">
+				<div style="text-align:center;margin:2px 0 .8rem">
 					<button type="button" class="btn btn-small btn-secondary" onclick="toggleMatchStats({{ $m->id }})"><x-ico name="chart" size="1.1em" /> {{ __('tournaments.pub_match_stats_toggle') }}</button>
 				</div>
 				<div id="match-stats-s-{{ $m->id }}" class="card mb-2" style="display:none">
@@ -709,15 +709,15 @@
 		@php $tournamentPhotos = $event->getMedia('tournament_photos'); @endphp
 		
 		@if($tournamentPhotos->isNotEmpty())
-		<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+		<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:1.2rem">
 			@foreach($tournamentPhotos as $media)
 			<a href="{{ $media->getUrl() }}" data-fancybox="tournament-gallery">
-				<img src="{{ $media->getUrl('thumb') }}" style="width:100%;height:180px;object-fit:cover;border-radius:10px" loading="lazy">
+				<img src="{{ $media->getUrl('thumb') }}" style="width:100%;height:18rem;object-fit:cover;border-radius:1rem" loading="lazy">
 			</a>
 			@endforeach
 		</div>
 		@else
-		<div style="text-align:center;opacity:.5;padding:30px 0">Фотографии пока не добавлены.</div>
+		<div style="text-align:center;opacity:.5;padding:3rem 0">Фотографии пока не добавлены.</div>
 		@endif
 		</div>
 		@elseif($tab === 'season')
@@ -793,7 +793,7 @@
 		</div>
 		@endif
 		@else
-		<div style="text-align:center;opacity:.5;padding:30px 0">
+		<div style="text-align:center;opacity:.5;padding:3rem 0">
 			{{ $event->season_id ? 'Нет данных по сезону.' : 'Этот турнир не привязан к сезону.' }}
 		</div>
 		@endif

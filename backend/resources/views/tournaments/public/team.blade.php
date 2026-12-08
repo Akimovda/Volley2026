@@ -153,7 +153,7 @@ if ($team->team_kind === 'classic_team') {
 <style>
 .ttp-captain-card { text-align: center; }
 .ttp-captain-photo {
-    width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+    width: 7.2rem; height: 7.2rem; border-radius: 50%; object-fit: cover;
     margin: 0 auto .6rem; display: block;
 }
 .ttp-section-h2 { margin-top: 1.5rem; }
@@ -174,7 +174,7 @@ if ($team->team_kind === 'classic_team') {
 }
 .ttp-position-h3:first-child { margin-top: 0; }
 .ttp-player-photo {
-    width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+    width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; flex-shrink: 0;
 }
 .ttp-player-card--reserve {
     border: 1px dashed rgba(128,128,128,.4);
@@ -187,7 +187,7 @@ if ($team->team_kind === 'classic_team') {
 .ttp-highlight { outline: 2px solid #E7612F; outline-offset: 2px; }
 
 @media (min-width: 992px) {
-    .ttp-captain-photo { width: 96px; height: 96px; }
+    .ttp-captain-photo { width: 9.6rem; height: 9.6rem; }
 }
 @media (max-width: 480px) {
     .ttp-squad-grid { grid-template-columns: 1fr; }

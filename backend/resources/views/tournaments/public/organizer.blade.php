@@ -48,7 +48,7 @@
     @if($topPlayers->isNotEmpty())
     <div class="card p-3 mb-3">
         <div class="b-700 f-16 mb-2">🏆 Рейтинг игроков</div>
-        <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <table style="width:100%;border-collapse:collapse;font-size:1.3rem">
             <thead>
                 <tr style="border-bottom:2px solid rgba(128,128,128,.2)">
                     <th class="p-1" style="text-align:left">#</th>
@@ -85,8 +85,8 @@
             $isComplete = $tourn->tournamentStages->isNotEmpty() && $tourn->tournamentStages->every(fn($s) => $s->status === 'completed');
         @endphp
         <div class="card p-3 mb-2">
-            <div class="d-flex between fvc" style="flex-wrap:wrap;gap:8px">
-                <div style="flex:1;min-width:200px">
+            <div class="d-flex between fvc" style="flex-wrap:wrap;gap:.8rem">
+                <div style="flex:1;min-width:20rem">
                     <a href="{{ route('tournament.public.show', $tourn) }}" class="blink b-600 f-16">{{ $tourn->title }}</a>
                     <div class="f-13" style="opacity:.5">
                         {{ $tourn->starts_at ? $tourn->starts_at->format('d.m.Y') : '' }}
@@ -96,18 +96,18 @@
                     </div>
                 </div>
                 @if($isActive)
-                    <span class="f-12 p-1 px-2 b-600" style="background:rgba(16,185,129,.15);border-radius:6px;color:#10b981">LIVE</span>
+                    <span class="f-12 p-1 px-2 b-600" style="background:rgba(16,185,129,.15);border-radius:.6rem;color:#10b981">LIVE</span>
                 @elseif($isComplete)
-                    <span class="f-12 p-1 px-2 b-600" style="background:rgba(128,128,128,.1);border-radius:6px">Завершён</span>
+                    <span class="f-12 p-1 px-2 b-600" style="background:rgba(128,128,128,.1);border-radius:.6rem">Завершён</span>
                 @else
-                    <span class="f-12 p-1 px-2 b-600" style="background:rgba(255,193,7,.15);border-radius:6px;color:#ca8a04">В процессе</span>
+                    <span class="f-12 p-1 px-2 b-600" style="background:rgba(255,193,7,.15);border-radius:.6rem;color:#ca8a04">В процессе</span>
                 @endif
             </div>
         </div>
     @endforeach
 
     @if($tournaments->isEmpty())
-        <div style="text-align:center;opacity:.5;padding:30px 0">Турниров пока нет.</div>
+        <div style="text-align:center;opacity:.5;padding:3rem 0">Турниров пока нет.</div>
     @endif
 
     {{ $tournaments->links() }}

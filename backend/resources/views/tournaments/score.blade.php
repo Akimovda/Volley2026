@@ -102,7 +102,7 @@
 					</div>
 					<div class="rw-scorebox px-2" style="text-align:center" id="sets_board">
 						@include('tournaments._partials.flip_score', ['home' => $__hw, 'away' => $__aw])
-						<div class="f-12" style="opacity:.65;margin-top:4px">{{ __('tournaments.score_by_sets') }}</div>
+						<div class="f-12" style="opacity:.65;margin-top:.4rem">{{ __('tournaments.score_by_sets') }}</div>
 					</div>
 					<div style="flex:1;text-align:center" class="rw-hteam rw-hteam--away">
 						@if($match->teamAway && $match->teamAway->team_kind === 'classic_team')
@@ -142,7 +142,7 @@
 					@else
 					<div class="text-center mb-2">
 						<a href="{{ route('tournament.matches.rally.form', $match) }}" class="btn btn-outline">📊 {{ __('tournaments.rally_switch_link') }}</a>
-						<div class="f-12" style="opacity:.6;margin-top:4px">{{ __('tournaments.rally_switch_hint') }}</div>
+						<div class="f-12" style="opacity:.6;margin-top:.4rem">{{ __('tournaments.rally_switch_hint') }}</div>
 					</div>
 					@endif
 				@endif
@@ -191,9 +191,9 @@
 							<div class="card mt-2 set-row" data-set="{{ $i }}" style="{{ $i >= $existingSetsCount && !isset($existingHome[$i]) ? 'display:none;' : '' }}">
 								<div class="d-flex between fvc">
 									<span class="b-700 f-14">{{ __('tournaments.score_set_n', ['n' => $i + 1]) }}</span>
-									<div class="d-flex fvc" style="gap:10px">
+									<div class="d-flex fvc" style="gap:1rem">
 										<select name="sets[{{ $i }}][0]" class="score-select" data-set="{{ $i }}" data-side="home"
-										style="width:60px;text-align:center;font-size:1.2rem;font-weight:700;padding:6px 2px">
+										style="width:6rem;text-align:center;font-size:1.2rem;font-weight:700;padding:.6rem 2px">
 											<option value="">—</option>
 											@for($s = 0; $s <= $maxScore; $s++)
 											<option value="{{ $s }}" {{ isset($existingHome[$i]) && $existingHome[$i] == $s ? 'selected' : '' }}>{{ $s }}</option>
@@ -201,7 +201,7 @@
 										</select>
 										<span class="f-18 b-700">:</span>
 										<select name="sets[{{ $i }}][1]" class="score-select" data-set="{{ $i }}" data-side="away"
-										style="width:60px;text-align:center;font-size:1.2rem;font-weight:700;padding:6px 2px">
+										style="width:6rem;text-align:center;font-size:1.2rem;font-weight:700;padding:.6rem 2px">
 											<option value="">—</option>
 											@for($s = 0; $s <= $maxScore; $s++)
 											<option value="{{ $s }}" {{ isset($existingAway[$i]) && $existingAway[$i] == $s ? 'selected' : '' }}>{{ $s }}</option>

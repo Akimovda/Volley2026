@@ -1,13 +1,13 @@
 {{-- Стили табло-счёта (перекидные плитки) и шапки матча: общие для ввода очков (rally_screen) и ввода счёта по сетам (score). Включать один раз на страницу. --}}
 <style>
 /* счёт в шапке матча — плитки как у перекидных часов (две цифры на команду, переворот при изменении) */
-.rw-flipscore{display:inline-flex;align-items:center;justify-content:center;gap:.22em;font-size:clamp(28px,9vw,40px);line-height:1;white-space:nowrap}
+.rw-flipscore{display:inline-flex;align-items:center;justify-content:center;gap:.22em;font-size:clamp(2.8rem,9vw,4rem);line-height:1;white-space:nowrap}
 .rw-flipgroup{display:inline-flex;gap:.07em}
-.rw-flipscore--mini{font-size:24px;gap:.16em}
-.rw-flipscore--mini .rw-fd{box-shadow:0 1px 3px rgba(10,16,40,.35)}
-.rw-flipscore--sm{font-size:20px;gap:.16em}
+.rw-flipscore--mini{font-size:2.4rem;gap:.16em}
+.rw-flipscore--mini .rw-fd{box-shadow:0 1px .3rem rgba(10,16,40,.35)}
+.rw-flipscore--sm{font-size:2rem;gap:.16em}
 .rw-flipscore--sm .rw-fd{box-shadow:0 1px 2px rgba(10,16,40,.3)}
-.rw-flipscore--tv{font-size:clamp(56px,8vw,140px);gap:.2em}
+.rw-flipscore--tv{font-size:clamp(5.6rem,8vw,14rem);gap:.2em}
 .rw-fcolon{font-weight:800;opacity:.5;font-size:.6em;line-height:1;padding-bottom:.08em}
 .rw-fd{position:relative;display:inline-block;width:.66em;height:1em;perspective:7em;color:#fff;font-weight:800;font-variant-numeric:tabular-nums;border-radius:.13em;box-shadow:0 .05em .16em rgba(10,16,40,.4)}
 .rw-fd i{font-style:normal;position:absolute;left:0;right:0;height:1em;line-height:1em;text-align:center}
@@ -38,8 +38,8 @@
 body.dark .rw-hteam--home .b-700,body.dark .rw-hteam--home a,body.dark .rw-tc--home>.b-700,body.dark .rw-tc--home>.b-700 a{color:#ff7a7a}
 body.dark .rw-hteam--away .b-700,body.dark .rw-hteam--away a,body.dark .rw-tc--away>.b-700,body.dark .rw-tc--away>.b-700 a{color:#7db4ff}
 @media(max-width:560px){
-	.rw-headrow{display:grid !important;grid-template-columns:1fr 1fr;grid-template-areas:"s s" "h a";row-gap:12px;align-items:start}
-	.rw-headrow .rw-flipscore{font-size:clamp(40px,14vw,58px)}
+	.rw-headrow{display:grid !important;grid-template-columns:1fr 1fr;grid-template-areas:"s s" "h a";row-gap:1.2rem;align-items:start}
+	.rw-headrow .rw-flipscore{font-size:clamp(4rem,14vw,5.8rem)}
 	.rw-headrow>.rw-flipscore,.rw-headrow>.rw-scorebox{grid-area:s;justify-self:center}
 	.rw-hteam{min-width:0;text-align:center}
 	.rw-hteam--home{grid-area:h}.rw-hteam--away{grid-area:a}
