@@ -30,7 +30,7 @@ class RecalculateRatingsHistory extends Command
             $report = $this->buildReport($cur['rows'], $cur['stats'], $legacy, $noRel);
             $res = ['matches' => $cur['stats']['matches'], 'players' => $cur['rows']->count()];
         } else {
-            $res = $service->rebuildAll(false);
+            $res = $service->rebuildAll(false, null, true);
         }
 
         $this->info(($apply ? 'ПРИМЕНЕНО' : 'DRY-RUN (откат)') . ": матчей {$res['matches']}, игроков с рейтингом из игр {$res['players']}");
@@ -57,7 +57,7 @@ class RecalculateRatingsHistory extends Command
                 ->where('r.games_counted', '>', 0)
                 ->get(['r.*', 'u.birth_date', 'u.gender', DB::raw("COALESCE(NULLIF(TRIM(CONCAT(u.last_name,' ',u.first_name)),''), u.name) as pname"),
                     'u.classic_rating_confirmed_at as cc', 'u.beach_rating_confirmed_at as bc']);
-        });
+        }, true);
         $out['stats'] = $res['stats'];
 
         return $out;

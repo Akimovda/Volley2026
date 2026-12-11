@@ -162,11 +162,14 @@ class TournamentOpenSkillService
      * Нагрузка: проигрываются ВСЕ ratable-матчи платформы после каждого результата. Сейчас ~70 матчей — доли секунды;
      * при росте до нескольких тысяч матчей (порядка 3–5 тыс.) перейти на инкрементальный расчёт (docs/ratings-and-levels.md).
      *
+     * @param bool|null $writeRatings писать ли users.*_rating (null — по config rating.games_enabled)
      * @param bool $dryRun посчитать и откатить транзакцию (ничего не сохраняется); $inspect вызывается перед откатом
      * @return array{matches:int, players:int, stats:array}
      */
-    public function rebuildAll(bool $dryRun = false, ?callable $inspect = null): array
+    public function rebuildAll(bool $dryRun = false, ?callable $inspect = null, ?bool $writeRatings = null): array
     {
+        // запись рейтингов в users — по выключателю RATING_GAMES_ENABLED, если явно не задано (команда ratings:recalc-history задаёт true)
+        $writeRatings ??= (bool) config('rating.games_enabled', false);
         $result = ['matches' => 0, 'players' => 0, 'stats' => []];
 
         DB::beginTransaction();
@@ -272,7 +275,7 @@ class TournamentOpenSkillService
                 $processed++;
             }
 
-            $result = ['matches' => $processed, 'players' => $this->finalizeRatings($prevGames), 'stats' => $this->stats];
+            $result = ['matches' => $processed, 'players' => $writeRatings ? $this->finalizeRatings($prevGames) : 0, 'stats' => $this->stats];
             Log::info("[OpenSkill] Rebuilt {$processed} matches.", ['dry_run' => $dryRun]);
 
             if ($inspect) {

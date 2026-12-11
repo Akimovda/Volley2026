@@ -5,6 +5,11 @@
  * rating = clamp(1.00, 7.00, a + b·μ). Калибровка согласована владельцем 11.12.2026 (уточняется по dry-run).
  */
 return [
+    // Выключатель записи рейтингов из игр в users.*_rating (RATING_GAMES_ENABLED). false — пересчёт (RecalculateTournamentRatingsJob →
+    // rebuildAll) обновляет только внутренние μ/σ/историю и НЕ трогает users.*_rating и player_rating_recalc. Включается после
+    // `ratings:recalc-history --apply` (иначе первый же внесённый счёт сделает пересчёт без снимка «до/после»).
+    'games_enabled' => (bool) env('RATING_GAMES_ENABLED', false),
+
     'a' => -2.0,
     'b' => 0.20,
 

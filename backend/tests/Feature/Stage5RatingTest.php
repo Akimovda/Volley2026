@@ -16,6 +16,12 @@ class Stage5RatingTest extends PgsqlTestCase
 {
     private int $seq = 0;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['rating.games_enabled' => true]);
+    }
+
     private function player(float $rating, string $gender = 'm', array $extra = []): User
     {
         $u = $this->makeUser(array_merge(['gender' => $gender], $extra));
@@ -403,6 +409,24 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->rebuild(); // в проде это делает джоба, поставленная merge()
         $this->assertSame(2, DB::table('player_rating_recalc')->where('user_id', $p->id)->value('games_counted'));
         $this->assertSame(0, DB::table('player_rating_anchors')->where('user_id', $s->id)->count());
+    }
+
+    public function test_switch_off_does_not_write_user_ratings_or_snapshot(): void
+    {
+        config(['rating.games_enabled' => false]);
+        $a = $this->squad(4.0); $b = $this->squad(4.0);
+        $ev = $this->event();
+        $this->match($ev, $this->team($ev['event'], $a), $this->team($ev['event'], $b), '2026-10-01 10:00:00');
+        $this->rebuild();
+        $this->assertSame(4.0, (float) $a[0]->fresh()->classic_rating);
+        $this->assertSame('self', $a[0]->fresh()->classic_rating_source);
+        $this->assertSame(0, DB::table('player_rating_recalc')->where('user_id', $a[0]->id)->count());
+        $this->assertGreaterThan(RatingScale::toMu(4.0), $this->mu($a[0]), 'внутренние μ при этом считаются');
+
+        // явная запись (команда ratings:recalc-history --apply) работает независимо от выключателя
+        app(TournamentOpenSkillService::class)->rebuildAll(false, null, true);
+        $this->assertSame('games', $a[0]->fresh()->classic_rating_source);
+        $this->assertSame(1, DB::table('player_rating_recalc')->where('user_id', $a[0]->id)->count());
     }
 
     public function test_dry_run_changes_nothing(): void
