@@ -97,6 +97,16 @@ if (! function_exists('level_pending_text')) {
     }
 }
 
+if (! function_exists('level_range_text')) {
+    /** Диапазон рейтинга уровня платформы: «2.50–3.49». */
+    function level_range_text($level): string
+    {
+        $r = \App\Services\LevelScaleService::platformRange((int) $level);
+
+        return $r['from'] . '–' . $r['to'];
+    }
+}
+
 if (! function_exists('level_rating_text')) {
     /** Рейтинг игрока числом («3.12») для показа рядом с названием уровня; '' если рейтинга/уровня нет. */
     function level_rating_text($user, string $direction = 'classic'): string

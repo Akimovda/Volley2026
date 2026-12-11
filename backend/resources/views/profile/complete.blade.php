@@ -890,7 +890,7 @@
 																data-type="classic"
 																@if($isDisabled) aria-disabled="true" @endif
 																>
-																	<div class="level-number">{{ $lvl }}</div>
+																	<div class="level-number" data-from="{{ \App\Services\LevelScaleService::platformRange($lvl)['from'] }}" data-to="{{ \App\Services\LevelScaleService::platformRange($lvl)['to'] }}">{{ level_range_text($lvl) }}</div>
 																	<div class="level-name">{{ level_name($lvl, $levelScope) }}</div>
 																</div>
 															</div>
@@ -902,9 +902,10 @@
 													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
 													<div class="mt-1 vp-rating-edit" data-dir="classic">
 														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
-															<input type="number" name="classic_rating" step="0.01" min="1" max="7" inputmode="decimal" value="{{ old('classic_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'classic')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
+															<input type="text" name="classic_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('classic_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'classic')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
 														</label>
 														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
+														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 													</div>
 													@endif
@@ -1030,7 +1031,7 @@
 																data-type="beach"
 																@if($isDisabled) aria-disabled="true" @endif
 																>
-																	<div class="level-number">{{ $lvl }}</div>
+																	<div class="level-number" data-from="{{ \App\Services\LevelScaleService::platformRange($lvl)['from'] }}" data-to="{{ \App\Services\LevelScaleService::platformRange($lvl)['to'] }}">{{ level_range_text($lvl) }}</div>
 																	<div class="level-name">{{ level_name($lvl, $levelScope) }}</div>
 																</div>
 															</div>
@@ -1042,9 +1043,10 @@
 													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
 													<div class="mt-1 vp-rating-edit" data-dir="beach">
 														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
-															<input type="number" name="beach_rating" step="0.01" min="1" max="7" inputmode="decimal" value="{{ old('beach_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'beach')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
+															<input type="text" name="beach_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('beach_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'beach')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
 														</label>
 														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
+														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 													</div>
 													@endif
@@ -1213,7 +1215,8 @@
 								const sel = wrap.querySelector('.levelmark--selected');
 								if (sel) {
 									const name = (sel.querySelector('.level-name') || {}).textContent || '';
-									box.textContent = '✓ ' + pickedTpl.replace(':n', sel.dataset.level).replace(':name', name.trim());
+									const rn = sel.querySelector('.level-number');
+									box.textContent = '✓ ' + pickedTpl.replace(':range', rn ? rn.textContent.trim() : '').replace(':name', name.trim());
 									box.className = 'level-picked level-picked--ok';
 								} else {
 									box.textContent = pickedNone;
@@ -1825,15 +1828,81 @@
 <script>
 (function () {
 	var MID = @json(\App\Services\PlayerRatingService::MID);
+	var ERR = @json(__('levelscheme.rating_range_err'));
+
+	function box(type) { return document.querySelector('.vp-rating-edit[data-dir="' + type + '"]'); }
+	function inputOf(type) { var b = box(type); return b ? b.querySelector('.vp-rating-input') : null; }
+
+	// Клик по плитке ставит середину диапазона (если поле рейтинга есть; ввод рейтинга уровень не перетирает)
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest ? e.target.closest('.levelmark[data-level]') : null;
 		if (!btn) return;
 		var wrap = btn.closest('[data-type]');
 		var type = wrap && wrap.getAttribute('data-type');
 		if (!type) return;
-		var inp = document.querySelector('.vp-rating-edit[data-dir="' + type + '"] input[type="number"]');
+		var inp = inputOf(type);
+		if (!inp || inp.dataset.typing) return;
 		var mid = MID[btn.getAttribute('data-level')];
-		if (inp && mid !== undefined) inp.value = Number(mid).toFixed(2);
+		if (mid !== undefined) { inp.value = Number(mid).toFixed(2); setErr(inp, false); }
+	});
+
+	function setErr(inp, bad) {
+		var b = inp.closest('.vp-rating-edit');
+		var m = b && b.querySelector('.vp-rating-err');
+		inp.setCustomValidity(bad ? ERR : '');
+		if (m) m.textContent = bad ? ERR : '';
+	}
+	function parse(inp) {
+		var v = inp.value.replace(',', '.').replace(/[^0-9.]/g, '');
+		var p = v.split('.');
+		if (p.length > 2) v = p[0] + '.' + p.slice(1).join('');
+		if (v.indexOf('.') >= 0) { var q = v.split('.'); v = q[0] + '.' + q[1].slice(0, 2); }
+		return v;
+	}
+	function inRange(v) { var n = parseFloat(v); return v !== '' && !isNaN(n) && n >= 1 && n <= 7; }
+
+	function pickTile(type, v) {
+		var wrap = document.getElementById('levelmark-wrap-' + type);
+		if (!wrap) return;
+		var cents = Math.round(parseFloat(v) * 100), hit = null;
+		wrap.querySelectorAll('.levelmark').forEach(function (t) {
+			var n = t.querySelector('.level-number');
+			if (!n) return;
+			if (cents >= Math.round(parseFloat(n.dataset.from) * 100) && cents <= Math.round(parseFloat(n.dataset.to) * 100)) hit = t;
+		});
+		if (!hit || hit.dataset.available !== 'true') return;
+		var inp = inputOf(type);
+		if (!hit.classList.contains('levelmark--selected')) {
+			inp.dataset.typing = '1';
+			hit.click();
+			delete inp.dataset.typing;
+		}
+		var slide = hit.closest('.swiper-slide');
+		if (wrap.swiper && slide) {
+			var idx = Array.prototype.indexOf.call(slide.parentNode.children, slide);
+			wrap.swiper.slideTo(idx);
+		} else if (hit.scrollIntoView) {
+			hit.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+		}
+	}
+
+	document.querySelectorAll('.vp-rating-input').forEach(function (inp) {
+		var type = inp.closest('.vp-rating-edit').getAttribute('data-dir');
+		if (inp.value) { var f = parse(inp); if (inRange(f)) inp.value = parseFloat(f).toFixed(2); }
+		inp.addEventListener('input', function () {
+			var v = parse(inp);
+			if (inp.value !== v) inp.value = v;
+			if (v === '') { setErr(inp, false); return; }
+			if (!inRange(v)) { setErr(inp, v.length >= 3); return; }
+			setErr(inp, false);
+			if (/^\d\.\d{2}$/.test(v) || /^7$/.test(v)) pickTile(type, v);
+		});
+		inp.addEventListener('blur', function () {
+			var v = parse(inp);
+			if (v === '') { setErr(inp, false); return; }
+			if (inRange(v)) { inp.value = parseFloat(v).toFixed(2); setErr(inp, false); pickTile(type, inp.value); }
+			else setErr(inp, true);
+		});
 	});
 })();
 </script>

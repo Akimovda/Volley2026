@@ -136,28 +136,12 @@
     
     <div class="user-levels">
         <div class="user-level">
-            <div class="user-level-label">{{ __('profile.card_lvl_classic') }}</div>
-            <div class="user-level-value">
-                @if($classicLevel)
-                    <span class="levelmark level-{{ $classicLevel }}">{{ level_name_short($classicLevel, $levelScope) }}</span>
-                    @if($__rt = level_rating_text($u, 'classic'))<span class="f-11 text-muted">· {{ $__rt }}</span>@endif
-@if($__pend = level_pending_text($u, 'classic'))<span class="f-11 text-muted">· {{ $__pend }}</span>@endif
-                @else
-                    <span class="levelmark level-na">!?</span>
-                @endif
-            </div>
+            <div class="user-level-label" title="{{ __('profile.card_lvl_classic') }}"><x-ico name="ball" /> <span>{{ __('profile.card_lvl_classic') }}</span></div>
+            <div class="user-level-value"><x-level-pill :user="$u" dir="classic" :scope="$levelScope" /></div>
         </div>
         <div class="user-level">
-            <div class="user-level-label">{{ __('profile.card_lvl_beach') }}</div>
-            <div class="user-level-value">
-                @if($beachLevel)
-                    <span class="levelmark level-{{ $beachLevel }}">{{ level_name_short($beachLevel, $levelScope) }}</span>
-                    @if($__rt = level_rating_text($u, 'beach'))<span class="f-11 text-muted">· {{ $__rt }}</span>@endif
-@if($__pend = level_pending_text($u, 'beach'))<span class="f-11 text-muted">· {{ $__pend }}</span>@endif
-                @else
-                    <span class="levelmark level-na">!?</span>
-                @endif
-            </div>
+            <div class="user-level-label" title="{{ __('profile.card_lvl_beach') }}"><x-ico name="beach" /> <span>{{ __('profile.card_lvl_beach') }}</span></div>
+            <div class="user-level-value"><x-level-pill :user="$u" dir="beach" :scope="$levelScope" /></div>
         </div>
     </div>
 </div>

@@ -4525,13 +4525,16 @@ body.dark .formula-box pre {
 
 .user-card {
     position: relative;
-    padding: 1.4rem 1.5rem 6.5rem;
+    padding: 1.4rem 1.5rem 1.4rem;
 	height: 100%;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .user-avatar-wrapper {
     margin-bottom: 1.2rem;
 }
 .user-avatar-link {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 1.3rem;
@@ -4553,6 +4556,9 @@ body.dark .formula-box pre {
 }
 .user-card-name {
     display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     line-height: 1.2;
     font-weight: 600;
 }
@@ -4562,44 +4568,55 @@ body.dark .formula-box pre {
 	}
 } 
 .user-levels {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-    position: absolute;
-	left: 1.2rem;
-    bottom: 1.2rem;
-    width: calc(100% - 2.4rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.8rem;
+    margin-top: 1rem;
+    width: 100%;
+    min-width: 0;
 }
 .user-level {
+    flex: 1 1 24rem;
+    min-width: 0;
     border-radius: 1rem;
     background: rgba(0, 0, 0, 0.03);
-    padding: 0.4rem 2.4rem;
+    padding: 0.4rem 0.8rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.6rem;
 }
 body.dark .user-level {
     background: rgba(255, 255, 255, 0.03);
 }
 .user-level-label {
-	padding: 0 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-size: 1.5rem;
+    white-space: nowrap;
+}
+.user-level-value {
+    flex-shrink: 0;
+    font-weight: 600;
+}
+.lvlpill {
+    height: 2.6rem;
+    padding: 0 1rem;
+    font-size: 1.3rem;
+    max-width: 100%;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+.lvlpill-pend {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex-shrink: 0;
+    margin-left: 0.2rem;
 }
 .user-meta-list {
 	margin: 1rem;
-}
-@media (min-width: 479px) {
-	.user-level {
-		padding: 0.4rem 0.4rem;
-	}	
-	
-	.user-level-label {
-		font-size: 1.5rem;
-	}
-	
-} 
-.user-level-value {
-    font-weight: 600;
-	padding: 0.2rem;
 }
 .user-meta-item,
 .user-sensitive-item {
@@ -4641,25 +4658,6 @@ body.dark .user-sensitive-icon svg {
 	fill: #E7612F;
 }
 
-@media (max-width:575px) {
-.user-card {
-    padding: 1.4rem 18.5rem 1rem 1.5rem;
-}
-.user-levels {
-	top: 50%;
-	transform: translateY(-50%);
-	right: 1.5rem;
-	bottom: auto;
-	left: auto;
-	width: 16rem;
-	display: flex;
-	flex-wrap: wrap;
-}
-.user-level {
-padding: 0.4rem 1rem;
-width: 100%;
-}
-}
 /* Профиль пользователя */
 .provider-icon {
 	display: inline-flex;
@@ -8362,3 +8360,7 @@ body.dark .ca-kpi { border-color: rgba(255, 255, 255, .1); }
 .ca-heat td { height: 2.8rem; text-align: center; font-size: 1rem; border-radius: 4px; color: rgba(0,0,0,.65); }
 body.dark .ca-heat td { color: rgba(255,255,255,.8); }
 .ca-hotcold { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+
+/* «нет уровня» в пилюле !? (раньше стилей не было) */
+.levelmark.level-na { background: #e5e7eb; color: #6b7280; }
+body.dark .levelmark.level-na { background: #3a3b4d; color: #b8bac8; }

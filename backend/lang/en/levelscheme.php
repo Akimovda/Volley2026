@@ -32,7 +32,9 @@ return [
     'rating_src_organizer' => 'organizer',
     'rating_src_games' => 'games',
     'rating_src_migration' => 'migration',
+    'rating_tile' => 'Rating',
     'rating_label' => 'Rating',
-    'rating_hint' => '1.00–7.00, step 0.01. Click a level to set the middle of its range.',
+    'rating_hint' => '1.00–7.00, step 0.01. Typing a rating highlights its level; tapping a level sets the middle of its range.',
+    'rating_range_err' => 'Rating must be between 1.00 and 7.00',
     'rating_system' => 'system',
 ];

@@ -305,9 +305,7 @@ $logPositionDetail = function ($log) {
 									$__lv = $r->{$__dirLv . '_level'} ?? null;
 								@endphp
 								@if($__lv)
-								<p class="pt-1 f-14">{{ level_name($__lv) }}@if($__rt = level_rating_text($r, $__dirLv)) · {{ $__rt }}@endif
-									</p>
-								@if($__pend = level_pending_text($r, $__dirLv))<p class="f-12 text-muted">{{ $__pend }}</p>@endif
+								<p class="pt-1"><x-level-pill :user="$r" :dir="$__dirLv" /></p>
 								@endif
 								<p class="pt-1 f-16">#{{ $r->user_id }} · reg #{{ $r->id }}</p>
 							</td>

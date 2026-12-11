@@ -1237,17 +1237,15 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 					$mColor  = $mLevel > 0 ? level_color($mLevel) : '#aaaaaa';
 					$mName   = trim(($mUser->last_name ?? '') . ' ' . ($mUser->first_name ?? '')) ?: ($mUser->name ?? '?');
 				@endphp
-				<div class="d-flex fvc" style="gap:0.5rem;margin-bottom:0.3rem;">
+				<div class="d-flex fvc" style="flex-wrap:wrap;gap:0.5rem;margin-bottom:0.3rem;">
 					<span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0;">{{ $loop->iteration }}.</span>
 					<a href="{{ route('users.show', $mUser) }}">
 						<span class="avatar-mini {{ $mUser->isPremium() ? 'avatar-premium' : '' }}" style="display:inline-block;position:relative;">
 							<img src="{{ $mUser->profile_photo_url }}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;">
 						</span>
 					</a>
-					<span class="level-dot" style="background:{{ $mColor }}"></span>
 					<a href="{{ route('users.show', $mUser) }}" class="blink f-15">{{ $mName }}</a>
-					@if($__rt = level_rating_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__rt }}</span>@endif
-@if($__pend = level_pending_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__pend }}</span>@endif
+					<x-level-pill :user="$mUser" :dir="$isBeachPair ? 'beach' : 'classic'" />
 				</div>
 				@if($loop->last && $loop->count > 4)</div></div>@endif
 				@endforeach
@@ -1321,17 +1319,15 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 						$mColor = $mLevel > 0 ? level_color($mLevel) : '#aaaaaa';
 						$mName  = trim(($mUser->last_name ?? '') . ' ' . ($mUser->first_name ?? '')) ?: ($mUser->name ?? '?');
 					@endphp
-					<div class="d-flex fvc" style="gap:0.5rem;margin-bottom:0.3rem">
+					<div class="d-flex fvc" style="flex-wrap:wrap;gap:0.5rem;margin-bottom:0.3rem">
 						<span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0">{{ $loop->iteration }}.</span>
 						<a href="{{ route('users.show', $mUser) }}">
 							<span class="avatar-mini {{ $mUser->isPremium() ? 'avatar-premium' : '' }}" style="display:inline-block;position:relative;">
 								<img src="{{ $mUser->profile_photo_url }}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0">
 							</span>
 						</a>
-						<span class="level-dot level-dot--sm" style="background:{{ $mColor }}"></span>
 						<a href="{{ route('users.show', $mUser) }}" class="blink f-14">{{ $mName }}</a>
-						@if($__rt = level_rating_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__rt }}</span>@endif
-@if($__pend = level_pending_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__pend }}</span>@endif
+					<x-level-pill :user="$mUser" :dir="$isBeachPair ? 'beach' : 'classic'" />
 					</div>
 					@if($loop->last && $loop->count > 4)</div></div>@endif
 					@endforeach

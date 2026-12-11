@@ -6,10 +6,13 @@
 		if ($__a = \App\Services\PlayerRatingService::lastAdjustment($user, $__d)) { $__rows[] = $__a; }
 	}
 @endphp
+@error('rating')<div class="alert alert-error">{{ $message }}</div>@enderror
+@if(!$__rows)
+<p class="f-12 text-muted" style="margin:0 0 1rem"><a href="{{ route('users.rating-history', $user) }}" class="blink">{{ __('levelscheme.rating_history_link') }}</a></p>
+@else
 <div class="ramka">
 	<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('levelscheme.rating_journal_title') }}</h2>
-	@error('rating')<div class="alert alert-error">{{ $message }}</div>@enderror
-	@forelse($__rows as $__a)
+	@foreach($__rows as $__a)
 		@php
 			$__who = $__a->set_by_name ?: __('levelscheme.rating_system');
 			$__when = \Carbon\Carbon::parse($__a->created_at)->timezone(auth()->user()->timezone ?? 'Europe/Moscow')->format('d.m.Y H:i');
@@ -22,8 +25,7 @@
 				<form method="POST" action="{{ route('rating-adjustments.revert', $__a->id) }}" style="display:inline">@csrf<button type="submit" class="btn btn-small">{{ __('levelscheme.rating_revert_btn') }}</button></form>
 			@endif
 		</p>
-	@empty
-		<p class="f-14 text-muted">{{ __('levelscheme.rating_journal_none') }}</p>
-	@endforelse
+	@endforeach
 	<p class="f-14"><a href="{{ route('users.rating-history', $user) }}" class="blink">{{ __('levelscheme.rating_history_link') }}</a></p>
 </div>
+@endif

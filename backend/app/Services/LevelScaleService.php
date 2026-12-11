@@ -238,6 +238,17 @@ class LevelScaleService
         return $items[$level - 1]['rating_from'];
     }
 
+    /** Диапазон рейтинга платформенного уровня: ['from' => '2.50', 'to' => '3.49'] (у последнего to = 7.00). */
+    public static function platformRange(int $level): array
+    {
+        $items = self::platform()['items'];
+        $level = max(1, min(count($items), $level));
+        $from = $items[$level - 1]['rating_from'];
+        $to = isset($items[$level]) ? number_format((self::cents($items[$level]['rating_from']) - 1) / 100, 2, '.', '') : '7.00';
+
+        return ['from' => number_format((float) $from, 2, '.', ''), 'to' => $to];
+    }
+
     /** Платформенный уровень → уровень шкалы контекста (по границе рейтинга). */
     public static function itemForLevel(int $level, array $ctx = []): array
     {

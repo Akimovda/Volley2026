@@ -126,6 +126,13 @@ class ProfileExtraController extends Controller
             $request->merge($normalized);
         }
 
+        // Рейтинг с iPhone/ru-клавиатуры может прийти с запятой («3,00») — приводим к точке до валидации
+        foreach (['classic_rating', 'beach_rating'] as $__rk) {
+            if ($request->has($__rk) && is_string($request->input($__rk))) {
+                $request->merge([$__rk => str_replace(',', '.', trim($request->input($__rk)))]);
+            }
+        }
+
         // =========================
         // 1) Validate (по режиму)
         // =========================
