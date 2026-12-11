@@ -25,7 +25,7 @@ body.dark .mx-head-team .mx-head-captain { color:#e6e8f0; }
 .mx-actions .btn { display:inline-flex; align-items:center; gap:.6rem; }
 .mx-tabs { display:flex; gap:.4rem; overflow-x:auto; -webkit-overflow-scrolling:touch; border-bottom:1px solid var(--mx-line); margin:0 0 1.4rem; scrollbar-width:none; }
 .mx-tabs::-webkit-scrollbar { display:none; }
-.mx-tab { flex:0 0 auto; background:none; border:0; border-bottom:3px solid transparent; padding:1rem 1.4rem; font:inherit; font-size:1.5rem; font-weight:700; color:inherit; opacity:.6; cursor:pointer; white-space:nowrap; }
+.mx-tab { flex:0 0 auto; background:none; border:0; border-bottom:.3rem solid transparent; padding:1rem 1.4rem; font:inherit; font-size:1.5rem; font-weight:700; color:inherit; opacity:.6; cursor:pointer; white-space:nowrap; }
 .mx-tab.is-active { opacity:1; border-bottom-color:var(--mx-home); color:var(--mx-home); }
 body.dark .mx-tab.is-active { color:#FFB171; border-bottom-color:#FFB171; }
 .mx-pane { display:none; }
@@ -37,8 +37,8 @@ body.dark .mx-tab.is-active { color:#FFB171; border-bottom-color:#FFB171; }
 .mx-chart-wrap { display:none; }
 .mx-chart-wrap.is-active, .mx-print .mx-chart-wrap { display:block; }
 .mx-chart { width:100%; max-width:68rem; height:auto; display:block; margin:0 auto; }
-.mx-chart text { font-size:12px; fill:currentColor; opacity:.65; }
-.mx-chart .mx-lead-txt { opacity:1; font-weight:700; font-size:13px; }
+.mx-chart text { font-size:1.2rem; fill:currentColor; opacity:.65; }
+.mx-chart .mx-lead-txt { opacity:1; font-weight:700; font-size:1.3rem; }
 .mx-caption { font-size:1.4rem; margin-top:.6rem; }
 .mx-caption div { margin-top:.2rem; }
 .mx-legend { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; font-size:1.3rem; margin-top:.4rem; }
@@ -74,7 +74,7 @@ body.dark .mx-sbar-track { background:rgba(255,255,255,.1); }
 .mx-table th.mx-sort { cursor:pointer; opacity:.85; }
 .mx-table tr.mx-muted td { opacity:.45; }
 .mx-table tr.mx-row--hl td { background:rgba(41,103,186,.14); }
-.mx-table tr.mx-row--hl td:first-child { background:var(--mx-sticky); box-shadow:inset 4px 0 0 var(--mx-home), 1px 0 0 var(--mx-line); }
+.mx-table tr.mx-row--hl td:first-child { background:var(--mx-sticky); box-shadow:inset .4rem 0 0 var(--mx-home), 1px 0 0 var(--mx-line); }
 .mx-filters { display:flex; flex-wrap:wrap; gap:.8rem; margin-bottom:1.2rem; }
 .mx-filters select { min-width:16rem; }
 .mx-set-h { font-weight:800; font-size:1.6rem; margin:1.6rem 0 .6rem; }

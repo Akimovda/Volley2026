@@ -87,7 +87,7 @@
 							<label>{{ __('seasons.leagues_section_logo') }}</label>
 							@if($league->logo_url)
 								<div class="mb-1">
-									<img src="{{ $league->logo_url }}" alt="{{ __('seasons.leagues_section_logo') }}" style="max-width:100px;border-radius:8px">
+									<img src="{{ $league->logo_url }}" alt="{{ __('seasons.leagues_section_logo') }}" style="max-width:10rem;border-radius:.8rem">
 								</div>
 								<label class="checkbox-item mb-2">
 									<input type="checkbox" name="remove_logo" value="1">
@@ -98,8 +98,8 @@
 
 							{{-- Табы: файл / из галереи --}}
 							<div class="d-flex gap-1 mb-1" id="logo-tabs">
-								<button type="button" class="btn btn-secondary f-13 logo-tab-btn logo-tab-active" data-tab="file" style="padding:4px 12px">{{ __('seasons.leagues_logo_tab_file') }}</button>
-								<button type="button" class="btn btn-secondary f-13 logo-tab-btn" data-tab="gallery" style="padding:4px 12px">{{ __('seasons.leagues_logo_tab_gallery') }}</button>
+								<button type="button" class="btn btn-secondary f-13 logo-tab-btn logo-tab-active" data-tab="file" style="padding:.4rem 1.2rem">{{ __('seasons.leagues_logo_tab_file') }}</button>
+								<button type="button" class="btn btn-secondary f-13 logo-tab-btn" data-tab="gallery" style="padding:.4rem 1.2rem">{{ __('seasons.leagues_logo_tab_gallery') }}</button>
 							</div>
 
 							<div id="logo-tab-file">
@@ -121,8 +121,8 @@
 											@foreach($eventPhotos as $photo)
 											<div class="swiper-slide" style="cursor:pointer" data-media-id="{{ $photo->id }}" onclick="selectLeagueLogo(this)">
 												<div class="hover-image" style="position:relative">
-													<img src="{{ $photo->getUrl('event_thumb') }}" alt="" loading="lazy" style="border-radius:8px;aspect-ratio:16/9;object-fit:cover;width:100%">
-													<div class="league-logo-check" style="display:none;position:absolute;top:6px;right:6px;background:#2967BA;color:#fff;border-radius:50%;width:2.4rem;height:2.4rem;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900">✓</div>
+													<img src="{{ $photo->getUrl('event_thumb') }}" alt="" loading="lazy" style="border-radius:.8rem;aspect-ratio:16/9;object-fit:cover;width:100%">
+													<div class="league-logo-check" style="display:none;position:absolute;top:.6rem;right:.6rem;background:#2967BA;color:#fff;border-radius:50%;width:2.4rem;height:2.4rem;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900">✓</div>
 												</div>
 											</div>
 											@endforeach
@@ -134,7 +134,7 @@
 
 								<div class="mt-1">
 									<input type="file" id="league-photo-upload" accept="image/*" style="display:none">
-									<button type="button" class="btn btn-secondary f-13" id="league-upload-photo-btn" style="padding:6px 14px">
+									<button type="button" class="btn btn-secondary f-13" id="league-upload-photo-btn" style="padding:.6rem 1.4rem">
 										+ {{ __('seasons.leagues_logo_add_photo') }}
 									</button>
 								</div>
@@ -172,7 +172,7 @@
 				<div class="ramka">
 					<div class="d-flex between fvc mb-2">
 						<h2 class="-mt-05 mb-0">{{ __('seasons.leagues_section_seasons') }}</h2>
-						<a href="{{ route('seasons.create', $league) }}" class="btn btn-primary f-13" style="padding:6px 14px">{{ __('seasons.leagues_btn_add_season') }}</a>
+						<a href="{{ route('seasons.create', $league) }}" class="btn btn-primary f-13" style="padding:.6rem 1.4rem">{{ __('seasons.leagues_btn_add_season') }}</a>
 					</div>
 
 					@if($league->seasons->isEmpty())
@@ -181,7 +181,7 @@
 						</div>
 					@else
 						@foreach($league->seasons as $season)
-							<div class="card mb-2" style="padding:12px 16px">
+							<div class="card mb-2" style="padding:1.2rem 1.6rem">
 								<div class="d-flex between fvc mb-1">
 									<div class="b-600">{{ $season->name }}</div>
 									@php
@@ -211,13 +211,13 @@
 									{{ __('seasons.rounds_label') }} {{ $season->seasonEvents->count() }}
 								</div>
 
-								<div class="d-flex" style="gap:8px">
-									<a href="{{ route('seasons.edit', $season) }}" class="btn btn-primary f-13" style="padding:6px 14px">{{ __('seasons.btn_manage') }}</a>
+								<div class="d-flex" style="gap:.8rem">
+									<a href="{{ route('seasons.edit', $season) }}" class="btn btn-primary f-13" style="padding:.6rem 1.4rem">{{ __('seasons.btn_manage') }}</a>
 									@php $seasonEvent = $season->seasonEvents->unique('event_id')->first(); @endphp
 									@if($seasonEvent && $seasonEvent->event)
-										<a href="{{ route('tournament.setup', $seasonEvent->event) }}" class="btn btn-primary f-13" style="padding:6px 14px;background:#E7612F;border-color:#E7612F">{{ __('seasons.btn_tournament_short') }}</a>
+										<a href="{{ route('tournament.setup', $seasonEvent->event) }}" class="btn btn-primary f-13" style="padding:.6rem 1.4rem;background:#E7612F;border-color:#E7612F">{{ __('seasons.btn_tournament_short') }}</a>
 									@endif
-									<a href="{{ route('seasons.show.slug', [$season->league?->slug ?? 'league', $season->slug]) }}" class="btn btn-secondary f-13" style="padding:6px 14px">{{ __('seasons.btn_public') }}</a>
+									<a href="{{ route('seasons.show.slug', [$season->league?->slug ?? 'league', $season->slug]) }}" class="btn btn-secondary f-13" style="padding:.6rem 1.4rem">{{ __('seasons.btn_public') }}</a>
 								</div>
 							</div>
 						@endforeach
@@ -265,7 +265,7 @@
 			.cropper-modal-overlay--active .cropper-modal-container { transform: scale(1); }
 			body.dark .cropper-modal-container { background: #2a2b3a; color: #e9ecef; }
 			.cropper-image-wrapper {
-				background: #f5f5f5; border-radius: 8px; overflow: hidden;
+				background: #f5f5f5; border-radius: .8rem; overflow: hidden;
 				margin-bottom: 1rem; flex: 1; min-height: 0;
 				display: flex; align-items: center; justify-content: center;
 			}
@@ -281,8 +281,8 @@
 				display: flex; gap: 1rem; justify-content: center; flex-shrink: 0; margin-top: 1rem;
 			}
 			.cropper-modal-overlay .fancybox-loading {
-				position: absolute; top: calc(50% - 75px); left: calc(50% - 75px);
-				width: 150px; height: 150px; display: none; z-index: 10002;
+				position: absolute; top: calc(50% - 7.5rem); left: calc(50% - 7.5rem);
+				width: 15rem; height: 15rem; display: none; z-index: 10002;
 			}
 			.cropper-modal-overlay.loading .cropper-modal-container * { pointer-events: none; }
 			.cropper-modal-overlay.loading .fancybox-loading { display: block !important; }

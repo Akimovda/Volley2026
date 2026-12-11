@@ -31,7 +31,7 @@
 								value="{{ old('name') }}"
 								placeholder="{{ __('seasons.leagues_ph_name') }}"
 								required>
-							@error('name') <div class="f-12" style="color:#dc2626;margin-top:4px">{{ $message }}</div> @enderror
+							@error('name') <div class="f-12" style="color:#dc2626;margin-top:.4rem">{{ $message }}</div> @enderror
 						</div>
 					</div>
 					<div class="col-md-6">
@@ -96,7 +96,7 @@
 						<div class="card">
 							<label>{{ __('seasons.leagues_label_website') }}</label>
 							<input type="text" name="website" value="{{ old('website') }}" placeholder="https://example.com">
-							@error('website') <div class="f-12" style="color:#dc2626;margin-top:4px">{{ $message }}</div> @enderror
+							@error('website') <div class="f-12" style="color:#dc2626;margin-top:.4rem">{{ $message }}</div> @enderror
 						</div>
 					</div>
 					<div class="col-md-6">
@@ -113,7 +113,7 @@
 				<div class="card">
 					<label>{{ __('seasons.leagues_label_logo') }}</label>
 					<input type="file" name="logo" accept="image/*">
-					@error('logo') <div class="f-12" style="color:#dc2626;margin-top:4px">{{ $message }}</div> @enderror
+					@error('logo') <div class="f-12" style="color:#dc2626;margin-top:.4rem">{{ $message }}</div> @enderror
 					<div class="f-13 cd mt-1">{{ __('seasons.leagues_logo_hint') }}</div>
 				</div>
 			</div>

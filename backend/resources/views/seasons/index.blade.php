@@ -73,15 +73,15 @@
                             {{ __('seasons.rounds_label') }} {{ $season->seasonEvents->count() ?? 0 }}
                         </div>
 
-                        <div class="d-flex mt-auto" style="gap:8px;margin-top:auto">
-                            <a href="{{ route('seasons.edit', $season) }}" class="btn btn-primary f-13" style="padding:6px 14px">⚙️</a>
+                        <div class="d-flex mt-auto" style="gap:.8rem;margin-top:auto">
+                            <a href="{{ route('seasons.edit', $season) }}" class="btn btn-primary f-13" style="padding:.6rem 1.4rem">⚙️</a>
                             @php $seasonEvent = $season->seasonEvents->unique('event_id')->first(); @endphp
                             @if($seasonEvent && $seasonEvent->event)
-                            <a href="{{ route('tournament.setup', $seasonEvent->event) }}" class="btn btn-primary f-13" style="padding:6px 14px;background:#E7612F;border-color:#E7612F">🏐 ⚔️</a>
+                            <a href="{{ route('tournament.setup', $seasonEvent->event) }}" class="btn btn-primary f-13" style="padding:.6rem 1.4rem;background:#E7612F;border-color:#E7612F">🏐 ⚔️</a>
                             @endif
-                            <a href="{{ route('seasons.show', $season) }}" class="btn btn-secondary f-13" style="padding:6px 14px">{{ __('seasons.btn_public') }}</a>
+                            <a href="{{ route('seasons.show', $season) }}" class="btn btn-secondary f-13" style="padding:.6rem 1.4rem">{{ __('seasons.btn_public') }}</a>
                             @if($season->slug)
-                                <a href="{{ route('seasons.show.slug', [$season->league?->slug ?? 'league', $season->slug]) }}" class="btn btn-secondary f-13" style="padding:6px 14px" title="{{ __('seasons.btn_public_link_title') }}">🔗</a>
+                                <a href="{{ route('seasons.show.slug', [$season->league?->slug ?? 'league', $season->slug]) }}" class="btn btn-secondary f-13" style="padding:.6rem 1.4rem" title="{{ __('seasons.btn_public_link_title') }}">🔗</a>
                             @endif
                         </div>
                     </div>

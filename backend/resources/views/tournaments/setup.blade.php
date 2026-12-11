@@ -53,7 +53,7 @@
 			.cropper-modal-overlay--active .cropper-modal-container { transform: scale(1); }
 			body.dark .cropper-modal-container { background: #2a2b3a; color: #e9ecef; }
 			.cropper-image-wrapper {
-				background: #f5f5f5; border-radius: 8px; overflow: hidden;
+				background: #f5f5f5; border-radius: .8rem; overflow: hidden;
 				margin-bottom: 1rem; flex: 1; min-height: 0;
 				display: flex; align-items: center; justify-content: center;
 			}
@@ -69,8 +69,8 @@
 				display: flex; gap: 1rem; justify-content: center; flex-shrink: 0; margin-top: 1rem;
 			}
 			.cropper-modal-overlay .fancybox-loading {
-				position: absolute; top: calc(50% - 75px); left: calc(50% - 75px);
-				width: 150px; height: 150px; display: none; z-index: 10002;
+				position: absolute; top: calc(50% - 7.5rem); left: calc(50% - 7.5rem);
+				width: 15rem; height: 15rem; display: none; z-index: 10002;
 			}
 			.cropper-modal-overlay.loading .cropper-modal-container * { pointer-events: none; }
 			.cropper-modal-overlay.loading .fancybox-loading { display: block !important; }
@@ -177,7 +177,7 @@
 			   кортов переменное (0-20), связанная сегмент-полоса тут не подходит. */
 			.court-tag {
 				display: inline-flex; align-items: center; justify-content: center;
-				padding: .8rem 1.6rem; border-radius: 999px;
+				padding: .8rem 1.6rem; border-radius: 99.9rem;
 				border: 0.2rem solid rgba(0, 0, 0, .1); background: rgba(0, 0, 0, .02);
 				cursor: pointer; font-size: 1.4rem; font-weight: 500;
 				transition: all .2s ease; user-select: none; margin: 0 !important;
@@ -240,7 +240,7 @@
 			   всю <td>, наследует цвет/фон ячейки (не перекрашивает как обычная .blink). */
 			.crosstable-cell-link {
 				display: block;
-				padding: 4px 2px;
+				padding: .4rem 2px;
 				color: inherit;
 				text-decoration: none;
 				cursor: pointer;
@@ -366,7 +366,7 @@ $tourNumber = $seasonData
 						<div class="d-flex fvc" style="gap:.5rem;flex-wrap:wrap">
 							<a class="b-700 f-17 blink" href="{{ route('tournamentTeams.show', [$event, $app->team]) }}">{{ $app->team->name ?? '?' }}</a>
 							@if($isIncomplete)
-							<span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#fef9c3;color:#854d0e">
+							<span style="display:inline-block;padding:1px .8rem;border-radius:1rem;font-size:1.1rem;font-weight:600;background:#fef9c3;color:#854d0e">
 								{{ __('events.tapp_status_incomplete') }}
 							</span>
 							@endif
@@ -478,34 +478,34 @@ $tourNumber = $seasonData
 		<div class="ramka" id="season_league_management" style="z-index:6">
 			<style>
 				.league-table { width:100%; border-collapse:collapse; }
-				.league-table th { text-align:left; padding:8px 6px; border-bottom:2px solid #e5e7eb; font-size:13px; color:#6b7280; }
-				.league-table td { padding:10px 6px; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
+				.league-table th { text-align:left; padding:.8rem .6rem; border-bottom:2px solid #e5e7eb; font-size:1.3rem; color:#6b7280; }
+				.league-table td { padding:1rem .6rem; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
 				.league-table tr:last-child td { border-bottom:none; }
-				.league-table .team-name { font-weight:600; font-size:15px; }
-				.league-table .team-members { font-size:13px; color:#6b7280; margin-top:2px; }
-				.league-badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600; }
+				.league-table .team-name { font-weight:600; font-size:1.5rem; }
+				.league-table .team-members { font-size:1.3rem; color:#6b7280; margin-top:2px; }
+				.league-badge { display:inline-block; padding:.3rem 1rem; border-radius:1.2rem; font-size:1.2rem; font-weight:600; }
 				.league-badge-active { background:#dcfce7; color:#166534; }
 				.league-badge-reserve { background:#fef3c7; color:#92400e; }
 				.league-badge-pending { background:#dbeafe; color:#1e40af; }
-				.league-btn { padding:5px 12px; border-radius:8px; font-size:12px; border:1px solid #d1d5db; background:#fff; cursor:pointer; font-weight:500; }
+				.league-btn { padding:.5rem 1.2rem; border-radius:.8rem; font-size:1.2rem; border:1px solid #d1d5db; background:#fff; cursor:pointer; font-weight:500; }
 				.league-btn:hover { background:#f9fafb; }
 				.league-btn-danger { color:#dc2626; border-color:#fca5a5; }
 				.league-btn-danger:hover { background:#fef2f2; }
 				.league-btn-success { color:#16a34a; border-color:#86efac; }
 				.league-btn-success:hover { background:#f0fdf4; }
-				.tour-btn { display:inline-block; padding:6px 14px; border-radius:8px; font-size:13px; border:1px solid #d1d5db; background:#fff; color:#374151; text-decoration:none; font-weight:500; }
+				.tour-btn { display:inline-block; padding:.6rem 1.4rem; border-radius:.8rem; font-size:1.3rem; border:1px solid #d1d5db; background:#fff; color:#374151; text-decoration:none; font-weight:500; }
 				.tour-btn:hover { background:#f3f4f6; text-decoration:none; }
 				.tour-btn-active { background:#4f46e5; color:#fff; border-color:#4f46e5; }
 				.tour-btn-active:hover { background:#4338ca; }
 				@media (max-width:640px) {
 				.league-table th:nth-child(1), .league-table td:nth-child(1) { display:none; }
-				.league-table th:nth-child(3) { width:70px; }
-				.league-table th:nth-child(4) { width:90px; }
-				.league-table .team-name { font-size:14px; }
-				.league-table .team-members { font-size:12px; }
-				.league-badge { padding:2px 8px; font-size:11px; }
-				.league-btn { padding:4px 8px; font-size:11px; }
-				.tour-btn { padding:5px 10px; font-size:12px; }
+				.league-table th:nth-child(3) { width:7rem; }
+				.league-table th:nth-child(4) { width:9rem; }
+				.league-table .team-name { font-size:1.4rem; }
+				.league-table .team-members { font-size:1.2rem; }
+				.league-badge { padding:2px .8rem; font-size:1.1rem; }
+				.league-btn { padding:.4rem .8rem; font-size:1.1rem; }
+				.tour-btn { padding:.5rem 1rem; font-size:1.2rem; }
 				}
 			</style>
 
@@ -548,7 +548,7 @@ $tourNumber = $seasonData
 						/ {{ $_reserveTeams->count() }} {{ __('tournaments.setup_series_reserve') }} ({{ __('tournaments.setup_series_waitlist_h2') }})
 						@endif
 					</span>
-					<span class="toggle-icon" style="margin-left:8px;font-size:14px">{{ $hasStages ? '▶' : '▼' }}</span>
+					<span class="toggle-icon" style="margin-left:.8rem;font-size:1.4rem">{{ $hasStages ? '▶' : '▼' }}</span>
 				</h2>
 				<div id="league-teams-body" style="{{ $hasStages ? 'display:none' : '' }}">
 
@@ -558,7 +558,7 @@ $tourNumber = $seasonData
 					<table class="table">
 						<thead>
 							<tr>
-								<th style="width:30px">#</th>
+								<th style="width:3rem">#</th>
 								<th>{{ __('tournaments.setup_col_team') }}</th>
 								<th>{{ __('tournaments.setup_col_status') }}</th>
 								<th>{{ __('tournaments.setup_col_action') }}</th>
@@ -596,17 +596,17 @@ $tourNumber = $seasonData
 										@if(!$_tourStarted)
 										@if($existingSub->status === 'pending')
 										<form method="POST" action="{{ route('substitutions.confirm', $existingSub) }}" style="display:inline">@csrf
-											<button type="submit" class="btn btn-small" style="padding:1px 6px;font-size:11px" title="OK"><x-ico name="check" /></button>
+											<button type="submit" class="btn btn-small" style="padding:1px .6rem;font-size:1.1rem" title="OK"><x-ico name="check" /></button>
 										</form>
 										@endif
 										<form method="POST" action="{{ route('substitutions.cancel', $existingSub) }}" style="display:inline">@csrf
-											<button type="submit" class="btn btn-small btn-secondary" style="padding:1px 6px;font-size:11px"><x-ico name="x" /></button>
+											<button type="submit" class="btn btn-small btn-secondary" style="padding:1px .6rem;font-size:1.1rem"><x-ico name="x" /></button>
 										</form>
 										@endif
 									</div>
 									@elseif(!$_tourStarted)
 									<div class="mt-025">
-										<button type="button" class="btn btn-small btn-secondary" style="font-size:11px;padding:2px 8px"
+										<button type="button" class="btn btn-small btn-secondary" style="font-size:1.1rem;padding:2px .8rem"
 											data-sub-team="{{ $lt->team_id }}"
 											data-sub-league="{{ $leagueForSubs->id }}"
 											data-sub-occurrence="{{ $selectedOccurrence->id }}"
@@ -623,7 +623,7 @@ $tourNumber = $seasonData
 										<form method="POST" action="{{ route('tournament.syncLeague', $event) }}" style="display:inline">
 											@csrf
 											<input type="hidden" name="occurrence_id" value="{{ $selectedOccurrence?->id }}">
-											<button type="submit" class="btn btn-small btn-secondary" style="font-size:11px;padding:2px 8px">Создать команду</button>
+											<button type="submit" class="btn btn-small btn-secondary" style="font-size:1.1rem;padding:2px .8rem">Создать команду</button>
 										</form>
 									</div>
 									@else
@@ -658,7 +658,7 @@ $tourNumber = $seasonData
 					<table class="table">
 						<thead>
 							<tr>
-								<th style="width:30px">#</th>
+								<th style="width:3rem">#</th>
 								<th>{{ __('tournaments.setup_col_team') }}</th>
 								<th>{{ __('tournaments.setup_col_status') }}</th>
 								<th>{{ __('tournaments.setup_col_action') }}</th>
@@ -688,7 +688,7 @@ $tourNumber = $seasonData
 										<form method="POST" action="{{ route('tournament.syncLeague', $event) }}" style="display:inline">
 											@csrf
 											<input type="hidden" name="occurrence_id" value="{{ $selectedOccurrence?->id }}">
-											<button type="submit" class="btn btn-small btn-secondary" style="font-size:11px;padding:2px 8px">Создать команду</button>
+											<button type="submit" class="btn btn-small btn-secondary" style="font-size:1.1rem;padding:2px .8rem">Создать команду</button>
 										</form>
 									</div>
 									@else
@@ -814,11 +814,11 @@ $tourNumber = $seasonData
 										<option value="reserve"{{ $_addLeagueFull ? ' selected' : '' }}>Резерв</option>
 									</select>
 									@if($_addLeagueFull)
-									<div class="alert alert-warning mt-1" id="league-cap-warning" style="font-size:13px;padding-top:6px;padding-bottom:6px;margin:6px 0 0;line-height:1.4">
+									<div class="alert alert-warning mt-1" id="league-cap-warning" style="font-size:1.3rem;padding-top:.6rem;padding-bottom:.6rem;margin:.6rem 0 0;line-height:1.4">
 										<x-ico name="warn" /> Основной состав заполнен ({{ $_addLeagueActive }}/{{ $_addLeagueMax }}). Добавление переведёт в резерв или вернёт ошибку.
 									</div>
 									@else
-									<div class="alert alert-warning mt-1" id="league-cap-warning" style="font-size:13px;padding-top:6px;padding-bottom:6px;margin:6px 0 0;line-height:1.4;display:none">
+									<div class="alert alert-warning mt-1" id="league-cap-warning" style="font-size:1.3rem;padding-top:.6rem;padding-bottom:.6rem;margin:.6rem 0 0;line-height:1.4;display:none">
 										<x-ico name="warn" /> Основной состав заполнен ({{ $_addLeagueActive }}/{{ $_addLeagueMax ?? '∞' }}). Добавление переведёт в резерв или вернёт ошибку.
 									</div>
 									@endif
@@ -863,8 +863,8 @@ $tourNumber = $seasonData
 		============================================================ --}}
 		@if($leagueForSubs && $selectedOccurrence && !$_tourStarted)
 		<div id="subModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center">
-			<div class="card p-3" style="max-width:480px;width:95%;max-height:90vh;overflow-y:auto;position:relative">
-				<button onclick="closeSubModal()" style="position:absolute;top:10px;right:12px;background:none;border:none;font-size:18px;cursor:pointer" aria-label="close"><x-ico name="x" size="1.3em" /></button>
+			<div class="card p-3" style="max-width:48rem;width:95%;max-height:90vh;overflow-y:auto;position:relative">
+				<button onclick="closeSubModal()" style="position:absolute;top:1rem;right:1.2rem;background:none;border:none;font-size:1.8rem;cursor:pointer" aria-label="close"><x-ico name="x" size="1.3em" /></button>
 				<h3 class="-mt-05 mb-2" id="subModalTitle">{{ __('tournaments.find_substitute') }}</h3>
 
 				{{-- Шаг 1: выбор кого заменяем --}}
@@ -888,7 +888,7 @@ $tourNumber = $seasonData
 						@if(isset($_reserveForSubs) && $_reserveForSubs->isNotEmpty())
 						@foreach($_reserveForSubs as $rlt)
 						@if($rlt->user)
-						<div class="d-flex" style="padding:5px 0;border-bottom:1px solid rgba(128,128,128,.08);align-items:center;gap:8px">
+						<div class="d-flex" style="padding:.5rem 0;border-bottom:1px solid rgba(128,128,128,.08);align-items:center;gap:.8rem">
 							<span style="flex:1">{{ $rlt->user->last_name }} {{ $rlt->user->first_name }}</span>
 							<button type="button" class="btn btn-small"
 								onclick="selectSubstitute({{ $rlt->user_id }}, '{{ addslashes($rlt->user->last_name.' '.$rlt->user->first_name) }}', 'reserve')">
@@ -917,7 +917,7 @@ $tourNumber = $seasonData
 					<input type="hidden" name="original_player_id" id="subOriginalId">
 					<input type="hidden" name="substitute_player_id" id="subSubstituteId">
 					<input type="hidden" name="substitute_source" id="subSource">
-					<div class="mt-3 p-2" style="background:rgba(128,128,128,.08);border-radius:8px" id="subConfirmBlock">
+					<div class="mt-3 p-2" style="background:rgba(128,128,128,.08);border-radius:.8rem" id="subConfirmBlock">
 						<div class="f-13 mb-2" id="subConfirmText"></div>
 						<button type="submit" class="btn w-100">{{ __('tournaments.invite_substitute') }}</button>
 					</div>
@@ -1019,7 +1019,7 @@ $tourNumber = $seasonData
 				// (нужен там же для $availablePositions формы "Добавить игрока").
 				$teamsHeaderKey = $isIndividualTournament ? 'tournaments.setup_teams_h2_individual' : 'tournaments.setup_teams_h2';
 			@endphp
-			<h2 class="-mt-05" style="cursor:pointer;user-select:none" onclick="var b=document.getElementById('teams-body');b.style.display=b.style.display==='none'?'':'none';this.querySelector('.toggle-icon').textContent=b.style.display==='none'?'▶':'▼'">{{ __($teamsHeaderKey, ['n' => $isIndividualTournament ? $completeTeams->count() + $incompleteTeams->count() : $completeTeams->count()]) }} <span class="toggle-icon" style="font-size:14px">{{ $hasStages ? '▶' : '▼' }}</span></h2>
+			<h2 class="-mt-05" style="cursor:pointer;user-select:none" onclick="var b=document.getElementById('teams-body');b.style.display=b.style.display==='none'?'':'none';this.querySelector('.toggle-icon').textContent=b.style.display==='none'?'▶':'▼'">{{ __($teamsHeaderKey, ['n' => $isIndividualTournament ? $completeTeams->count() + $incompleteTeams->count() : $completeTeams->count()]) }} <span class="toggle-icon" style="font-size:1.4rem">{{ $hasStages ? '▶' : '▼' }}</span></h2>
 			<div id="teams-body" style="{{ $hasStages ? 'display:none' : '' }}">
 			@if($completeTeams->isEmpty())
 			@if($incompleteTeams->isEmpty())
@@ -1068,7 +1068,7 @@ $tourNumber = $seasonData
 						@endif
 						<div class="mt-1 d-flex between fvc">
 							<div class="mt-05 cd b-600">{{ __('tournaments.setup_team_persons', ['n' => $members->count()]) }}</div>
-							<div style="display:flex;gap:4px;align-items:center">
+							<div style="display:flex;gap:.4rem;align-items:center">
 								<form method="POST" action="{{ route('tournamentTeams.sendToWaitlist', [$event, $team]) }}" class="mt-1">
 									@csrf
 									<button type="submit" class="btn btn-secondary btn-small btn-alert" data-title="Переместить «{{ $team->name }}» в резерв?" data-icon="warning" data-confirm-text="В резерв" data-cancel-text="{{ __('tournaments.btn_cancel') }}" title="В резерв"><x-ico name="clock" /></button>
@@ -1101,7 +1101,7 @@ $tourNumber = $seasonData
 						@endforeach
 						<div class="mt-1 d-flex between fvc">
 							<div class="mt-05 cd b-600">№{{ $team->reserve_position }} в резерве</div>
-							<div style="display:flex;gap:4px;align-items:center">
+							<div style="display:flex;gap:.4rem;align-items:center">
 								@if($team->confirmation_token)
 								<span class="alert-warning p-1 pt-05 pb-05">Место предложено до {{ optional($team->confirmation_expires_at)->setTimezone(config('app.timezone'))->format('d.m H:i') }}</span>
 								@elseif($reserveHasFreeSlot)
@@ -1134,7 +1134,7 @@ $tourNumber = $seasonData
 			.tsu-inc-m{display:flex;justify-content:space-between;gap:.8rem;align-items:baseline}
 			.tsu-inc-m span:last-child{font-size:1.3rem;opacity:.7;white-space:nowrap}
 			.tsu-inc-comp{display:flex;flex-wrap:wrap;gap:.4rem}
-			.tsu-inc-chip{padding:.1rem .8rem;border-radius:99px;font-size:1.3rem;font-weight:600;background:#dcfce7;color:#166534}
+			.tsu-inc-chip{padding:.1rem .8rem;border-radius:9.9rem;font-size:1.3rem;font-weight:600;background:#dcfce7;color:#166534}
 			.tsu-inc-chip--short{background:#fee2e2;color:#991b1b}
 			.tsu-inc-foot{display:flex;justify-content:space-between;align-items:center;gap:.8rem;margin-top:auto}
 			.tsu-inc-add{display:flex;flex-direction:column;gap:.6rem}
@@ -1236,8 +1236,8 @@ $tourNumber = $seasonData
 				@endphp
 				<div class="col-md-6 col-xl-3">
 					<div class="card" style="opacity:.9">
-						<div style="display:flex;align-items:center;gap:10px">
-							<img src="{{ $p->profile_photo_url }}" alt="" loading="lazy" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0">
+						<div style="display:flex;align-items:center;gap:1rem">
+							<img src="{{ $p->profile_photo_url }}" alt="" loading="lazy" style="width:4rem;height:4rem;border-radius:50%;object-fit:cover;flex-shrink:0">
 							<div style="min-width:0">
 								<div class="b-600" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ trim(($p->last_name ?? '') . ' ' . ($p->first_name ?? '')) ?: ($p->name ?? '?') }}</div>
 								<div class="f-13" style="opacity:.85">
@@ -1269,8 +1269,8 @@ $tourNumber = $seasonData
 			@if($selectedOccurrence)
 			{{-- Ракировка амплуа записавшихся игроков (до распределения по командам) --}}
 			<div id="tsuPosSwapModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center">
-				<div class="card p-3" style="max-width:480px;width:95%;max-height:90vh;overflow-y:auto;position:relative">
-					<button type="button" class="tsu-posswap-close" style="position:absolute;top:10px;right:12px;background:none;border:none;cursor:pointer;line-height:1" aria-label="close"><x-ico name="x" size="2rem" /></button>
+				<div class="card p-3" style="max-width:48rem;width:95%;max-height:90vh;overflow-y:auto;position:relative">
+					<button type="button" class="tsu-posswap-close" style="position:absolute;top:1rem;right:1.2rem;background:none;border:none;cursor:pointer;line-height:1" aria-label="close"><x-ico name="x" size="2rem" /></button>
 					<h3 class="-mt-05 mb-1"><x-ico name="swap-vert" size="1.2em" /> {{ __('tournaments.setup_posswap_h3') }}</h3>
 					<div class="f-16 mb-2" id="tsuPosSwapLabel"></div>
 					<form method="POST" action="{{ route('tournamentTeams.swapRegistrationPositions', $event) }}" id="tsuPosSwapForm">
@@ -1442,9 +1442,9 @@ $tourNumber = $seasonData
 										@if($tsuCreateFailed)
 										<div class="alert alert-error mt-1"><x-ico name="warn" /> {{ $errors->first('team') }}</div>
 										@endif
-										<div id="manual-members-list" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:.5rem">
+										<div id="manual-members-list" style="display:flex;flex-wrap:wrap;gap:1rem;margin-top:.5rem">
 											@foreach($unassignedPlayers as $p)
-											<label class="checkbox-item" data-user-id="{{ $p->id }}" style="display:flex;align-items:center;gap:6px;margin:0">
+											<label class="checkbox-item" data-user-id="{{ $p->id }}" style="display:flex;align-items:center;gap:.6rem;margin:0">
 												<input type="checkbox" name="member_user_ids[]" value="{{ $p->id }}"
 													@if($tsuCreateFailed && in_array((int) $p->id, $tsuOldMembers, true)) checked @endif
 													@if($tsuCreateFailed && $tsuOldCaptain && (int) $p->id === (int) $tsuOldCaptain->id) disabled @endif>
@@ -2426,10 +2426,10 @@ $tourNumber = $seasonData
 				@csrf
 				<div class="card p-3">
 					<label class="f-13 b-600 mb-2 d-block">{{ __('tournaments.setup_mvp_pick') }}</label>
-					<table style="width:100%;border-collapse:collapse;font-size:14px">
+					<table style="width:100%;border-collapse:collapse;font-size:1.4rem">
 						<thead>
 							<tr style="border-bottom:2px solid rgba(128,128,128,.2)">
-								<th class="p-1" style="width:30px"></th>
+								<th class="p-1" style="width:3rem"></th>
 								<th class="p-1" style="text-align:left">{{ __('tournaments.setup_mvp_col_player') }}</th>
 								<th class="p-1" style="text-align:center">WinRate</th>
 								<th class="p-1" style="text-align:center">{{ __('tournaments.setup_mvp_col_matches') }}</th>
@@ -2476,7 +2476,7 @@ $tourNumber = $seasonData
 			<div class="d-flex mb-2" style="flex-wrap:wrap;gap:2rem">
 				@foreach($tournamentPhotos as $media)
 				<div style="position:relative;width:20%;">
-					<img src="{{ $media->getUrl('thumb') }}" style="width:100%; aspect-ratio: 16/9;object-fit:cover;border-radius:8px">
+					<img src="{{ $media->getUrl('thumb') }}" style="width:100%; aspect-ratio: 16/9;object-fit:cover;border-radius:.8rem">
 					<form method="POST" action="{{ route('tournament.photos.destroy', [$event, $media->id]) }}" style="position:absolute; bottom:1rem; right:1rem">
 						@csrf @method('DELETE')
 						<button type="submit" 
@@ -2528,7 +2528,7 @@ $tourNumber = $seasonData
 
 				<div class="mt-1">
 					<input type="file" id="tournament-photo-upload" accept="image/*" style="display:none">
-					<button type="button" id="tournament-upload-photo-btn" class="btn btn-secondary f-13" style="padding:6px 14px">
+					<button type="button" id="tournament-upload-photo-btn" class="btn btn-secondary f-13" style="padding:.6rem 1.4rem">
 						+ {{ __('tournaments.setup_photos_add') }}
 					</button>
 					<div class="f-13 cd mt-05">
@@ -2587,7 +2587,7 @@ $tourNumber = $seasonData
 		@continue
 		@endif
 		<div class="ramka" id="stage_{{ $stage->id }}">
-			<div class="d-flex between fvc" style="flex-wrap:wrap;gap:8px">
+			<div class="d-flex between fvc" style="flex-wrap:wrap;gap:.8rem">
 				<div>
 					<h2 class="-mt-05">
 						{{ $stage->name }}
@@ -2644,7 +2644,7 @@ $tourNumber = $seasonData
 						{{ $stageTypeLabels[$descType] ?? $descType }} · {{ $matchFormatLabels[$descFormat] ?? strtoupper($descFormat) }} · {{ __('tournaments.score_to_pts') }} {{ $stage->setPoints() }} {{ __('tournaments.pub_pts_label') }}
 					</p>
 				</div>
-				<div class="d-flex" style="gap:6px">
+				<div class="d-flex" style="gap:.6rem">
 					@if($stage->isInProgress() || $stage->isCompleted())
 					<form method="POST" action="{{ route('tournament.stages.revert', $stage) }}">
 						@csrf
@@ -2678,7 +2678,7 @@ $tourNumber = $seasonData
 							<table class="table">
 								<thead>
 									<tr style="border-bottom:2px solid rgba(128,128,128,.2)">
-										<th class="p-1" style="text-align:center;width:30px">{{ __('tournaments.setup_standings_col_pos') }}</th>
+										<th class="p-1" style="text-align:center;width:3rem">{{ __('tournaments.setup_standings_col_pos') }}</th>
 										<th class="p-1" style="text-align:left;min-width:18rem">{{ __('tournaments.standings_col_team') }}</th>
 										<th class="p-1" style="text-align:center">{{ __('tournaments.standings_col_played') }}</th>
 										<th class="p-1" style="text-align:center">{{ __('tournaments.standings_col_w') }}</th>
@@ -2724,9 +2724,9 @@ $tourNumber = $seasonData
 							</table>
 						</div>
 						@elseif($group->teams->isNotEmpty())
-						<div class="d-flex" style="flex-wrap:wrap;gap:6px">
+						<div class="d-flex" style="flex-wrap:wrap;gap:.6rem">
 							@foreach($group->teams as $team)
-							<span class="p-1 px-2 f-12 b-600" style="background:rgba(41,103,186,.15);border-radius:6px">{{ $team->name }}</span>
+							<span class="p-1 px-2 f-12 b-600" style="background:rgba(41,103,186,.15);border-radius:.6rem">{{ $team->name }}</span>
 							@endforeach
 						</div>
 						@endif
@@ -2756,7 +2756,7 @@ $tourNumber = $seasonData
 							<p>{{ __('tournaments.setup_tb_rules', ['pts' => $ms['points_to_win'] ?? '?', 'margin' => !empty($ms['two_point_margin']) ? __('tournaments.setup_tb_two_point_margin') : '']) }}</p>
 							@else
 							<p>{{ __('tournaments.setup_tb_choose_method') }}</p>
-							<div class="d-flex" style="gap:8px;flex-wrap:wrap;align-items:flex-start">
+							<div class="d-flex" style="gap:.8rem;flex-wrap:wrap;align-items:flex-start">
 								{{-- Вариант 1: учесть матчи с аутсайдером (full diff) --}}
 								<form method="POST" action="{{ route('tournament.tiebreaker.set.fullDiff', $tset) }}" style="display:inline">
 									@csrf
@@ -2782,14 +2782,14 @@ $tourNumber = $seasonData
 							</div>
 							
 							{{-- Форма мини-матчей --}}
-							<div id="tbset-match-{{ $tset->id }}" style="display:none;margin-top:8px">
-								<form method="POST" action="{{ route('tournament.tiebreaker.set.matches', $tset) }}" class="d-flex" style="gap:8px;align-items:center;flex-wrap:wrap">
+							<div id="tbset-match-{{ $tset->id }}" style="display:none;margin-top:.8rem">
+								<form method="POST" action="{{ route('tournament.tiebreaker.set.matches', $tset) }}" class="d-flex" style="gap:.8rem;align-items:center;flex-wrap:wrap">
 									@csrf
 									<input type="hidden" name="occurrence_id" value="{{ $selectedOccurrence?->id }}">
-									<label class="f-12 fvc" style="gap:4px">{{ __('tournaments.setup_tb_to') }}
-										<input type="number" name="points_to_win" value="15" min="1" max="30" class="form-control f-13" style="width:70px;padding:2px 6px" required>
+									<label class="f-12 fvc" style="gap:.4rem">{{ __('tournaments.setup_tb_to') }}
+										<input type="number" name="points_to_win" value="15" min="1" max="30" class="form-control f-13" style="width:7rem;padding:2px .6rem" required>
 									{{ __('tournaments.setup_tb_pts_short') }}</label>
-									<label class="fvc" style="gap:4px">
+									<label class="fvc" style="gap:.4rem">
 										<input type="checkbox" name="two_point_margin" value="1"> {{ __('tournaments.setup_tb_two_pt') }}
 									</label>
 									<button type="submit" class="btn btn-primary">{{ __('tournaments.setup_tb_btn_create_matches') }}</button>
@@ -2798,20 +2798,20 @@ $tourNumber = $seasonData
 							</div>
 							
 							{{-- Форма жребия --}}
-							<div id="tbset-lot-{{ $tset->id }}" style="display:none;margin-top:8px">
-								<form method="POST" action="{{ route('tournament.tiebreaker.set.lottery', $tset) }}" class="d-flex" style="gap:6px;align-items:center;flex-wrap:wrap">
+							<div id="tbset-lot-{{ $tset->id }}" style="display:none;margin-top:.8rem">
+								<form method="POST" action="{{ route('tournament.tiebreaker.set.lottery', $tset) }}" class="d-flex" style="gap:.6rem;align-items:center;flex-wrap:wrap">
 									@csrf
 									<input type="hidden" name="occurrence_id" value="{{ $selectedOccurrence?->id }}">
 									<span class="f-12" style="opacity:.7">{{ __('tournaments.setup_tb_order') }}</span>
 									@foreach($tids as $i => $tid)
-									<select name="order[]" class="form-control f-12" style="width:auto;min-width:120px;padding:2px 6px" required>
+									<select name="order[]" class="form-control f-12" style="width:auto;min-width:12rem;padding:2px .6rem" required>
 										<option value="">{{ __('tournaments.setup_tb_place_n', ['n' => $i + 1]) }}</option>
 										@foreach($tids as $tid2)
 										<option value="{{ $tid2 }}">{{ $teamNames[$tid2] ?? ('#' . $tid2) }}</option>
 										@endforeach
 									</select>
 									@endforeach
-									<button type="submit" class="btn btn-primary f-12" style="padding:4px 12px">{{ __('tournaments.setup_tb_btn_confirm') }}</button>
+									<button type="submit" class="btn btn-primary f-12" style="padding:.4rem 1.2rem">{{ __('tournaments.setup_tb_btn_confirm') }}</button>
 								</form>
 							</div>
 							@endif
@@ -2895,9 +2895,9 @@ $tourNumber = $seasonData
 					<div class="tab-pane" id="matches-group{{ $groupId }}">
 
 						@if($hasCrosstable)
-						<div class="d-flex fvc mb-2" style="gap:6px">
-							<button class="btn btn-small btn-secondary ct-view-btn ct-view-btn--active" data-group="{{ $groupId }}" data-view="list" style="font-size:12px"><x-ico name="clipboard" /> {{ __('tournaments.view_list') }}</button>
-							<button class="btn btn-small btn-secondary ct-view-btn" data-group="{{ $groupId }}" data-view="crosstable" style="font-size:12px"><x-ico name="chart" /> {{ __('tournaments.view_crosstable') }}</button>
+						<div class="d-flex fvc mb-2" style="gap:.6rem">
+							<button class="btn btn-small btn-secondary ct-view-btn ct-view-btn--active" data-group="{{ $groupId }}" data-view="list" style="font-size:1.2rem"><x-ico name="clipboard" /> {{ __('tournaments.view_list') }}</button>
+							<button class="btn btn-small btn-secondary ct-view-btn" data-group="{{ $groupId }}" data-view="crosstable" style="font-size:1.2rem"><x-ico name="chart" /> {{ __('tournaments.view_crosstable') }}</button>
 						</div>
 						@endif
 
@@ -3024,8 +3024,8 @@ $tourNumber = $seasonData
 			{{-- Следующий тур (Swiss) — king_of_court рендерится отдельным партиалом
 			     выше (@continue), сюда не доходит. --}}
 			@if($stage->isInProgress() && $stage->type === 'swiss')
-			<div class="p-3 mt-2" style="background:rgba(231,97,47,.08);border-radius:10px">
-				<form method="POST" action="{{ route('tournament.stages.nextRound', $stage) }}" class="d-flex fvc" style="gap:10px">
+			<div class="p-3 mt-2" style="background:rgba(231,97,47,.08);border-radius:1rem">
+				<form method="POST" action="{{ route('tournament.stages.nextRound', $stage) }}" class="d-flex fvc" style="gap:1rem">
 					@csrf
 					<div class="b-600">
 						{{ __('tournaments.setup_btn_swiss_next') }}
@@ -3040,7 +3040,7 @@ $tourNumber = $seasonData
 			@php
 			$hasUnplayedForFinish = $stage->matches->whereIn('status', ['scheduled', 'live'])->isNotEmpty();
 			@endphp
-			<div class="mt-2 d-flex" style="gap:10px;flex-wrap:wrap">
+			<div class="mt-2 d-flex" style="gap:1rem;flex-wrap:wrap">
 				@if(!$hasUnplayedForFinish)
 				<form method="POST" action="{{ route('tournament.stages.finish', $stage) }}">
 					@csrf
@@ -3105,7 +3105,7 @@ $tourNumber = $seasonData
 						@foreach($divNames as $dn)
 							<div class="col-md-{{ (int)(12 / max(1,count($divNames))) }} mb-2">
 								<label>{{ $dn }}:</label>
-								<div class="d-flex" style="flex-wrap:wrap;gap:6px">
+								<div class="d-flex" style="flex-wrap:wrap;gap:.6rem">
 								@foreach($prevCourts as $court)
 									<label class="checkbox-item f-13 pr-2" style="margin:0"><input type="checkbox" name="div_courts_{{ strtolower($dn) }}[]" value="{{ $court }}"><div class="custom-checkbox"></div><span>{{ $court }}</span></label>
 								@endforeach
@@ -3118,7 +3118,7 @@ $tourNumber = $seasonData
 					<div class="card mb-2">
 						<label>{{ __('tournaments.setup_stage_schedule') }}</label>
 						<p>{{ __('tournaments.setup_groups_schedule_hint') }}</p><hr class="mb-1">
-						<div class="d-flex" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+						<div class="d-flex" style="gap:1.2rem;flex-wrap:wrap;align-items:flex-end">
 							<div><label>{{ __('tournaments.setup_stage_start') }}</label><input type="datetime-local" name="schedule_start" value="{{ \Carbon\Carbon::now($event->timezone ?? 'Europe/Moscow')->format('Y-m-d\TH:i') }}"></div>
 							<div><label>{{ __('tournaments.setup_stage_match_min') }}</label><input type="number" name="schedule_match_duration" value="30" min="15" max="180"></div>
 							<div><label>{{ __('tournaments.setup_stage_break_min') }}</label><input type="number" name="schedule_break_duration" value="5" min="0" max="60"></div>
@@ -3188,7 +3188,7 @@ $tourNumber = $seasonData
 							@foreach($divisionNames as $dn)
 							<div class="col-md-{{ (int)(12 / count($divisionNames)) }} mb-2">
 								<label>{{ $dn }}:</label>
-								<div class="d-flex" style="flex-wrap:wrap;gap:6px">
+								<div class="d-flex" style="flex-wrap:wrap;gap:.6rem">
 									@foreach($availCourts as $court)
 									<label class="checkbox-item f-13 pr-2" style="margin:0">
 										<input type="checkbox" name="div_courts_{{ strtolower($dn) }}[]" value="{{ $court }}">
@@ -3208,7 +3208,7 @@ $tourNumber = $seasonData
 						<label>{{ __('tournaments.setup_stage_schedule') }}</label>
 						<p>{{ __('tournaments.setup_groups_schedule_hint') }}</p>
 						<hr class="mb-1">
-						<div class="d-flex" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+						<div class="d-flex" style="gap:1.2rem;flex-wrap:wrap;align-items:flex-end">
 							<div>
 								<label>{{ __('tournaments.setup_stage_start') }}</label>
 								<input type="datetime-local" name="schedule_start" value="{{ \Carbon\Carbon::now($event->timezone ?? 'Europe/Moscow')->format('Y-m-d\TH:i') }}">
@@ -3282,7 +3282,7 @@ $tourNumber = $seasonData
 					<div class="card mb-2">
 						@if($bpMode === 'bracket')
 						<label>{{ __('tournaments.setup_promote_advance') }}</label>
-						<input type="number" name="advance_per_group" value="{{ (int) $stage->cfg('advance_count', 2) }}" min="1" max="8" style="width:100px">
+						<input type="number" name="advance_per_group" value="{{ (int) $stage->cfg('advance_count', 2) }}" min="1" max="8" style="width:10rem">
 						@else
 						<label>{{ __('tournaments.setup_crossover_places') }}</label>
 						<select name="places_count">
@@ -3294,7 +3294,7 @@ $tourNumber = $seasonData
 					<div class="card mb-2">
 						<label>{{ __('tournaments.setup_stage_schedule') }}</label>
 						<p>{{ __('tournaments.setup_groups_schedule_hint') }}</p><hr class="mb-1">
-						<div class="d-flex" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
+						<div class="d-flex" style="gap:1.2rem;flex-wrap:wrap;align-items:flex-end">
 							<div><label>{{ __('tournaments.setup_stage_start') }}</label><input type="datetime-local" name="schedule_start" value="{{ \Carbon\Carbon::now($event->timezone ?? 'Europe/Moscow')->format('Y-m-d\TH:i') }}"></div>
 							<div><label>{{ __('tournaments.setup_stage_match_min') }}</label><input type="number" name="schedule_match_duration" value="30" min="15" max="180"></div>
 							<div><label>{{ __('tournaments.setup_stage_break_min') }}</label><input type="number" name="schedule_break_duration" value="5" min="0" max="60"></div>
@@ -3311,9 +3311,9 @@ $tourNumber = $seasonData
 			     in_progress/completed-но-недоигранные стадии (напр. дозаполнение
 			     матча за 3-4 после того как за 1-2 уже сыграли) — во всех этих
 			     случаях нужен явный выбор целевой стадии, оставляем как было. --}}
-			<div class="p-3 mt-2" style="background:rgba(41,103,186,.08);border-radius:10px" id="generate_finals_block">
+			<div class="p-3 mt-2" style="background:rgba(41,103,186,.08);border-radius:1rem" id="generate_finals_block">
 				<div class="b-700 mb-2">{{ __('tournaments.setup_generate_finals_h4') }}</div>
-				<div class="d-flex fvc" style="gap:10px;flex-wrap:wrap">
+				<div class="d-flex fvc" style="gap:1rem;flex-wrap:wrap">
 					<div>
 						<label class="f-13 b-600 mb-1 d-block">{{ __('tournaments.setup_promote_stage') }}</label>
 						<select id="finals_target_stage_select">
@@ -3333,7 +3333,7 @@ $tourNumber = $seasonData
 					</div>
 					<div id="finals_bracket_extra">
 						<label class="f-13 b-600 mb-1 d-block">{{ __('tournaments.setup_promote_advance') }}</label>
-						<input type="number" id="finals_advance_per_group" value="{{ $stage->cfg('advance_count', 2) }}" min="1" max="8" style="width:100px">
+						<input type="number" id="finals_advance_per_group" value="{{ $stage->cfg('advance_count', 2) }}" min="1" max="8" style="width:10rem">
 					</div>
 					<div id="finals_placement_extra" style="display:none">
 						<label class="f-13 b-600 mb-1 d-block">{{ __('tournaments.setup_crossover_places') }}</label>
@@ -3403,9 +3403,9 @@ $tourNumber = $seasonData
 		@if(!$allCompleted && $stage->isCompleted() && $stage->canHaveFollowupStage()
 			&& $finalsMode !== 'divisions' && !$hasDivStages && $finalsTargetStages->isEmpty()
 			&& $stage->groups->count() >= 2)
-		<div class="p-3 mt-2 alert-warning" style="border-radius:10px">
+		<div class="p-3 mt-2 alert-warning" style="border-radius:1rem">
 			<div class="b-700 mb-1"><x-ico name="warn" /> {{ __('tournaments.setup_no_finals_stage_h4') }}</div>
-			<p class="f-13" style="margin-bottom:10px">{{ __('tournaments.setup_no_finals_stage_hint') }}</p>
+			<p class="f-13" style="margin-bottom:1rem">{{ __('tournaments.setup_no_finals_stage_hint') }}</p>
 			<form method="POST" action="{{ route('tournament.stages.quickCreateFinals', $stage) }}">
 				@csrf
 				<button type="submit" class="btn btn-primary btn-alert" data-title="{{ __('tournaments.setup_no_finals_stage_confirm_title') }}" data-icon="question" data-confirm-text="{{ __('tournaments.yes') }}" data-cancel-text="{{ __('tournaments.btn_cancel') }}">{{ __('tournaments.setup_no_finals_stage_btn') }}</button>
@@ -3425,8 +3425,8 @@ $tourNumber = $seasonData
 		@endphp
 		@if($allDivsCompleted)
 		<div class="ramka">
-			<h3 style="margin:0 0 8px"><x-ico name="check" /> {{ __('tournaments.setup_groups_completed_h3') }}</h3>
-			<p class="f-14" style="color:#6b7280;margin-bottom:12px">
+			<h3 style="margin:0 0 .8rem"><x-ico name="check" /> {{ __('tournaments.setup_groups_completed_h3') }}</h3>
+			<p class="f-14" style="color:#6b7280;margin-bottom:1.2rem">
 				{{ __('tournaments.setup_groups_completed_text', ['medium' => $hasMedium ? __('tournaments.setup_groups_with_medium') : '']) }}
 			</p>
 			<form method="POST" action="{{ route('tournament.applyPromotion', $event) }}">

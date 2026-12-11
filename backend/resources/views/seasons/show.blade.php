@@ -27,15 +27,15 @@
 	</x-slot>
 	<x-slot name="style">
 		<style>
-			.si { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; font-size:14px; align-items:center; }
-			.sb { display:inline-block; padding:3px 12px; border-radius:12px; font-size:12px; font-weight:600; }
+			.si { display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:2rem; font-size:1.4rem; align-items:center; }
+			.sb { display:inline-block; padding:.3rem 1.2rem; border-radius:1.2rem; font-size:1.2rem; font-weight:600; }
 			.sb-a { background:#dcfce7; color:#166534; }
 			.sb-c { background:#e5e7eb; color:#374151; }
 			.sb-d { background:#fef3c7; color:#92400e; }
-			.lc { border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; margin-bottom:20px; }
-			.lch { padding:14px 16px; background:#f9fafb; border-bottom:1px solid #e5e7eb; }
+			.lc { border:1px solid #e5e7eb; border-radius:1.2rem; overflow:hidden; margin-bottom:2rem; }
+			.lch { padding:1.4rem 1.6rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; }
 			.ts { display:inline-block; padding: 0.5rem 1rem; border-radius:1rem; font-size: 1.5rem; font-weight: 600 }
-			.tm { font-size:13px; color:#6b7280; margin-top:2px; }
+			.tm { font-size:1.3rem; color:#6b7280; margin-top:2px; }
 			.tm a { color:#6b7280; }
 			.tm a:hover { color:#4f46e5; }
 			.tn { font-weight:600; }
@@ -95,7 +95,7 @@
 		@endphp
 		@if($pendingTransfer)
 		<div class="ramka" style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2)">
-			<div class="d-flex between fvc" style="flex-wrap:wrap;gap:12px">
+			<div class="d-flex between fvc" style="flex-wrap:wrap;gap:1.2rem">
 				<div>
 					@if(str_starts_with($pendingTransfer->action, 'relegated'))
 					<span class="b-600">{{ __('tournaments.you_were_relegated', ['to' => $pendingTransfer->toDivision?->name ?? '']) }}</span>
@@ -123,7 +123,7 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th style="width:40px">{{ __('seasons.col_round') }}</th>
+							<th style="width:4rem">{{ __('seasons.col_round') }}</th>
 							<th>{{ __('seasons.col_date') }}</th>
 							<th class="text-center">{{ __('seasons.col_time') }}</th>
 							<th style="width:10rem">{{ __('seasons.col_status') }}</th>
@@ -187,7 +187,7 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th style="width:30px">#</th>
+							<th style="width:3rem">#</th>
 							<th>{{ __('tournaments.standings_col_team') }}</th>
 							<th>{{ __('seasons.col_players') }}</th>
 						</tr>
@@ -235,7 +235,7 @@
 					<table class="table">
 						<thead>
 							<tr>
-								<th style="width:30px">#</th>
+								<th style="width:3rem">#</th>
 								<th>{{ __('seasons.col_player') }}</th>
 								<th>{{ __('tournaments.conservative_rating') }}</th>
 								<th>{{ __('seasons.col_matches') }}</th>

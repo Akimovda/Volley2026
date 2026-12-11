@@ -159,7 +159,7 @@
 				@if($nextSE && $nextSE->event)
 				<div class="mb-2">
 					<a href="/events/{{ $nextSE->event_id }}{{ $nextSE->occurrence_id ? '?occurrence=' . $nextSE->occurrence_id : '' }}"
-						class="btn f-14" style="padding:8px 20px">
+						class="btn f-14" style="padding:.8rem 2rem">
 						{{ __('tournaments.register_for_next_tour') }} →
 					</a>
 					<div class="f-13 cd mt-05">
@@ -180,7 +180,7 @@
 						<table class="table">
 							<thead>
 								<tr>
-									<th style="width:30px">#</th>
+									<th style="width:3rem">#</th>
 									<th>{{ __('seasons.col_player') }}</th>
 									<th class="text-center">{{ __('seasons.col_matches') }}</th>
 									<th class="text-center">{{ __('seasons.col_wins') }}</th>
@@ -225,7 +225,7 @@
 					@foreach($organizerTournamentPhotos as $photo)
 					<div class="swiper-slide">
 						<a href="{{ $photo->getUrl() }}" class="fancybox" data-fancybox="league-tournament-gallery">
-							<img src="{{ $photo->getUrl('tournament_thumb') }}" alt="" loading="lazy" style="border-radius:8px;aspect-ratio:16/9;object-fit:cover;width:100%">
+							<img src="{{ $photo->getUrl('tournament_thumb') }}" alt="" loading="lazy" style="border-radius:.8rem;aspect-ratio:16/9;object-fit:cover;width:100%">
 						</a>
 					</div>
 					@endforeach

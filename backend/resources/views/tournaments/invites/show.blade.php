@@ -53,7 +53,7 @@ $locationLine = collect([$event?->location?->city?->name,$event?->location?->nam
     <div class="ramka">
         <div class="d-flex between fvc mb-1" style="flex-wrap:wrap;gap:.5rem">
             <h2 class="-mt-05">{{ $team?->name ?? __('tournaments.team_title') }}</h2>
-            <span style="display:inline-flex;align-items:center;gap:.3rem;padding:3px 12px;border-radius:12px;font-size:13px;font-weight:600;background:{{ $stAllBg[$st] ?? '#f3f4f6' }};color:{{ $stAllColor[$st] ?? '#6b7280' }}">
+            <span style="display:inline-flex;align-items:center;gap:.3rem;padding:.3rem 1.2rem;border-radius:1.2rem;font-size:1.3rem;font-weight:600;background:{{ $stAllBg[$st] ?? '#f3f4f6' }};color:{{ $stAllColor[$st] ?? '#6b7280' }}">
                 {{ $stAllIcon[$st] ?? '' }} {{ $stAllLabels[$st] ?? $st }}
             </span>
         </div>

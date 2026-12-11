@@ -62,7 +62,7 @@
 							];
 							$st = $statusColors[$league->status] ?? $statusColors['active'];
 							@endphp
-							<span  class="event-direction f-13 b-600" style="left: 0.8rem; right:auto; background:{{ $st['bg'] }}; line-height: 1; color:#fff; left: 1rem; right:auto; padding: 6px 12px; font-size: 11px; border-radius: 6px;">
+							<span  class="event-direction f-13 b-600" style="left: 0.8rem; right:auto; background:{{ $st['bg'] }}; line-height: 1; color:#fff; left: 1rem; right:auto; padding: .6rem 1.2rem; font-size: 1.1rem; border-radius: .6rem;">
 								{{ $st['label'] }}
 							</span>								
 								 

@@ -36,7 +36,7 @@
 								value="{{ old('name') }}"
 								placeholder="{{ __('seasons.ph_name') }}"
 								required>
-							@error('name') <div class="f-12" style="color:#dc2626;margin-top:4px">{{ $message }}</div> @enderror
+							@error('name') <div class="f-12" style="color:#dc2626;margin-top:.4rem">{{ $message }}</div> @enderror
 						</div>
 					</div>
 				</div>

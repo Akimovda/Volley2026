@@ -115,9 +115,9 @@
 							</div>
 
 							@if($season->league && $season->league->hasFeeder())
-							<div class="d-flex fvc mb-2" style="gap:8px">
+							<div class="d-flex fvc mb-2" style="gap:.8rem">
 								<span class="f-13 b-600">{{ __('tournaments.feeder_promote_slots') }} <span class="cd">({{ $season->league->feederLeague->name }})</span>:</span>
-								<input type="number" name="config[feeder_promote_slots]" min="0" max="10" value="{{ $season->getFeederPromoteSlots() }}" style="width:70px">
+								<input type="number" name="config[feeder_promote_slots]" min="0" max="10" value="{{ $season->getFeederPromoteSlots() }}" style="width:7rem">
 							</div>
 							@endif
 
@@ -233,7 +233,7 @@
 					{{-- Активные команды --}}
 					@if($divLeague->activeTeams->isNotEmpty())
 					@foreach($divLeague->activeTeams as $lt)
-					<div class="card d-flex between fvc mb-1" style="padding:8px 12px">
+					<div class="card d-flex between fvc mb-1" style="padding:.8rem 1.2rem">
 						<div>
 							@if($lt->team)
 							<span class="b-600">{{ $lt->team->name }}</span>
@@ -244,15 +244,15 @@
 							<span class="b-600">{{ trim(($lt->user->last_name ?? '') . ' ' . ($lt->user->first_name ?? '')) ?: '?' }}</span>
 							@endif
 						</div>
-						<div class="d-flex fvc" style="gap:6px">
-							<button type="button" class="btn btn-secondary f-13" style="padding:4px 10px"
+						<div class="d-flex fvc" style="gap:.6rem">
+							<button type="button" class="btn btn-secondary f-13" style="padding:.4rem 1rem"
 								data-lt-id="{{ $lt->id }}"
 								data-lt-name="{{ addslashes($lt->team?->name ?? trim(($lt->user->last_name ?? '') . ' ' . ($lt->user->first_name ?? ''))) }}"
 								onclick="showRelegateModal(this.dataset.ltId, this.dataset.ltName)">
 								{{ __('tournaments.relegate_team') }}
 							</button>
 							@if($season->leagues->count() > 1)
-							<button type="button" class="btn btn-secondary f-13" style="padding:4px 10px"
+							<button type="button" class="btn btn-secondary f-13" style="padding:.4rem 1rem"
 								data-lt-id="{{ $lt->id }}"
 								data-lt-name="{{ addslashes($lt->team?->name ?? trim(($lt->user->last_name ?? '') . ' ' . ($lt->user->first_name ?? ''))) }}"
 								onclick="showTransferModal(this.dataset.ltId, this.dataset.ltName)">
@@ -277,11 +277,11 @@
 
 					{{-- Резерв --}}
 					@if($divLeague->reserveTeams->isNotEmpty())
-					<div class="mt-2 p-2" style="background:rgba(128,128,128,.06);border-radius:8px">
+					<div class="mt-2 p-2" style="background:rgba(128,128,128,.06);border-radius:.8rem">
 						<span class="f-13 b-600 mb-1">{{ __('seasons.reserve_label_short') }}</span>
 						@foreach($divLeague->reserveTeams as $lt)
-						<div class="d-flex between fvc mb-1" style="gap:6px">
-							<span class="f-13" style="background:rgba(128,128,128,.12);border-radius:6px;padding:3px 8px">
+						<div class="d-flex between fvc mb-1" style="gap:.6rem">
+							<span class="f-13" style="background:rgba(128,128,128,.12);border-radius:.6rem;padding:.3rem .8rem">
 								#{{ $lt->reserve_position }} {{ $lt->team?->name ?? trim(($lt->user->last_name ?? '') . ' ' . ($lt->user->first_name ?? '')) ?: '—' }}
 								@if($lt->confirmation_expires_at)
 								<span class="cd f-12"> · до {{ $lt->confirmation_expires_at->format('d.m H:i') }}</span>
@@ -289,7 +289,7 @@
 							</span>
 							<form action="{{ route('seasons.teams.activate', [$season, $lt]) }}" method="POST">
 								@csrf
-								<button type="submit" class="btn f-13" style="padding:3px 10px;background:rgba(16,185,129,.15);color:#10b981">
+								<button type="submit" class="btn f-13" style="padding:.3rem 1rem;background:rgba(16,185,129,.15);color:#10b981">
 									{{ __('tournaments.activate_team') }}
 								</button>
 							</form>
@@ -307,7 +307,7 @@
 							<input type="hidden" name="direction" value="{{ $season->direction }}">
 
 							{{-- Строка 0: название --}}
-							<div style="margin-bottom:8px">
+							<div style="margin-bottom:.8rem">
 								<label class="f-13 cd">{{ __('seasons.label_division_name') }}</label>
 								<input type="text" name="divisions[{{ $divLeague->id }}][name]"
 									value="{{ $divLeague->name }}" style="width:100%">
@@ -321,7 +321,7 @@
 							@endphp
 
 							{{-- Строка 1: числовые поля --}}
-							<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px">
+							<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:.8rem">
 								<div>
 									<label class="f-13 cd">{{ __('tournaments.max_teams') }}</label>
 									<input type="number" name="divisions[{{ $divLeague->id }}][max_teams]"
@@ -346,7 +346,7 @@
 							</div>
 
 							{{-- Строка 2: селекты + кнопка --}}
-							<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:flex-end">
+							<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:.8rem;align-items:flex-end">
 								<div>
 									<label class="f-13 cd">{{ __('tournaments.eliminate_to') }}</label>
 									<select name="divisions[{{ $divLeague->id }}][config][eliminate_to]" style="width:100%">
@@ -383,13 +383,13 @@
 									</select>
 								</div>
 								<div>
-									<button type="submit" class="btn f-13" style="padding:5px 14px">{{ __('seasons.btn_save') }}</button>
+									<button type="submit" class="btn f-13" style="padding:.5rem 1.4rem">{{ __('seasons.btn_save') }}</button>
 								</div>
 							</div>
 						</form>
 					</div>
 
-					<div class="d-flex" style="justify-content:flex-end;margin-top:8px">
+					<div class="d-flex" style="justify-content:flex-end;margin-top:.8rem">
 						<form action="{{ route('divisions.destroy', $divLeague) }}" method="POST"
 						onsubmit="return confirm({!! json_encode(__('seasons.confirm_delete_division', ['name' => '__N__'])) !!}.replace('__N__', @json($divLeague->name)))">
 							@csrf @method('DELETE')
@@ -398,7 +398,7 @@
 							data-icon="warning"
 							data-confirm-text="{{ __('seasons.btn_delete') }}"
 							data-cancel-text="{{ __('seasons.btn_cancel') }}"
-							style="padding:4px 12px">{{ __('seasons.btn_delete') }}</button>
+							style="padding:.4rem 1.2rem">{{ __('seasons.btn_delete') }}</button>
 						</form>
 					</div>
 				</div>
@@ -440,7 +440,7 @@
 					
 					@if($season->seasonEvents->isNotEmpty())
 					@foreach($season->seasonEvents->sortBy('round_number') as $se)
-					<div class="card d-flex between fvc mb-1" style="padding:8px 12px;flex-wrap:wrap;gap:8px">
+					<div class="card d-flex between fvc mb-1" style="padding:.8rem 1.2rem;flex-wrap:wrap;gap:.8rem">
 						<div>
 							<span class="b-600">{{ __('seasons.round_n_short', ['n' => $se->round_number]) }}</span>
 							<a href="{{ route('events.show', $se->event) }}" class="blink ml-1">{{ $se->event->title }}</a>
@@ -471,7 +471,7 @@
 					<div class="mt-2 pt-2" style="border-top:1px solid rgba(128,128,128,.15)">
 						<form action="{{ route('seasons.events.attach', $season) }}" method="POST">
 							@csrf
-							<div class="d-flex" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+							<div class="d-flex" style="gap:1rem;flex-wrap:wrap;align-items:flex-end">
 								<div style="flex:2">
 									<label class="f-13 b-600 mb-1">{{ __('seasons.btn_tournament_short') }}</label>
 									<select name="event_id" required>
@@ -489,12 +489,12 @@
 										@endforeach
 									</select>
 								</div>
-								<div style="width:70px">
+								<div style="width:7rem">
 									<label class="f-13 b-600 mb-1">{{ __('seasons.label_round_n') }}</label>
 									<input type="number" name="round_number" min="1" value="{{ $season->currentRound() + 1 }}">
 								</div>
 								<div>
-									<button type="submit" class="btn btn-primary" style="padding:8px 16px">{{ __('seasons.btn_link') }}</button>
+									<button type="submit" class="btn btn-primary" style="padding:.8rem 1.6rem">{{ __('seasons.btn_link') }}</button>
 								</div>
 							</div>
 						</form>
@@ -507,30 +507,30 @@
 				<div class="ramka" style="z-index:3">
 					<h2 class="-mt-05">{{ __('tournaments.promotion_history') }}</h2>
 					<div style="overflow-x:auto">
-						<table style="width:100%;border-collapse:collapse;font-size:13px">
+						<table style="width:100%;border-collapse:collapse;font-size:1.3rem">
 							<thead>
 								<tr style="border-bottom:1px solid rgba(128,128,128,.2)">
-									<th style="padding:6px 8px;text-align:left">{{ __('tournaments.date') }}</th>
-									<th style="padding:6px 8px;text-align:left">{{ __('tournaments.round') }}</th>
-									<th style="padding:6px 8px;text-align:left">{{ __('tournaments.player') }}</th>
-									<th style="padding:6px 8px;text-align:left">{{ __('tournaments.action') }}</th>
-									<th style="padding:6px 8px;text-align:left">{{ __('tournaments.from') }} → {{ __('tournaments.to') }}</th>
-									<th style="padding:6px 8px;text-align:left">{{ __('tournaments.initiated_by') }}</th>
+									<th style="padding:.6rem .8rem;text-align:left">{{ __('tournaments.date') }}</th>
+									<th style="padding:.6rem .8rem;text-align:left">{{ __('tournaments.round') }}</th>
+									<th style="padding:.6rem .8rem;text-align:left">{{ __('tournaments.player') }}</th>
+									<th style="padding:.6rem .8rem;text-align:left">{{ __('tournaments.action') }}</th>
+									<th style="padding:.6rem .8rem;text-align:left">{{ __('tournaments.from') }} → {{ __('tournaments.to') }}</th>
+									<th style="padding:.6rem .8rem;text-align:left">{{ __('tournaments.initiated_by') }}</th>
 								</tr>
 							</thead>
 							<tbody>
 							@foreach($promotionHistory as $ph)
 							<tr style="border-bottom:1px solid rgba(128,128,128,.08)">
-								<td style="padding:6px 8px;white-space:nowrap">{{ $ph->created_at->format('d.m.Y H:i') }}</td>
-								<td style="padding:6px 8px">{{ $ph->round_number ?? '—' }}</td>
-								<td style="padding:6px 8px">
+								<td style="padding:.6rem .8rem;white-space:nowrap">{{ $ph->created_at->format('d.m.Y H:i') }}</td>
+								<td style="padding:.6rem .8rem">{{ $ph->round_number ?? '—' }}</td>
+								<td style="padding:.6rem .8rem">
 									@if($ph->user)
 									<a href="/user/{{ $ph->user_id }}" class="blink">{{ trim(($ph->user->last_name ?? '') . ' ' . ($ph->user->first_name ?? '')) ?: '?' }}</a>
 									@else
 									—
 									@endif
 								</td>
-								<td style="padding:6px 8px">
+								<td style="padding:.6rem .8rem">
 									@php
 									$actionBadges = [
 										'promoted_to_upper'   => ['bg' => '#10b981', 'text' => '↑ ' . __('tournaments.promoted')],
@@ -545,10 +545,10 @@
 									];
 									$badge = $actionBadges[$ph->action] ?? ['bg' => '#6b7280', 'text' => $ph->action];
 									@endphp
-									<span style="background:{{ $badge['bg'] }};color:#fff;padding:2px 8px;border-radius:12px;font-size:12px;white-space:nowrap">{{ $badge['text'] }}</span>
+									<span style="background:{{ $badge['bg'] }};color:#fff;padding:2px .8rem;border-radius:1.2rem;font-size:1.2rem;white-space:nowrap">{{ $badge['text'] }}</span>
 								</td>
-								<td style="padding:6px 8px;white-space:nowrap">{{ $ph->fromDivision?->name ?? '—' }} → {{ $ph->toDivision?->name ?? __('tournaments.reserve') }}</td>
-								<td style="padding:6px 8px">{{ $ph->initiated_by }}</td>
+								<td style="padding:.6rem .8rem;white-space:nowrap">{{ $ph->fromDivision?->name ?? '—' }} → {{ $ph->toDivision?->name ?? __('tournaments.reserve') }}</td>
+								<td style="padding:.6rem .8rem">{{ $ph->initiated_by }}</td>
 							</tr>
 							@endforeach
 							</tbody>
@@ -564,12 +564,12 @@
 
 	{{-- Модалка: вылет команды --}}
 	<div id="relegate-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);align-items:center;justify-content:center">
-		<div style="background:#fff;border-radius:16px;padding:2rem;width:90%;max-width:400px" class="body-dark-bg">
+		<div style="background:#fff;border-radius:1.6rem;padding:2rem;width:90%;max-width:40rem" class="body-dark-bg">
 			<h4 class="mb-2">{{ __('tournaments.relegate_to') }}</h4>
 			<p id="relegate-team-name" class="f-14 cd mb-2"></p>
 			<form id="relegate-form" method="POST">
 				@csrf
-				<div class="d-flex" style="flex-direction:column;gap:8px">
+				<div class="d-flex" style="flex-direction:column;gap:.8rem">
 					<button type="submit" name="target" value="reserve" class="btn btn-secondary">{{ __('tournaments.to_reserve') }}</button>
 					@if($season->league && $season->league->hasFeeder())
 					<button type="submit" name="target" value="feeder" class="btn btn-secondary">{{ __('tournaments.to_feeder_league') }} ({{ $season->league->feederLeague?->name }})</button>
@@ -585,7 +585,7 @@
 
 	{{-- Модалка: перевод в дивизион --}}
 	<div id="transfer-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);align-items:center;justify-content:center">
-		<div style="background:#fff;border-radius:16px;padding:2rem;width:90%;max-width:400px" class="body-dark-bg">
+		<div style="background:#fff;border-radius:1.6rem;padding:2rem;width:90%;max-width:40rem" class="body-dark-bg">
 			<h4 class="mb-2">{{ __('tournaments.transfer_to_division') }}</h4>
 			<p id="transfer-team-name" class="f-14 cd mb-2"></p>
 			<form id="transfer-form" method="POST" class="form">
