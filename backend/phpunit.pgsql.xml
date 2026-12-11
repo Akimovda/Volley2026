@@ -18,6 +18,7 @@
             <file>tests/Feature/DateCapacityTest.php</file>
             <file>tests/Feature/AutoQuorumTest.php</file>
             <file>tests/Feature/MatchStartTest.php</file>
+            <file>tests/Feature/LevelScalesTest.php</file>
         </testsuite>
     </testsuites>
     <source>

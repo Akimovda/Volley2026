@@ -9,7 +9,7 @@ use App\Services\LevelLabelService;
 use App\Support\AdminAuditLogger;
 use Illuminate\Http\Request;
 
-/** Свои названия/цвета 7 уровней: бренд приложения (админ) и организатор/школа (виджеты, приложения). */
+/** Свои названия/цвета 8 уровней: бренд приложения (админ) и организатор/школа (виджеты, приложения). */
 class LevelSchemeController extends Controller
 {
     public function updateBrand(Request $request, Brand $brand)
@@ -44,14 +44,14 @@ class LevelSchemeController extends Controller
     private function store(Request $request, string $type, int $ownerId): void
     {
         if ($request->boolean('reset')) {
-            LevelLabelService::save($type, $ownerId, []);
+            LevelLabelService::save($type, $ownerId, [], $request->user()?->id);
 
             return;
         }
 
         $hex = ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'];
         $rules = [];
-        for ($l = 1; $l <= LevelLabelService::LEVELS; $l++) {
+        foreach (LevelLabelService::levelNumbers() as $l) {
             $rules["levels.$l.name_ru"] = ['required', 'string', 'max:60'];
             $rules["levels.$l.name_en"] = ['nullable', 'string', 'max:60'];
             $rules["levels.$l.short_ru"] = ['nullable', 'string', 'max:20'];
@@ -68,6 +68,6 @@ class LevelSchemeController extends Controller
                 $rows[(int) $l][$c] = !empty($r[$c]) ? strtoupper($r[$c]) : null;
             }
         }
-        LevelLabelService::save($type, $ownerId, $rows);
+        LevelLabelService::save($type, $ownerId, $rows, $request->user()?->id);
     }
 }

@@ -5,99 +5,120 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Brand;
-use App\Models\LevelScheme;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Свои названия и цвета 7 уровней. Цепочка: схема организатора (школы) → схема бренда приложения → null
- * (дальше level_name() работает как раньше: standard/spb). Схема принимается ТОЛЬКО целиком (ровно 7 уровней).
+ * Тонкая обёртка над LevelScaleService для редакторов «своих названий и цветов» (организатор, бренд) и API приложения.
+ * Редакторы пока работают с 8 уровнями шкалы платформы (названия и цвета; границы рейтинга — позже):
+ * сохранение строит шкалу владельца с границами платформы.
  */
 class LevelLabelService
 {
-    public const LEVELS = 7;
+    public const LEVELS = LevelScaleService::PLATFORM_LEVELS;
 
-    private static array $memo = [];
-
-    /** @return array<int,array{name_ru:string,name_en:?string,short_ru:?string,short_en:?string,color:?string,text_color:?string}>|null */
-    public static function scheme(string $type, int $ownerId): ?array
+    /** @return int[] */
+    public static function levelNumbers(): array
     {
-        $k = $type . ':' . $ownerId;
-        if (!array_key_exists($k, self::$memo)) {
-            self::$memo[$k] = Cache::rememberForever('level_scheme.' . $k, function () use ($type, $ownerId) {
-                $rows = LevelScheme::query()->where('owner_type', $type)->where('owner_id', $ownerId)->orderBy('level')->get();
-                if ($rows->count() !== self::LEVELS) {
-                    return null;
-                }
-
-                return $rows->keyBy('level')->map(fn ($r) => $r->only(['name_ru', 'name_en', 'short_ru', 'short_en', 'color', 'text_color']))->all();
-            });
-        }
-
-        return self::$memo[$k];
+        return LevelScaleService::levelNumbers();
     }
 
-    /** Эффективная схема: организатор → текущий бренд. */
+    private static function ownerScale(string $type, int $ownerId): ?array
+    {
+        return LevelScaleService::scaleOf($type, $ownerId);
+    }
+
+    /** @return array<int,array{name_ru:string,name_en:?string,short_ru:?string,short_en:?string,color:?string,text_color:?string}>|null  [1..8 => строка] */
+    public static function scheme(string $type, int $ownerId): ?array
+    {
+        $scale = self::ownerScale($type, $ownerId);
+
+        return $scale ? self::rowsFor($scale) : null;
+    }
+
+    /** Эффективная схема: организатор → текущий бренд (null, если своей нет). */
     public static function resolve(?int $organizerId = null): ?array
     {
-        if ($organizerId && ($s = self::scheme('organizer', $organizerId))) {
-            return $s;
+        $scale = null;
+        if ($organizerId) {
+            $scale = self::ownerScale('organizer', $organizerId);
         }
-        $brand = app()->bound(Brand::class) ? app(Brand::class) : null;
+        if (!$scale) {
+            $brand = app()->bound(Brand::class) ? app(Brand::class) : null;
+            $scale = $brand?->id ? self::ownerScale('brand', (int) $brand->id) : null;
+        }
 
-        return $brand?->id ? self::scheme('brand', (int) $brand->id) : null;
+        return $scale ? self::rowsFor($scale) : null;
+    }
+
+    /** Строки по платформенным уровням 1..8 для шкалы владельца. */
+    private static function rowsFor(array $scale): array
+    {
+        $rows = [];
+        foreach (LevelScaleService::levelNumbers() as $l) {
+            $it = LevelScaleService::itemForRating($scale, LevelScaleService::platformRatingFrom($l));
+            $rows[$l] = [
+                'name_ru' => $it['name_ru'], 'name_en' => $it['name_en'],
+                'short_ru' => $it['short_ru'], 'short_en' => $it['short_en'],
+                'color' => $it['color'], 'text_color' => $it['text_color'],
+            ];
+        }
+
+        return $rows;
     }
 
     public static function name(int $level, ?int $organizerId, bool $short = false): ?string
     {
-        $row = self::resolve($organizerId)[$level] ?? null;
-        if (!$row) {
+        if (!self::resolve($organizerId)) {
             return null;
         }
-        $en = app()->getLocale() === 'en';
-        $full = ($en ? $row['name_en'] : null) ?: $row['name_ru'];
-        if (!$short) {
-            return $full;
-        }
 
-        return ($en ? $row['short_en'] : null) ?: $row['short_ru'] ?: $full;
+        return LevelScaleService::name($level, self::ctx($organizerId), $short);
     }
 
-    /** Inline-style пилюли уровня ('' если своей схемы нет или цвет не задан). */
+    /** Inline-style пилюли ('' если своей схемы нет или цвет не задан). */
     public static function pillStyle(int $level, ?int $organizerId): string
     {
-        $row = self::resolve($organizerId)[$level] ?? null;
-        if (!$row || empty($row['color'])) {
+        if (!self::resolve($organizerId)) {
             return '';
         }
 
-        return 'background:' . $row['color'] . ';color:' . ($row['text_color'] ?: '#fff') . ';text-shadow:none;border-color:' . $row['color'];
+        return LevelScaleService::pillStyle($level, self::ctx($organizerId));
     }
 
-    /** Сохранить схему целиком; $rows = [1..7 => [...]]. Пустой набор — удалить схему. */
-    public static function save(string $type, int $ownerId, array $rows): void
+    private static function ctx(?int $organizerId): array
     {
-        DB::transaction(function () use ($type, $ownerId, $rows) {
-            LevelScheme::query()->where('owner_type', $type)->where('owner_id', $ownerId)->delete();
-            foreach ($rows as $level => $r) {
-                LevelScheme::create([
-                    'owner_type' => $type, 'owner_id' => $ownerId, 'level' => (int) $level,
-                    'name_ru' => $r['name_ru'], 'name_en' => $r['name_en'] ?: null,
-                    'short_ru' => $r['short_ru'] ?: null, 'short_en' => $r['short_en'] ?: null,
-                    'color' => $r['color'] ?: null, 'text_color' => $r['text_color'] ?: null,
-                ]);
-            }
-        });
-        Cache::forget("level_scheme.$type:$ownerId");
-        unset(self::$memo["$type:$ownerId"]);
+        return ['organizer_id' => $organizerId];
     }
 
-    /** Данные для API приложения. */
+    /** Сохранить схему целиком; $rows = [1..8 => [...]]. Пустой набор — удалить схему. */
+    public static function save(string $type, int $ownerId, array $rows, ?int $userId = null): void
+    {
+        if (!$rows) {
+            LevelScaleService::delete($type, $ownerId, '', $userId);
+
+            return;
+        }
+        $items = [];
+        foreach (LevelScaleService::levelNumbers() as $l) {
+            $r = $rows[$l] ?? null;
+            if (!$r) {
+                throw new \InvalidArgumentException('Нужны все ' . self::LEVELS . ' уровней.');
+            }
+            $items[] = [
+                'rating_from' => LevelScaleService::platformRatingFrom($l),
+                'name_ru' => $r['name_ru'], 'name_en' => $r['name_en'] ?? null,
+                'short_ru' => $r['short_ru'] ?? null, 'short_en' => $r['short_en'] ?? null,
+                'color' => $r['color'] ?? null, 'text_color' => $r['text_color'] ?? null,
+            ];
+        }
+        LevelScaleService::save($type, $ownerId, '', $items, $userId);
+    }
+
+    /** Данные для API приложения: старые поля сохранены, добавлено rating_from у каждого уровня. */
     public static function payload(?int $organizerId): array
     {
         $scheme = self::resolve($organizerId);
         $levels = [];
-        for ($l = 1; $l <= self::LEVELS; $l++) {
+        foreach (LevelScaleService::levelNumbers() as $l) {
             $r = $scheme[$l] ?? null;
             $levels[] = [
                 'level' => $l,
@@ -107,6 +128,7 @@ class LevelLabelService
                 'short_en' => $r['short_en'] ?? null,
                 'color' => $r['color'] ?? level_color($l),
                 'text_color' => $r['text_color'] ?? null,
+                'rating_from' => (float) LevelScaleService::platformRatingFrom($l),
             ];
         }
 
