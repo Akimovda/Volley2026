@@ -257,6 +257,19 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertFalse((bool) $a[1]->fresh()->classic_rating_provisional);
     }
 
+    public function test_unequal_team_sizes_do_not_blow_up_ratings(): void
+    {
+        // старый матч без состава: 6 «подтверждённых» против 9 — победа меньшей команды не должна давать скачок
+        $a = $this->squad(3.0, 6); $b = $this->squad(3.0, 9);
+        $ev = $this->event();
+        $this->match($ev, $this->team($ev['event'], $a), $this->team($ev['event'], $b), '2026-10-01 10:00:00');
+        $this->rebuild();
+        $d = $this->mu($a[0]) - RatingScale::toMu(3.0);
+        $this->assertGreaterThan(0, $d);
+        $this->assertLessThan(1.5, $d);
+        $this->assertGreaterThan(3.0, (float) PlayerCareerStats::where('user_id', $a[0]->id)->value('sigma'), 'σ не обваливается');
+    }
+
     public function test_event_registrations_are_not_touched(): void
     {
         $before = DB::table('event_registrations')->count();

@@ -442,10 +442,16 @@ class TournamentOpenSkillService
             }
             return $sum;
         };
-        $muW      = $eff($winnerRatings, $winnerIds);
-        $muL      = $eff($loserRatings,  $loserIds);
-        $sigmaWsq = array_sum(array_map(fn($r) => $r['sigma'] ** 2, $winnerRatings));
-        $sigmaLsq = array_sum(array_map(fn($r) => $r['sigma'] ** 2, $loserRatings));
+        // Команды разного размера (старые матчи без состава: 6 против 9 «подтверждённых») сравниваем в пересчёте на
+        // меньший состав k: суммы μ и σ² масштабируются k/n — иначе большая команда «сильнее» по числу игроков, а
+        // победа меньшей даёт гигантский скачок μ и обвал σ (dry-run 11.12: +8 μ за один матч).
+        $nW = max(1, count($winnerRatings)); $nL = max(1, count($loserRatings));
+        $k  = min($nW, $nL);
+        $sW = $k / $nW; $sL = $k / $nL;
+        $muW      = $eff($winnerRatings, $winnerIds) * $sW;
+        $muL      = $eff($loserRatings,  $loserIds) * $sL;
+        $sigmaWsq = array_sum(array_map(fn($r) => $r['sigma'] ** 2, $winnerRatings)) * $sW;
+        $sigmaLsq = array_sum(array_map(fn($r) => $r['sigma'] ** 2, $loserRatings)) * $sL;
 
         $cSq = 2 * self::BETA ** 2 + $sigmaWsq + $sigmaLsq;
         $c   = sqrt($cSq);
