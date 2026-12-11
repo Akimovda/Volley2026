@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ __('pages.lp_title') ?? 'Уровни игроков' }}</title>
+    <title>{{ __('levelinfo.title') }}</title>
     <link href="@asset_v('assets/lib.css')" rel="stylesheet">
     <link href="@asset_v('assets/style.css')" rel="stylesheet">
     <style>
@@ -32,6 +32,10 @@
 <script>
     // вкладки (в основном layout ими управляет script.js — тут минимальная версия)
     document.addEventListener('click', function (e) {
+        var tip = e.target.closest('.js-info-tip > .info-tip-trigger');
+        var opened = document.querySelectorAll('.info-tip.is-open');
+        opened.forEach(function (o) { if (!tip || o !== tip.parentElement) o.classList.remove('is-open'); });
+        if (tip) { tip.parentElement.classList.toggle('is-open'); return; }
         var tab = e.target.closest('.tabs > .tab[data-tab]');
         if (!tab) return;
         var tabs = tab.parentElement, content = tabs.parentElement;

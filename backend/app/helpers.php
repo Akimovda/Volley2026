@@ -206,49 +206,16 @@ if (! function_exists('level_filter_label')) {
 
 if (! function_exists('level_tooltip_description')) {
     /**
-     * Краткое описание уровня для тултипа на карточке мероприятия и страницы /level_players.
-     * Тексты привязаны к номеру платформенного уровня 1..8 (pages.lp_adult_{direction}_N);
-     * spb — свои тексты по уровню питерской шкалы (level_spb_description); intl — pages.lp_intl_* для 5–7 (классика) / 5–7 (пляж).
+     * Описание уровня для тултипа на карточке мероприятия и страницы /level_players.
+     * Тексты привязаны к номеру платформенного уровня 1..8 (levelinfo.desc_{direction}.N) и одинаковы для всех шкал;
+     * $scope оставлен для совместимости вызовов (названия по шкале берутся отдельно, см. level_name).
      */
     function level_tooltip_description(int $level, string $direction, string $scope = 'standard'): ?string
     {
-        if ($scope === 'spb') {
-            return level_spb_description($level, $direction);
-        }
-
-        if ($scope === 'intl') {
-            $key = 'pages.lp_intl_' . $direction . '_' . $level;
-            $translated = __($key);
-            if ($translated !== $key) {
-                return $translated;
-            }
-        }
-
-        $key = 'pages.lp_adult_' . $direction . '_' . $level;
+        $dir = $direction === 'beach' ? 'beach' : 'classic';
+        $key = 'levelinfo.desc_' . $dir . '.' . $level;
         $translated = __($key);
-        return $translated !== $key ? $translated : null;
-    }
-}
 
-if (! function_exists('level_spb_description')) {
-    /**
-     * Описание уровня для питерского набора. Питерские тексты (events.spb_level_desc_N, N=2..6) привязаны к
-     * уровню ПИТЕРСКОЙ шкалы (Lite … Hard); платформенный уровень сопоставляется ему по границе рейтинга.
-     * Для крайних уровней питерской шкалы (1 и последнего) — стандартные тексты страницы.
-     */
-    function level_spb_description(int $level, string $direction): ?string
-    {
-        $scale = \App\Services\LevelScaleService::resolve(['scope' => 'spb']);
-        $pos = \App\Services\LevelScaleService::itemForLevel($level, ['scope' => 'spb'])['position'];
-        $last = count($scale['items']);
-        if ($pos >= 2 && $pos < $last && $scale['owner_type'] === 'region') {
-            $key = 'events.spb_level_desc_' . $pos;
-            $translated = __($key);
-            return $translated !== $key ? $translated : null;
-        }
-
-        $key = 'pages.lp_adult_' . $direction . '_' . $level;
-        $translated = __($key);
         return $translated !== $key ? $translated : null;
     }
 }

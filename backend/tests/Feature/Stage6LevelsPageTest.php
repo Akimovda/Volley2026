@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\LevelScaleService;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\PgsqlTestCase;
+
+/** Этап 6: страница «Об уровнях и рейтинге игроков», окно «Как считается рейтинг», новые описания уровней. */
+class Stage6LevelsPageTest extends PgsqlTestCase
+{
+    private function player(array $set, array $attrs = []): \App\Models\User
+    {
+        $u = $this->makeUser(array_merge(['profile_completed_at' => now()], $attrs));
+        DB::table('users')->where('id', $u->id)->update($set);
+
+        return $u->fresh();
+    }
+
+    public function test_guest_sees_scale_and_all_levels_without_marker(): void
+    {
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
+        $this->assertStringContainsString('lvlp-bar', $html);
+        $this->assertStringNotContainsString('lvlp-marker', $html);
+        $this->assertSame(8 * 2, substr_count($html, 'class="lvlp-level"'));
+        $this->assertStringContainsString('Об уровнях и рейтинге игроков', $html);
+        $this->assertStringContainsString('2.50–3.49', $html);
+        $this->assertStringNotContainsString('БОГ', $html);
+        $this->assertStringNotContainsString('lp_adult', $html);
+    }
+
+    public function test_player_with_provisional_rating_sees_marker_with_tilde(): void
+    {
+        $u = $this->player(['classic_rating' => 3.12, 'classic_level' => 4, 'classic_rating_provisional' => true, 'classic_rating_games' => 2]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
+        $this->assertStringContainsString('lvlp-marker', $html);
+        $this->assertStringContainsString('Вы здесь', $html);
+        $this->assertStringContainsString('≈3.12', $html);
+        $this->assertStringContainsString('Предварительный рейтинг — мало игр', $html);
+        // пляжа у игрока нет — на пляжной вкладке отметки нет (одна отметка на страницу)
+        $this->assertSame(1, substr_count($html, 'class="lvlp-marker"'));
+    }
+
+    public function test_player_without_games_sees_declared_hint(): void
+    {
+        $u = $this->player(['classic_rating' => 3.00, 'classic_level' => 4, 'classic_rating_provisional' => false, 'classic_rating_games' => 0]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
+        $this->assertStringContainsString('Вы здесь', $html);
+        $this->assertStringContainsString('3.00', $html);
+        $this->assertStringContainsString('Заявленный уровень — игр в рейтинге пока нет', $html);
+        $this->assertStringNotContainsString('≈3.00', $html);
+    }
+
+    public function test_unconfirmed_minor_sees_pending_mark(): void
+    {
+        $u = $this->player(['classic_rating' => 4.20, 'classic_level' => 6, 'classic_rating_games' => 0], ['birth_date' => now()->subYears(15)->toDateString()]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
+        $this->assertStringContainsString('lvlpill-pend', $html);
+        $this->assertStringContainsString(__('levelscheme.pending'), $html);
+    }
+
+    public function test_regional_scale_wider_level_lists_all_platform_descriptions(): void
+    {
+        $items = LevelScaleService::pageItems(['scope' => 'spb']);
+        $wide = collect($items)->first(fn ($i) => count($i['levels']) > 1);
+        $this->assertNotNull($wide, 'в шкале spb есть уровень шире платформенного');
+        $this->assertSame([5, 6], array_values(array_intersect([5, 6], $wide['levels'])));
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/level_players?scope=spb')->assertOk()->getContent();
+        $this->assertStringContainsString('lvlp-sub', $html);
+        // каждое платформенное описание показано
+        foreach ([5, 6] as $l) {
+            $this->assertStringContainsString(e(level_tooltip_description($l, 'classic')), $html);
+        }
+    }
+
+    public function test_scale_covers_1_to_7_without_gaps(): void
+    {
+        foreach (['standard', 'spb', 'intl'] as $scope) {
+            $items = LevelScaleService::pageItems(['scope' => $scope]);
+            $this->assertSame('1.00', $items[0]['from']);
+            $this->assertSame('7.00', end($items)['to']);
+            for ($i = 1; $i < count($items); $i++) {
+                $this->assertSame($items[$i - 1]['to_c'] + 1, $items[$i]['from_c'], $scope);
+            }
+            $this->assertEqualsWithDelta(100.0, array_sum(array_column($items, 'width')), 0.01);
+        }
+    }
+
+    public function test_rules_page_replaced_and_has_no_internal_numbers(): void
+    {
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/pages/rating-info')->assertOk()->getContent();
+        $this->assertStringContainsString('Как считается рейтинг', $html);
+        $this->assertStringContainsString('не больше чем на 0.20', $html);
+        $this->assertStringContainsString('меньше 5 матчей', $html);
+        $this->assertStringNotContainsString('Sigma', $html);
+        $this->assertStringNotContainsString('μ', $html);
+    }
+
+    public function test_rules_modal_button_on_players_rating_and_profile(): void
+    {
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/players/rating')->assertOk()->getContent();
+        $this->assertStringContainsString('data-target="rating-rules-modal"', $html);
+        $this->assertSame(1, substr_count($html, 'id="rating-rules-modal"'));
+        $u = $this->player(['classic_rating' => 3.0, 'classic_level' => 4]);
+        $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/user/' . $u->id)->assertOk()->assertSee('data-target="rating-rules-modal"', false);
+    }
+
+    public function test_descriptions_are_the_same_for_all_scales_and_have_no_ranks(): void
+    {
+        foreach (['classic', 'beach'] as $d) {
+            for ($l = 1; $l <= 8; $l++) {
+                $t = level_tooltip_description($l, $d, 'spb');
+                $this->assertNotEmpty($t);
+                $this->assertSame($t, level_tooltip_description($l, $d, 'standard'));
+                $this->assertSame($t, level_tooltip_description($l, $d, 'intl'));
+                $this->assertDoesNotMatchRegularExpression('/ЛВЛ|КМС|разряд/u', $t);
+            }
+        }
+    }
+
+    public function test_en_locale_has_all_keys(): void
+    {
+        $ru = require base_path('lang/ru/levelinfo.php');
+        $en = require base_path('lang/en/levelinfo.php');
+        $this->assertSame(array_keys($ru), array_keys($en));
+        $this->assertCount(count($ru['rules']), $en['rules']);
+        foreach (['desc_classic', 'desc_beach'] as $k) {
+            $this->assertSame(array_keys($ru[$k]), array_keys($en[$k]));
+        }
+    }
+}

@@ -314,7 +314,7 @@
 				
 				
 				<div class="ramka">  	
-					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('profile.sec_skills') }}</h2>
+					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('profile.sec_skills') }} <x-rating-info-button /></h2>
 					<div class="row">
 						<div class="col-md-6 col-lg-12 col-xl-6">
 							<div class="card">

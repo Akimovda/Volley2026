@@ -1,0 +1,57 @@
+<?php
+
+return [
+    'title'        => 'About player levels and ratings',
+    'title_hide_word' => 'player', // hidden on narrow screens: “About levels and ratings”
+    'subtitle'     => 'A rating is a number from 1.00 to 7.00. A level is the name of the range it falls into.',
+    'breadcrumb'   => 'Levels and rating',
+    'seo_description' => 'The 1.00–7.00 player rating scale, level names, ranges and descriptions: what a player can do at each level. Indoor and beach.',
+    'tab_classic'  => 'Indoor',
+    'tab_beach'    => 'Beach',
+    'scale_label'  => 'Rating scale from 1.00 to 7.00',
+    'you_here'     => 'You are here ·',
+    'includes'     => 'Includes',
+    'range'        => 'Rating :from–:to',
+    'test_hint'    => 'Not sure about your level?',
+    'test_link'    => 'Take the test',
+    'how_link'     => 'How the rating is calculated',
+    'info_aria'    => 'How the rating is calculated',
+    'to_levels'    => 'Rating and levels',
+
+    'desc_classic' => [
+        1 => 'Just getting to know the game: you get the ball over the net, serve mostly underhand, and receiving and setting work only some of the time. You are still learning the rules and rotation; no positions — you play wherever needed.',
+        2 => 'You already use all the basic skills — serve, receive, set, attack, block — but not yet consistently. You know where to stand on court, and sometimes you hit hard or land a block. Setting is still inaccurate.',
+        3 => 'Serving, receiving, setting and attacking work more often than not. You play actively at the net and in defence, and you know the rotation and your zone. There are accuracy errors, and power and jump are not always enough.',
+        4 => 'You serve and receive confidently, your attack is consistent, and you block alone or in a pair. You play in a one-setter system and understand positions. Errors mostly come against a strong serve or attack.',
+        5 => 'Consistent technique in every skill: accurate setting, strong serve, attack from quick and combination sets. You receive and defend reliably and form a group block. You read the game ahead and adapt to the opponent.',
+        6 => 'Consistent serve, reception and attack from different zones, reliable block and defence. You understand tactics and team roles and can change the game plan mid-match. These players usually form the core of strong amateur teams.',
+        7 => 'High level of technique and tactics: strong serve into a chosen zone, attack against a double block, quick combinations. You can take over the game and decide an important rally.',
+        8 => 'Technique, fitness and game understanding at the level of professional volleyball. You rarely make mistakes and decide key moments against the strongest opponents.',
+    ],
+    'desc_beach' => [
+        1 => 'Learning the basics: overhead and underhand pass, spike, serve, stance and movement. Skills are still unstable and rallies are short.',
+        2 => 'You serve consistently, hit in the air, set to the attack zone and receive simple serves and soft hits. Under pressure — a hard hit, an awkward serve — technique still breaks down.',
+        3 => 'You can attack, defend, set and receive, but accuracy errors happen. Physical gaps remain: jump, hitting power, reach in defence. You know the zones and read your partner’s signals but cannot always tell them where to hit.',
+        4 => 'Consistent attack and defence, accurate sets and reception. Mistakes mostly come against a strong serve or hit, or when you take risks yourself. You are learning tactics: defence against hits and tips, hitting around the block, playing on serve.',
+        5 => 'Good technique with a focus on tactics: cross-court serves, hits past the block, block-outs, tips, smart defensive positioning. You block if your height allows. You can play as an all-rounder or specialise.',
+        6 => 'Consistent attack, defence and serve, a confident block, and a good read of the opponent. You play strong amateur tournaments and often finish on the podium.',
+        7 => 'High level of technique and tactics: strong serve, attack against the block, reliable defence. You can take over the game at decisive moments.',
+        8 => 'Technique, fitness and game understanding at the level of professional beach volleyball. You rarely make mistakes and impose your game on the strongest opponents.',
+    ],
+
+    'rules_title'    => 'How the rating is calculated',
+    'rules_intro'    => 'In plain words: what moves your rating and how to read the numbers next to it.',
+    'rules' => [
+        ['Start', 'Your starting rating is your self-assessment or your test result. If you did not give one, you start at 3.00. After your first counted game, self-assessment no longer changes the rating.'],
+        ['What moves the rating', 'Only tournaments and rated games (games with statistics). Rated games count half as much as tournaments. Regular games and votes do not change the rating.'],
+        ['Indoor and beach', 'Indoor and beach ratings are calculated separately.'],
+        ['Who counts', 'Only players who were on court in the match. Substitutes on the bench get nothing. If the lineup was not filled in for a match, all players of the team count and the match counts half as much.'],
+        ['Opponents', 'Beating stronger opponents earns more, beating weaker ones earns less. A loss lowers the rating, and losing to a weaker team costs more.'],
+        ['Change limit', 'In one match the rating changes by no more than 0.20.'],
+        ['Provisional rating', 'While fewer than 5 matches are counted, the rating is provisional and marked “≈” (for example “≈3.20”). The strength of players with few matches is taken into account more cautiously.'],
+        ['Mixed teams', 'In mixed teams, gender is taken into account when estimating strength.'],
+        ['Organiser adjustment', 'An organiser can change a player’s rating. After that, games move it.'],
+        ['Players under 18', 'A level above “Middle” (from 3.50) takes effect after the organiser confirms it or after 5 counted matches in that discipline. Until then 3.49 is used for event sign-up.'],
+        ['The “+0.08” number', 'Next to the rating is the change after the last event: green for a rise, red for a drop. It is shown until your next event, but no longer than 10 days.'],
+    ],
+];

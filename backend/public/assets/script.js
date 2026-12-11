@@ -9,10 +9,12 @@ $('.anima').each(function() {
 	var words = text.split(/\s+/).filter(function(word) {
 		return word.length > 0;
 	});        
+	// data-narrow-hide="слово" — это слово скрывается на узких экранах (короткий заголовок), см. .anima-narrow-hide
+	var narrowHide = $(this).attr('data-narrow-hide') || null;
 	// Оборачиваем каждое слово в span
 	var wrapped = '';
 	words.forEach(function(word, index) {
-		wrapped += '<span ' +
+		wrapped += '<span ' + (narrowHide && word.toLowerCase() === narrowHide.toLowerCase() ? 'class="anima-narrow-hide" ' : '') +
 		'data-aos="fade-down" ' +
 		'data-aos-delay="' + (index * 100) + '" ' +
 		'data-aos-duration="400">' + 
@@ -908,12 +910,22 @@ $(document).on('click', function() {
 $(document).on('click', '.js-open-level-info', function(e) {
 	e.preventDefault();
 	const targetId = $(this).data('target');
-	if (!targetId || !window.jQuery || !jQuery.fancybox) return;
+	if (!targetId || !window.jQuery) return;
+	if (!jQuery.fancybox) {
+		// fancybox живёт в /assets/fas.js и подключается не на всех страницах — догружаем по первому тапу
+		jQuery.ajax({ url: '/assets/fas.js', dataType: 'script', cache: true }).done(function() {
+			if (jQuery.fancybox) openLevelInfoModal(targetId);
+		});
+		return;
+	}
+	openLevelInfoModal(targetId);
+});
+function openLevelInfoModal(targetId) {
 	jQuery.fancybox.open({
 		src: '#' + targetId,
 		type: 'inline',
 		opts: {
-			hideScrollbar: false, touch: false, toolbar: false, smallBtn: true,
+			hideScrollbar: false, touch: false, toolbar: false, smallBtn: true, autoFocus: false,
 			animationEffect: 'zoom-in-out', transitionEffect: 'zoom-in-out',
 			// baseClass — см. CLAUDE.md "Надёжный способ задать размер fancybox-модалки":
 			// без явного max-height на .fancybox-content длинный контент (3+ уровня)
@@ -923,7 +935,7 @@ $(document).on('click', '.js-open-level-info', function(e) {
 			baseClass: 'level-info-fancybox'
 		}
 	});
-});
+}
 
 
 

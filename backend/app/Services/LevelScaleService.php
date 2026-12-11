@@ -265,6 +265,48 @@ class LevelScaleService
         return self::itemForRating(self::resolve($ctx), self::platformRatingFrom($level));
     }
 
+    /**
+     * Уровни шкалы контекста для страницы «Об уровнях и рейтинге»: диапазон, цвет и номера уровней ПЛАТФОРМЫ,
+     * которые в него входят (описания привязаны к платформенным уровням; в региональной шкале уровень может быть шире).
+     *
+     * @return array<int,array{position:int,name:string,from:string,to:string,from_c:int,to_c:int,pct:float,pill:string,levels:int[],ranges:array}>
+     */
+    public static function pageItems(array $ctx = []): array
+    {
+        $items = self::resolve($ctx)['items'];
+        $en = app()->getLocale() === 'en';
+        $out = [];
+        foreach ($items as $i => $it) {
+            $fromC = self::cents($it['rating_from']);
+            $toC = isset($items[$i + 1]) ? self::cents($items[$i + 1]['rating_from']) - 1 : 700;
+            $levels = [];
+            $ranges = [];
+            foreach (self::levelNumbers() as $l) {
+                $pr = self::platformRange($l);
+                if (self::cents($pr['from']) <= $toC && self::cents($pr['to']) >= $fromC) {
+                    $levels[] = $l;
+                    $ranges[$l] = $pr;
+                }
+            }
+            $anchor = self::platformLevelForRating($it['rating_from']);
+            $out[] = [
+                'position' => (int) $it['position'],
+                'name' => (string) (($en ? $it['name_en'] : null) ?: $it['name_ru']),
+                'from' => number_format($fromC / 100, 2, '.', ''),
+                'to' => number_format($toC / 100, 2, '.', ''),
+                'from_c' => $fromC,
+                'to_c' => $toC,
+                'pct' => max(0.0, min(100.0, ($fromC - 100) / 6)),
+                'width' => max(0.0, (min($toC + 1, 700) - $fromC) / 6),
+                'pill' => self::pillStyle($anchor, $ctx),
+                'levels' => $levels,
+                'ranges' => $ranges,
+            ];
+        }
+
+        return $out;
+    }
+
     // ───────────────────────── показ ─────────────────────────
 
     public static function name(int $level, array $ctx = [], bool $short = false): string

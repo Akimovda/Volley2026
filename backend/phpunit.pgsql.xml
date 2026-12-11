@@ -24,6 +24,7 @@
             <file>tests/Feature/PlayerRatingMergeTest.php</file>
             <file>tests/Feature/Stage3RatingAdmissionTest.php</file>
             <file>tests/Feature/Stage5RatingTest.php</file>
+            <file>tests/Feature/Stage6LevelsPageTest.php</file>
         </testsuite>
     </testsuites>
     <source>

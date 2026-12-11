@@ -367,7 +367,7 @@ body.dark .gradient-marker-line,
                 {{-- Skills --}}
 				@can('edit-player-levels')@include('user._rating_journal')@endcan
 				<div class="ramka">  	
-					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> Навыки в волейболе</h2>
+					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> Навыки в волейболе <x-rating-info-button /></h2>
 					<div class="row">
 						<div class="col-md-6 col-lg-12 col-xl-6">
 							<div class="card">

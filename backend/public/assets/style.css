@@ -8409,3 +8409,48 @@ body.dark .levelmark.level-na { background: #3a3b4d; color: #b8bac8; }
 }
 body.dark .levelmark .info-tip-content { color: #cacaca; }
 .levelmark .info-tip-content, .levelmark .rdelta .info-tip-content { text-shadow: none; }
+
+/* ── Страница «Об уровнях и рейтинге игроков» и окно «Как считается рейтинг» (этап 6) ── */
+/* заголовок h1 в layout режется на слова (.anima) — слово из data-narrow-hide скрывается на узких экранах */
+@media (max-width: 480px) { .anima-narrow-hide { display: none; } }
+.lvlp-links { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+.lvlp-scale { position: relative; margin: 6.4rem 0 1.6rem; }
+.lvlp-bar { display: flex; gap: .2rem; height: 1.6rem; border-radius: .8rem; overflow: hidden; }
+.lvlp-seg { min-width: 0; }
+.lvlp-ticks { position: relative; height: 2rem; margin-top: .6rem; }
+.lvlp-tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 1.2rem; line-height: 1.6rem; opacity: .75; white-space: nowrap; }
+.lvlp-tick:first-child { transform: none; }
+.lvlp-tick--end { transform: translateX(-100%); }
+@media (max-width: 600px) { .lvlp-tick--minor { display: none; } }
+.lvlp-marker { position: absolute; left: 0; top: -.2rem; width: 0; height: 0; z-index: 3; }
+.lvlp-bubble {
+	position: absolute; left: 0; bottom: 1.4rem; white-space: nowrap;
+	padding: .6rem 1.2rem; border-radius: 1.2rem; font-size: 1.4rem; line-height: 1.8rem; font-weight: 600;
+	background: #fff; color: #222333; border: 1px solid rgba(34, 35, 51, .2); box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .12);
+}
+.lvlp-pin { position: absolute; left: 0; bottom: .2rem; width: 1.2rem; height: 1.2rem; background: #fff; border: 1px solid rgba(34, 35, 51, .2); border-top: 0; border-left: 0; transform: translateX(-50%) rotate(45deg); }
+body.dark .lvlp-bubble { background: #2a2c3d; color: #f3f4f6; border-color: rgba(255, 255, 255, .25); }
+body.dark .lvlp-pin { background: #2a2c3d; border-color: rgba(255, 255, 255, .25); }
+.lvlp-bubble .info-tip-content { font-weight: 400; white-space: normal; }
+.lvlp-list { margin-top: 1.6rem; }
+.lvlp-level { padding: 1.4rem 0; border-top: 1px solid rgba(128, 128, 128, .25); }
+.lvlp-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-bottom: .6rem; }
+.lvlp-name { margin: 0; }
+.lvlp-range { font-size: 1.4rem; opacity: .75; }
+.lvlp-desc { margin: .6rem 0 0; font-size: 1.5rem; line-height: 1.5; }
+.lvlp-sub { display: block; font-size: 1.3rem; font-weight: 600; opacity: .75; margin-bottom: .2rem; }
+.rrules-intro { margin: 0 0 1.4rem; font-size: 1.5rem; opacity: .85; }
+.rrules-list { margin: 0; padding-left: 2.2rem; }
+.rrules-list li { margin: 0 0 1rem; font-size: 1.5rem; line-height: 1.5; }
+.rrules-more { margin: 1.6rem 0 0; }
+.rrules-i {
+	display: inline-flex; align-items: center; justify-content: center; flex: none;
+	min-width: 3.2rem; height: 3.2rem; padding: 0; border-radius: 50%; cursor: pointer;
+	border: 1.5px solid currentColor; background: transparent; color: #2967BA;
+	font: italic 700 1.6rem/1 Georgia, serif; vertical-align: middle;
+}
+body.dark .rrules-i { color: #E7612F; }
+.rrules-i--text { width: auto; padding: 0 1.4rem; border-radius: 1.6rem; font: 600 1.4rem/1 inherit; font-style: normal; }
+.rrules-i--sm { min-width: 2.4rem; height: 2.4rem; font-size: 1.3rem; text-decoration: none; margin-left: .4rem; }
+.h2-ico .rrules-i { margin-left: .6rem; }
+body.dark .lvlp-seg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }

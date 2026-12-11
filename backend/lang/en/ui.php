@@ -41,7 +41,7 @@ return [
     'nav_players'         => 'Players',
     'nav_help'            => 'Help',
     'nav_rules'           => 'Terms of service',
-    'nav_levels'          => 'Player levels',
+    'nav_levels'          => 'About player levels and ratings',
     'nav_about'           => 'About',
 
     // User menu

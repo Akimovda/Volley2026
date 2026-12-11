@@ -11,7 +11,8 @@
 <x-slot name="d_description">
     <div class="d-flex gap-1 mt-2 flex-wrap">
         <a href="{{ route('players.teams') }}" class="btn btn-secondary"><x-ico name="users" /> {{ __('players.teams_title') }}</a>
-        <a href="{{ route('pages.rating_info') }}" class="btn btn-secondary"><x-ico name="help" /> {{ __('players.how_rating_works') }}</a>
+        <x-rating-info-button :label="true" :plain="true" class="btn btn-secondary" />
+        <a href="{{ route('level_players') }}" class="btn btn-secondary"><x-ico name="medal" /> {{ __('levelinfo.to_levels') }}</a>
     </div>
 </x-slot>
 
@@ -62,9 +63,11 @@
 
     {{-- Сортировка --}}
     @php
-        function ratingSortUrl($field, $current, $currentDir, $params) {
-            $d = ($field === $current && $currentDir === 'desc') ? 'asc' : 'desc';
-            return url()->current() . '?' . http_build_query(array_merge($params, ['sort' => $field, 'dir' => $d]));
+        if (!function_exists('ratingSortUrl')) {
+            function ratingSortUrl($field, $current, $currentDir, $params) {
+                $d = ($field === $current && $currentDir === 'desc') ? 'asc' : 'desc';
+                return url()->current() . '?' . http_build_query(array_merge($params, ['sort' => $field, 'dir' => $d]));
+            }
         }
         $qp = request()->except(['sort','dir']);
     @endphp

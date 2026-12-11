@@ -23,7 +23,7 @@
     href="{{ url('/level_players') }}"
     :active="request()->is('level_players')"
 >
-    Уровни игроков
+    {{ __('ui.nav_levels') }}
 </x-nav-link>
 
 <x-nav-link href="{{ route('locations.index') }}" :active="request()->routeIs('locations.*')">

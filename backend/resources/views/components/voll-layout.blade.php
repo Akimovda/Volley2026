@@ -783,7 +783,7 @@
 				<div class="container">
 					<div class="top-section-txt">
 						@if(isset($h1))
-						<h1 class="anima">{{ $h1 }}</h1>
+						<h1 class="anima"@if(isset($h1_narrow_hide)) data-narrow-hide="{{ trim($h1_narrow_hide) }}"@endif>{{ $h1 }}</h1>
 						@endif
 						@if(isset($h2))
 						<h2 class="anima">{{ $h2 }}</h2>

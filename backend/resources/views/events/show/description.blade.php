@@ -185,7 +185,7 @@
 @php $__rrText = rating_range_text($__rrMin, $__rrMax); @endphp
 @if($__rrText !== '')
 <div class="event-row between" style="flex-wrap: wrap;gap:.25rem;">
-	<span class="b-600"><x-menu-icon name="rating" class="cd event-row-icon" /> {{ __('events.show_desc_rating_label') }}</span>
+	<span class="b-600"><x-menu-icon name="rating" class="cd event-row-icon" /> {{ __('events.show_desc_rating_label') }} <a href="{{ route('level_players') }}" class="rrules-i rrules-i--sm" aria-label="{{ __('levelinfo.to_levels') }}">i</a></span>
 	<span>{{ $__rrText }}</span>
 </div>
 @endif
@@ -293,7 +293,7 @@
 @php $__rrText = rating_range_text($__rrMin, $__rrMax); @endphp
 @if($__rrText !== '')
 <div class="event-row between" style="flex-wrap: wrap;gap:.25rem;">
-	<span class="b-600"><x-menu-icon name="rating" class="cd event-row-icon" /> {{ __('events.show_desc_rating_label') }}</span>
+	<span class="b-600"><x-menu-icon name="rating" class="cd event-row-icon" /> {{ __('events.show_desc_rating_label') }} <a href="{{ route('level_players') }}" class="rrules-i rrules-i--sm" aria-label="{{ __('levelinfo.to_levels') }}">i</a></span>
 	<span>{{ $__rrText }}</span>
 </div>
 @endif
