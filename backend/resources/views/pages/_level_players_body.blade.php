@@ -20,19 +20,25 @@
 								<div class="tab-panes">
 									<div class="tab-pane active" id="classic-child">
 										<div class="row">
-											<div class="col-xl-4">
+											<div class="col-xl-3 col-md-6">
 												<div class="card level-card">
 													<h4><strong class="levelmark level-1">{{ level_name(1, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
 													<p>{{ __('pages.lp_child_classic_start_p') }}</p>
 												</div>
 											</div>
-											<div class="col-xl-4">
+											<div class="col-xl-3 col-md-6">
 												<div class="card level-card">
 													<h4><strong class="levelmark level-2">{{ level_name(2, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
 													<p>{{ __('pages.lp_child_classic_start_pl_p') }}</p>
 												</div>
 											</div>
-											<div class="col-xl-4">
+											<div class="col-xl-3 col-md-6">
+												<div class="card level-card">
+													<h4><strong class="levelmark level-3">{{ level_name(3, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
+													<p>{{ __('pages.lp_child_classic_midminus_p') }}</p>
+												</div>
+											</div>
+											<div class="col-xl-3 col-md-6">
 												<div class="card level-card">
 													<h4><strong class="levelmark level-4">{{ level_name(4, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
 													<p>{{ __('pages.lp_child_classic_mid_p') }}</p>
@@ -51,34 +57,12 @@
 													</tr>
 												</thead>
 												<tbody>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-1">1 - {{ level_name(1, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(1, 'classic', $levelScope) ?? __('pages.lp_adult_classic_1') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-2">2 - {{ level_name(2, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(2, 'classic', $levelScope) ?? __('pages.lp_adult_classic_2') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-3">3 - {{ level_name(3, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(3, 'classic', $levelScope) ?? __('pages.lp_adult_classic_3') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-4">4 - {{ level_name(4, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(4, 'classic', $levelScope) ?? __('pages.lp_adult_classic_4') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-5">5 - {{ level_name(5, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(5, 'classic', $levelScope) ?? __('pages.lp_adult_classic_5') }}</td>
-													</tr>
-													<tr class="level-pro">
-														<td><div class="text-center"><strong class="levelmark level-6">6 - {{ level_name(6, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(6, 'classic', $levelScope) ?? __('pages.lp_adult_classic_6') }}</td>
-													</tr>
-													<tr class="level-pro">
-														<td><div class="text-center"><strong class="levelmark level-7">7 - {{ level_name(7, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(7, 'classic', $levelScope) ?? __('pages.lp_adult_classic_7') }}</td>
-													</tr>
+													@foreach(level_numbers() as $lvlNum)
+														<tr @class(['level-pro' => $lvlNum >= 7])>
+															<td><div class="text-center"><strong class="levelmark level-{{ $lvlNum }}" style="{{ level_pill_style($lvlNum, null) }}">{{ $lvlNum }} - {{ level_name($lvlNum, $levelScope) }}</strong></div></td>
+															<td>{{ level_tooltip_description($lvlNum, 'classic', $levelScope) ?? __('pages.lp_adult_classic_' . $lvlNum) }}</td>
+														</tr>
+													@endforeach
 													<tr class="level-banned">
 														<td>
 															<div class="text-center">
@@ -107,19 +91,25 @@
 								<div class="tab-panes">
 									<div class="tab-pane" id="beach-child">
 										<div class="row">
-											<div class="col-xl-4">
+											<div class="col-xl-3 col-md-6">
 												<div class="card level-card">
 													<h4><strong class="levelmark level-1">{{ level_name(1, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
 													<p>{{ __('pages.lp_child_beach_start_p') }}</p>
 												</div>
 											</div>
-											<div class="col-xl-4">
+											<div class="col-xl-3 col-md-6">
 												<div class="card level-card">
 													<h4><strong class="levelmark level-2">{{ level_name(2, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
 													<p>{{ __('pages.lp_child_beach_start_pl_p') }}</p>
 												</div>
 											</div>
-											<div class="col-xl-4">
+											<div class="col-xl-3 col-md-6">
+												<div class="card level-card">
+													<h4><strong class="levelmark level-3">{{ level_name(3, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
+													<p>{{ __('pages.lp_child_beach_midminus_p') }}</p>
+												</div>
+											</div>
+											<div class="col-xl-3 col-md-6">
 												<div class="card level-card">
 													<h4><strong class="levelmark level-4">{{ level_name(4, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
 													<p>{{ __('pages.lp_child_beach_mid_p') }}</p>
@@ -138,34 +128,12 @@
 													</tr>
 												</thead>
 												<tbody>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-1">1 - {{ level_name(1, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(1, 'beach', $levelScope) ?? __('pages.lp_adult_beach_1') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-2">2 - {{ level_name(2, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(2, 'beach', $levelScope) ?? __('pages.lp_adult_beach_2') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-3">3 - {{ level_name(3, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(3, 'beach', $levelScope) ?? __('pages.lp_adult_beach_3') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-4">4 - {{ level_name(4, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(4, 'beach', $levelScope) ?? __('pages.lp_adult_beach_4') }}</td>
-													</tr>
-													<tr>
-														<td><div class="text-center"><strong class="levelmark level-5">5 - {{ level_name(5, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(5, 'beach', $levelScope) ?? __('pages.lp_adult_beach_5') }}</td>
-													</tr>
-													<tr class="level-pro">
-														<td><div class="text-center"><strong class="levelmark level-6">6 - {{ level_name(6, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(6, 'beach', $levelScope) ?? __('pages.lp_adult_beach_6') }}</td>
-													</tr>
-													<tr class="level-pro">
-														<td><div class="text-center"><strong class="levelmark level-7">7 - {{ level_name(7, $levelScope) }}</strong></div></td>
-														<td>{{ level_tooltip_description(7, 'beach', $levelScope) ?? __('pages.lp_adult_beach_7') }}</td>
-													</tr>
+													@foreach(level_numbers() as $lvlNum)
+														<tr @class(['level-pro' => $lvlNum >= 7])>
+															<td><div class="text-center"><strong class="levelmark level-{{ $lvlNum }}" style="{{ level_pill_style($lvlNum, null) }}">{{ $lvlNum }} - {{ level_name($lvlNum, $levelScope) }}</strong></div></td>
+															<td>{{ level_tooltip_description($lvlNum, 'beach', $levelScope) ?? __('pages.lp_adult_beach_' . $lvlNum) }}</td>
+														</tr>
+													@endforeach
 												</tbody>
 											</table>
 										</div>

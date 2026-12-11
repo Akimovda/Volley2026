@@ -62,7 +62,7 @@ return [
     'lp_col_desc'     => 'Description',
 
     'lp_calc_h2'      => 'Player quality coefficient',
-    'lp_calc_intro'   => 'On the event page you\'ll see the average level of registered players: <strong>"Player level: 4.25 of 7"</strong>. This coefficient is meant to help you estimate the dynamics of a game or training.',
+    'lp_calc_intro'   => 'On the event page you\'ll see the average level of registered players: <strong>"Player level: 4.25 of 8"</strong>. This coefficient is meant to help you estimate the dynamics of a game or training.',
     'lp_formula1_h'   => 'How it\'s calculated (men only)',
     'lp_formula1_p'   => 'The system sums the points and divides by the number of registrations.',
     'lp_formula1_eg'  => 'Example: 18 players: 14 × (4 pts), 3 × (5 pts), 1 × (6 pts)',
@@ -89,10 +89,12 @@ return [
 
     'lp_child_classic_start_p'    => 'From scratch — students learn all skills from the beginning. In-depth training of all technical skills: overhead pass, bump, attack technique, proper run-up, hand placement etc. Theory and rotation.',
     'lp_child_classic_start_pl_p' => 'Already understand rotation, know where to stand, have basic technical skills + basic physical skills.',
+    'lp_child_classic_midminus_p' => 'Know the rotation and the basic skills: serve, reception, set, attack. Play the 4/2 scheme, but still make errors in reception and attack; one or two skills (e.g. serve or attack) stand out from the rest. Good beginner-level physical preparation.',
     'lp_child_classic_mid_p'      => 'Players who know rotations, understand substitutions and play 4/2 scheme. Technically proficient, perform actions consistently (serve, attack, pass), good physical preparation.',
 
     'lp_child_beach_start_p'    => 'From scratch… (overhead pass/bump, hit technique, run-up, hand placement etc.), theory and rotation.',
     'lp_child_beach_start_pl_p' => 'Understanding of rotation, where to stand, basic skills at an early stage + basic physical fitness.',
+    'lp_child_beach_midminus_p' => 'Know the rotation; basic skills are in place but with errors in accuracy and quality; one skill (e.g. serve or hit) stands out. Average physical preparation.',
     'lp_child_beach_mid_p'      => 'Knowledge of rotations, 4/2 scheme, technical consistency (serve/attack/pass), good physical preparation.',
 
     'lp_adult_classic_1' => 'Throwing the ball over the net for fun, with two hands or however. Some can serve overhead and attack above the cable. No concept of roles — everyone plays as best they can!',
@@ -100,8 +102,9 @@ return [
     'lp_adult_classic_3' => 'Stable serve, reception, set, attack, block. Active play on the front line and in defense. Designated setters (usually two). Knowledge of player rotation in each zone. Concept of roles — only the setter. Set technique exists but doesn\'t always work — there\'s room for growth.',
     'lp_adult_classic_4' => 'Stable attack, double block. Usually a single setter (5-1) and first-tempo players. About this level of mid- and leading-team players in 3–4 leagues. Roles are present. Setter has good technique but can\'t always play first tempo and outside hitters. Libero: 70% reception with normal pass to the setter.',
     'lp_adult_classic_5' => 'Tempo and combination play (high sets, "wave" sets, quick crosses). 5-1 system, can deliver the ball to any zone and support any combination. Around 2nd league level or first-rank/sport-school graduates. Libero: 80% reception with pass to setter.',
-    'lp_adult_classic_6' => 'First-rank players and CMS, former pros, current pro beach players. 1st and Premier League teams.',
-    'lp_adult_classic_7' => 'Player on a pro team — their job is to train and play for the club.',
+    'lp_adult_classic_6' => 'Strong amateur: a high level without a professional contract. Consistent serve, reception and attack from different zones, reliable block and defence, good grasp of tactics and team roles. Usually players of strong amateur-league teams, often with a sports background (2nd–1st rank).',
+    'lp_adult_classic_7' => 'First-rank players and CMS, former pros, current pro beach players. 1st and Premier League teams.',
+    'lp_adult_classic_8' => 'Player on a pro team — their job is to train and play for the club.',
     'lp_adult_classic_god' => '"God" — an over-confident average amateur, inadequately self-assessing their level.',
 
     'lp_adult_beach_1' => 'Player is just learning the elements: overhead/bump, hit, serve, footwork, basic positions. Game is not formed yet, elements are unstable. Goal — proper technique in simple conditions.',
@@ -109,8 +112,9 @@ return [
     'lp_adult_beach_3' => 'Can attack/defend/set/receive but has accuracy and quality errors + lacks physical (jump, hit power, "reach" in defense, jump serve). Knows zones and rotation; understands partner signs but can\'t always cue the attack zone for a partner.',
     'lp_adult_beach_4' => 'Stable attack/defense, accurate sets and reception. Errors mostly come from a strong serve/attack from the opponent or risky serve/attack. Goal — tactics: defending hits/dinks, blocking around the block, "serve play".',
     'lp_adult_beach_5' => 'Good technique, focus on tactics: cross-court serves, hits past the block, block-out, dinks, blocking (if height allows), good defensive positioning. Often a role specialist or universal. 1st–2nd rank; in leagues — above 2nd.',
-    'lp_adult_beach_6' => '1st rank or CMS. Plays in major tournaments, high level of technique and tactics, but not on a permanent contract with a pro club.',
-    'lp_adult_beach_7' => 'Player on a pro team — their job is to train and play for the club.',
+    'lp_adult_beach_6' => 'Strong amateur: consistent attack, defence and serve, confident blocking and reading of the opponent\'s game. Plays in strong amateur tournaments and often places among the winners, frequently with a sports background (2nd–1st rank), but not at CMS level.',
+    'lp_adult_beach_7' => '1st rank or CMS. Plays in major tournaments, high level of technique and tactics, but not on a permanent contract with a pro club.',
+    'lp_adult_beach_8' => 'Player on a pro team — their job is to train and play for the club.',
 
     'about_title'         => 'About — VolleyPlay.Club',
     'about_description'   => 'VolleyPlay.Club — a service for players, organizers, coaches and sports centers. Easy event sign-up, team management and notifications.',
@@ -596,7 +600,7 @@ Website: <a href="https://volleyplay.club">volleyplay.club</a>',
     // Descriptions for cities outside RU/KZ/UZ (scope intl): no Russian ranks or leagues; other levels use the standard texts
     'lp_intl_classic_4' => 'Stable attack, double block. Usually a single setter (5-1) and first-tempo players. About the level of mid-table and leading teams in amateur leagues. Roles are present. Setter has good technique but can\'t always play first tempo and outside hitters. Libero: 70% reception with a normal pass to the setter.',
     'lp_intl_classic_5' => 'Tempo and combination play (high sets, "wave" sets, quick crosses). 5-1 system, can deliver the ball to any zone and support any combination. Level of strong amateur-league teams or sports-school/academy graduates. Libero: 80% reception with pass to setter.',
-    'lp_intl_classic_6' => 'Semi-professional level: former pros, current pro beach players, players from top amateur and semi-pro league teams.',
+    'lp_intl_classic_7' => 'Semi-professional level: former pros, current pro beach players, players from top amateur and semi-pro league teams.',
     'lp_intl_beach_5' => 'Good technique, focus on tactics: cross-court serves, hits past the block, block-out, dinks, blocking (if height allows), good defensive positioning. Often a role specialist or universal. Strong amateur level, regularly places in club tournaments.',
-    'lp_intl_beach_6' => 'Semi-professional level. Plays in major tournaments, high level of technique and tactics, but not on a permanent contract with a pro club.',
+    'lp_intl_beach_7' => 'Semi-professional level. Plays in major tournaments, high level of technique and tactics, but not on a permanent contract with a pro club.',
 ];

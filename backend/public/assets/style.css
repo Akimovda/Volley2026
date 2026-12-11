@@ -637,15 +637,22 @@ body.dark .levelmark {
     text-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
-/* ❤️ Полупрофи - красный градиент */
+/* 🤎 Сильный - коричневый градиент */
 .levelmark.level-6 {
+    background: linear-gradient(to bottom, #8d6e63, #795548);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+/* ❤️ Полупрофи - красный градиент */
+.levelmark.level-7 {
     background: linear-gradient(to bottom, #ff4d4d, #ff0000);
     color: #fff;
     text-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
 
 /* 🖤 Профи - черный градиент */
-.levelmark.level-7 {
+.levelmark.level-8 {
     background: linear-gradient(to bottom, #333333, #000000);
     color: #fff;
     text-shadow: 0 1px 3px rgba(255,255,255,0.3);

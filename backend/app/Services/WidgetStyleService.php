@@ -527,8 +527,9 @@ $scope .vw-lvl.l2{background:linear-gradient(#ffed4e,#ffd700);color:#8b6914}
 $scope .vw-lvl.l3{background:linear-gradient(#ffa732,#ff8c00);color:#fff}
 $scope .vw-lvl.l4{background:linear-gradient(#1e90ff,#0070e0);color:#fff}
 $scope .vw-lvl.l5{background:linear-gradient(#ab8eff,#9370db);color:#fff}
-$scope .vw-lvl.l6{background:linear-gradient(#ff4d4d,#f00);color:#fff}
-$scope .vw-lvl.l7{background:linear-gradient(#333,#000);color:#fff}
+$scope .vw-lvl.l6{background:linear-gradient(#8d6e63,#795548);color:#fff}
+$scope .vw-lvl.l7{background:linear-gradient(#ff4d4d,#f00);color:#fff}
+$scope .vw-lvl.l8{background:linear-gradient(#333,#000);color:#fff}
 CSS;
 
         // Кнопка: «впритык» к низу карточки или с отступами
