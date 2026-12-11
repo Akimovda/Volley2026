@@ -861,6 +861,8 @@ $('.ufilter-btn').on('click', function() {
 // (позже в DOM) перекрывает всплывающее окно (тот же приём, что у select-dropdown-open).
 $(document).on('click', '.js-info-tip > .info-tip-trigger', function(e) {
 	e.stopPropagation();
+	// подсказка внутри карточки-ссылки (<a>): тап не должен открывать ссылку
+	if ($(this).closest('a').length) e.preventDefault();
 	const $tip = $(this).closest('.info-tip');
 	const wasOpen = $tip.hasClass('is-open');
 	$('.info-tip.is-open').find('.info-tip-content').css('transform', '');
@@ -889,6 +891,11 @@ $(document).on('click', '.js-info-tip > .info-tip-trigger', function(e) {
 			}
 		}
 	}
+});
+// тап по тексту открытой подсказки внутри ссылки — ничего не открывает; закрывается тапом мимо / повторным тапом по значку
+$(document).on('click', '.info-tip-content', function(e) {
+	e.stopPropagation();
+	if ($(this).closest('a').length) e.preventDefault();
 });
 $(document).on('click', function() {
 	$('.info-tip.is-open').removeClass('is-open');

@@ -16,7 +16,13 @@
     }
 @endphp
 @if($__lv)
-    <span {{ $attributes->class(['levelmark', 'lvlpill', 'level-' . $__lv]) }} style="{{ level_pill_style($__lv, null) }}" @if($__hint) title="{{ $__hint }}" aria-label="{{ $__hint }}" @endif>{{ $__name }}@if($__rt) · {{ $__rt }}@endif @if($__pend)<svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>@endif</span>
+    @php
+        $__pill = '<span ' . $attributes->class(['levelmark', 'lvlpill', 'level-' . $__lv])->toHtml() . ' style="' . e(level_pill_style($__lv, null)) . '">'
+            . e($__name) . ($__rt ? ' · ' . e($__rt) : '') . ' '
+            . ($__pend ? '<svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>' : '')
+            . '</span>';
+    @endphp
+    @if($__hint)<x-info-tip :text="$__hint">{!! $__pill !!}</x-info-tip>@else{!! $__pill !!}@endif
 @else
     <span {{ $attributes->class(['levelmark', 'lvlpill', 'level-na']) }}>!?</span>
 @endif

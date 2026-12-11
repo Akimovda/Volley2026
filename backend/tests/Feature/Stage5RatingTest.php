@@ -481,7 +481,7 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->rebuild();
         RatingDeltaService::flush();
         $html = \Illuminate\Support\Facades\Blade::render('<x-rating-delta :user-id="$id" dir="classic" />', ['id' => $a[0]->id]);
-        $this->assertMatchesRegularExpression('/rdelta-up[^>]*data-tip="За «Т\d+», \d{2}\.\d{2}\.\d{4}"[^>]*>\+0\.\d{2}</', $html);
+        $this->assertMatchesRegularExpression('/rdelta-up.*info-tip-trigger">\+0\.\d{2}<\/span><span class="info-tip-content">За «Т\d+», \d{2}\.\d{2}\.\d{4}</', $html);
         $html2 = \Illuminate\Support\Facades\Blade::render('<x-rating-delta :user-id="$id" dir="classic" />', ['id' => $b[0]->id]);
         $this->assertStringContainsString('rdelta-down', $html2);
         $this->assertStringContainsString('−0.', $html2);

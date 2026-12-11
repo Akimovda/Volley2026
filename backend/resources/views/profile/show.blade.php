@@ -323,7 +323,7 @@
 								<div class="level-wrap">
 									<div class="level-levelmark levelmark level-{{ $u->classic_level ?? '—' }}">
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13">{{ level_rating_text($u, 'classic') ?: '—' }}<x-rating-delta :user-id="$u->id" dir="classic" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$u" dir="classic" /><x-rating-delta :user-id="$u->id" dir="classic" /></div>
 										<div class="f-11">{{ level_name($u->classic_level, $levelScope) }}</div>
 									</div>
 										
@@ -355,7 +355,7 @@
 								<div class="level-wrap">
 									<div class="level-levelmark levelmark level-{{ $u->beach_level ?? '—' }}">
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13">{{ level_rating_text($u, 'beach') ?: '—' }}<x-rating-delta :user-id="$u->id" dir="beach" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$u" dir="beach" /><x-rating-delta :user-id="$u->id" dir="beach" /></div>
 										<div class="f-11">{{ level_name($u->beach_level, $levelScope) }}</div>
 									</div>
 										

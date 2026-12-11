@@ -252,7 +252,7 @@
 								<td><a href="{{ route('users.show', $stat->user_id) }}" class="blink">{{ $stat->user->first_name ?? '' }} {{ $stat->user->last_name ?? '' }}</a></td>
 								<td class="text-center">
 									@php $__d = in_array($season->direction ?? '', ['classic', 'beach'], true) ? $season->direction : 'classic'; $cr = $stat->user?->{$__d . '_rating'}; $crP = (bool) ($stat->user?->{$__d . '_rating_provisional'} ?? false); @endphp
-									@if($cr !== null)<strong style="color:#E7612F" @if($crP) title="{{ __('players.rating_provisional_hint') }}" @endif>@if($crP)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</strong>@else<span style="opacity:.3">—</span>@endif
+									@if($cr !== null)<strong style="color:#E7612F"><x-info-tip :text="$crP ? __('players.rating_provisional_hint') : ''">@if($crP)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</x-info-tip></strong>@else<span style="opacity:.3">—</span>@endif
 								</td>
 								<td class="text-center">{{ $stat->matches_played }}</td>
 								<td class="text-center">{{ $stat->matches_won }}</td>

@@ -69,7 +69,7 @@ $direction = $ratingData['direction'];
                     @if($hasPoints)
                     <td class="p-1 b-700" style="text-align:center;color:#E7612F">{{ $r['t_points'] }}</td>
                     @endif
-                    <td class="p-1 b-700" style="text-align:center;color:#E7612F">{{ (!empty($r['cr_prov']) ? '≈' : '') . number_format($r['cr'], 2, '.', '') }}</td>
+                    <td class="p-1 b-700" style="text-align:center;color:#E7612F"><x-info-tip :text="!empty($r['cr_prov']) ? __('players.rating_provisional_hint') : ''">{{ (!empty($r['cr_prov']) ? '≈' : '') . number_format($r['cr'], 2, '.', '') }}</x-info-tip></td>
                     <td class="p-1" style="text-align:center;opacity:.7">{{ $r['o_games'] }}</td>
                     <td class="p-1" style="text-align:center;opacity:.7">{{ $r['o_winrate'] }}%</td>
                 </tr>
