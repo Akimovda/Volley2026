@@ -40,21 +40,9 @@ class PlayerRatingController extends Controller
             $isSeasonMode = false;
         }
 
-        // Δ7д для карьерного режима
+        // изменение рейтинга за последнее мероприятие (<x-rating-delta>) — одним запросом на страницу
         if (!$isSeasonMode) {
-            $userIds = $players->pluck('user_id')->all();
-            $firstHistory = PlayerRatingHistory::whereIn('user_id', $userIds)
-                ->where('recorded_at', '>=', now()->subDays(7))
-                ->orderBy('recorded_at')
-                ->get(['user_id', 'mu_before'])
-                ->groupBy('user_id')
-                ->map(fn($g) => $g->first());
-
-            foreach ($players as $p) {
-                $h = $firstHistory->get($p->user_id);
-                // Δ за 7 дней — в единицах рейтинга 1.00–7.00 (μ наружу не показываем)
-                $p->delta_7d = $h ? round((float) config('rating.b') * ($p->mu - $h->mu_before), 2) : 0;
-            }
+            \App\Services\RatingDeltaService::preload($players->pluck('user_id')->all(), [$direction]);
         }
 
         // Турниры игроков для всплывающего окна в колонке «Игры»

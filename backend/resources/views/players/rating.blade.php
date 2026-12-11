@@ -96,9 +96,6 @@
                         <th class="text-center">Туры</th>
                     @endif
                     <th class="b-600 text-center">{{ __('players.player_rating') }}</th>
-                    @if(!$isSeasonMode)
-                        <th class="text-center">{{ __('players.delta_7d') }}</th>
-                    @endif
                     <th class="text-center">{{ __('players.games') }}</th>
                     <th class="text-center">{{ __('players.wins') }}</th>
                     <th class="hm text-center">WinRate</th>
@@ -127,7 +124,6 @@
                     $scored    = $isSeasonMode ? ($stat->points_scored ?? 0) : ($stat->total_points_scored ?? 0);
                     $conceded  = $isSeasonMode ? ($stat->points_conceded ?? 0) : ($stat->total_points_conceded ?? 0);
                     $ratio = $conceded > 0 ? round($scored / $conceded, 2) : 1.0;
-                    $delta7 = $stat->delta_7d ?? 0;
                 @endphp
                 <tr>
                     <td>
@@ -148,22 +144,11 @@
                     @endif
                     <td class="text-center">
                         @if($cr !== null)
-                            <span class="b-700 f-16" style="color:#E7612F" @if($crProv) title="{{ __('players.rating_provisional_hint') }}" @endif>@if($crProv)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</span>
+                            <span class="b-700 f-16" style="color:#E7612F" @if($crProv) title="{{ __('players.rating_provisional_hint') }}" @endif>@if($crProv)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</span>@if(!$isSeasonMode)<x-rating-delta :user-id="$uid" :dir="$direction" class="rdelta-below" />@endif
                         @else
                             <span style="opacity:.3">—</span>
                         @endif
                     </td>
-                    @if(!$isSeasonMode)
-                        <td class="text-center">
-                            @if($delta7 > 0)
-                                <span class="cs b-600">+{{ number_format($delta7, 2) }}</span>
-                            @elseif($delta7 < 0)
-                                <span class="red">{{ number_format($delta7, 2) }}</span>
-                            @else
-                                <span style="opacity:.3">—</span>
-                            @endif
-                        </td>
-                    @endif
                     @php $gamesHeads[(int) $uid] = [[trim($lname . ' ' . $fname) ?: '#'.$uid, ($ratingUsers[$uid] ?? null)?->profile_photo_url]]; @endphp
                     <td class="text-center"><a href="javascript:void(0)" class="blink b-600 games-link" data-key="{{ (int) $uid }}" data-title="{{ trim($lname . ' ' . $fname) ?: '#'.$uid }}" data-count="{{ (int) $matches }}">{{ $matches }}</a></td>
                     <td class="cs b-600 text-center">{{ $wins }}</td>

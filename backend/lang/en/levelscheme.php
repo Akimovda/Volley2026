@@ -13,6 +13,7 @@ return [
     'saved' => 'Level scheme saved.',
     'err_all_seven' => 'Fill in the names of all 8 levels (the scheme is saved only as a whole).',
     'declared' => 'Declared level — no rated games yet',
+    'delta_tip' => 'For “:event”, :date',
     'provisional' => 'Provisional rating — few games',
     'pending' => 'awaiting confirmation',
     'confirm_btn' => 'Confirm level',

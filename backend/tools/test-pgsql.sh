@@ -44,4 +44,8 @@ if [ "${1:-}" = "rebuild" ]; then
     exec php artisan db:seed --class=BrandSeeder --force
 fi
 
-exec php vendor/bin/phpunit -c phpunit.pgsql.xml "$@"
+# Тесты (фабрики пользователей с фото) оставляют временные файлы media-library — без чистки раздувают диск
+# (11.12.2026 стенд набрал 115 ГБ в storage/media-library/temp). Чистим после прогона, код возврата phpunit сохраняем.
+php vendor/bin/phpunit -c phpunit.pgsql.xml "$@"; RC=$?
+find storage/media-library/temp -mindepth 1 -delete 2>/dev/null || true
+exit $RC

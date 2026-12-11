@@ -9,6 +9,7 @@ return [
     'player_rating'        => 'Player rating',
     'rating_provisional_hint' => 'Provisional rating — few games',
     'rating_peak'          => 'Peak',
+    'delta_last'           => 'Change',
     'delta_7d'             => 'Δ7d',
     'player'               => 'Player',
     'city'                 => 'City',

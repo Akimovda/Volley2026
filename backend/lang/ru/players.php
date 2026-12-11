@@ -9,6 +9,7 @@ return [
     'player_rating'        => 'Рейтинг игрока',
     'rating_provisional_hint' => 'Предварительный рейтинг — мало игр',
     'rating_peak'          => 'Пик',
+    'delta_last'           => 'Изменение',
     'delta_7d'             => 'Δ7д',
     'player'               => 'Игрок',
     'city'                 => 'Город',

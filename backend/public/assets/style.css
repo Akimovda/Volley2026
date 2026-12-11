@@ -8373,3 +8373,48 @@ body.dark .ca-heat td { color: rgba(255,255,255,.8); }
 /* «нет уровня» в пилюле !? (раньше стилей не было) */
 .levelmark.level-na { background: #e5e7eb; color: #6b7280; }
 body.dark .levelmark.level-na { background: #3a3b4d; color: #b8bac8; }
+
+
+/* Изменение рейтинга за последнее мероприятие (<x-rating-delta>): чип со светлой подложкой — читаем на любой плитке уровня и в обеих темах */
+.rdelta {
+	position: relative;
+	display: inline-block;
+	vertical-align: middle;
+	margin-left: .4rem;
+	padding: 0 .5rem;
+	border-radius: 1rem;
+	font-size: 1.2rem;
+	line-height: 1.7;
+	font-weight: 700;
+	white-space: nowrap;
+	background: rgba(255,255,255,.92);
+	cursor: help;
+	outline: none;
+}
+.rdelta-up { color: #1e8449; }
+.rdelta-down { color: #b00000; }
+.rdelta::after {
+	content: attr(data-tip);
+	display: none;
+	position: absolute;
+	z-index: 30;
+	bottom: calc(100% + .5rem);
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: 19rem;
+	padding: .5rem .8rem;
+	border-radius: .8rem;
+	background: #1f2937;
+	color: #fff;
+	font-size: 1.2rem;
+	font-weight: 400;
+	line-height: 1.3;
+	white-space: normal;
+	text-align: center;
+	box-shadow: 0 .4rem 1.4rem rgba(0,0,0,.35);
+}
+.rdelta:hover::after, .rdelta:focus::after { display: block; }
+body.dark .rdelta { background: rgba(255,255,255,.9); }
+body.dark .rdelta::after { background: #f3f4f6; color: #111827; }
+.rdelta-below::after { bottom: auto; top: calc(100% + .5rem); }

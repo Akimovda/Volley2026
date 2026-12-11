@@ -220,6 +220,7 @@
 			</div>
 			</div>
             @else
+			@php \App\Services\RatingDeltaService::preload($users->pluck('id')); @endphp
 			<div class="row mb-0">
 				@foreach($users as $u)
 				<div class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">

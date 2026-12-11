@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\PlayerCareerStats;
 use App\Models\User;
 use App\Services\PlayerRatingService as P;
+use App\Services\RatingDeltaService;
 use App\Services\RatingScale;
 use App\Services\TournamentOpenSkillService;
 use App\Services\UserMergeService;
@@ -427,6 +428,63 @@ class Stage5RatingTest extends PgsqlTestCase
         app(TournamentOpenSkillService::class)->rebuildAll(false, null, true);
         $this->assertSame('games', $a[0]->fresh()->classic_rating_source);
         $this->assertSame(1, DB::table('player_rating_recalc')->where('user_id', $a[0]->id)->count());
+    }
+
+    public function test_last_event_delta_sums_event_matches_and_expires(): void
+    {
+        RatingDeltaService::flush();
+        $a = $this->squad(4.0); $b = $this->squad(4.0);
+        $old = $this->event(); $new = $this->event();
+        $ta = $this->team($old['event'], $a); $tb = $this->team($old['event'], $b);
+        $this->match($old, $ta, $tb, now()->subDays(6)->format('Y-m-d H:i:s'));            // старое мероприятие (6 дн.)
+        $ta2 = $this->team($new['event'], $a); $tb2 = $this->team($new['event'], $b);
+        $this->match($new, $ta2, $tb2, now()->subDays(2)->format('Y-m-d H:i:s'));          // последнее — два матча
+        $this->match($new, $ta2, $tb2, now()->subDays(2)->addHour()->format('Y-m-d H:i:s'));
+        $this->rebuild();
+        RatingDeltaService::flush();
+
+        $h = DB::table('player_rating_history')->where('user_id', $a[0]->id)->where('event_id', $new['event'])->orderBy('id')->get();
+        $this->assertCount(2, $h);
+        $exp = 0.0;
+        foreach ($h as $r) { $exp += RatingScale::toRating((float) $r->mu_after) - RatingScale::toRating((float) $r->mu_before); }
+        $d = RatingDeltaService::get($a[0]->id, 'classic');
+        $this->assertNotNull($d);
+        $this->assertEqualsWithDelta(round($exp, 2), $d['delta'], 0.0001);
+        $this->assertGreaterThan(0, $d['delta']);
+        $this->assertStringContainsString('Т', $d['event']);
+        $this->assertSame(now()->subDays(2)->addHour()->format('Y-m-d H'), $d['date']->format('Y-m-d H'));
+        $this->assertLessThan(0, RatingDeltaService::get($b[0]->id, 'classic')['delta']);
+        $this->assertNull(RatingDeltaService::get($a[0]->id, 'beach'), 'по направлению');
+
+        // ручная правка организатора в изменение не входит (в history её нет)
+        P::set($a[0]->fresh(), 'classic', 6.0, 'organizer', $this->organizer());
+        RatingDeltaService::flush();
+        $this->assertEqualsWithDelta(round($exp, 2), RatingDeltaService::get($a[0]->id, 'classic')['delta'], 0.0001);
+
+        // дольше 10 дней — не показываем; выключатель — не показываем
+        config(['rating.delta_show_days' => 1]);
+        RatingDeltaService::flush();
+        $this->assertNull(RatingDeltaService::get($a[0]->id, 'classic'));
+        config(['rating.delta_show_days' => 10, 'rating.games_enabled' => false]);
+        RatingDeltaService::flush();
+        $this->assertNull(RatingDeltaService::get($a[0]->id, 'classic'));
+        config(['rating.games_enabled' => true]);
+        RatingDeltaService::flush();
+    }
+
+    public function test_delta_component_renders_signed_small_number_with_tip(): void
+    {
+        RatingDeltaService::flush();
+        $a = $this->squad(4.0); $b = $this->squad(4.0);
+        $ev = $this->event();
+        $this->match($ev, $this->team($ev['event'], $a), $this->team($ev['event'], $b), now()->subDay()->format('Y-m-d H:i:s'));
+        $this->rebuild();
+        RatingDeltaService::flush();
+        $html = \Illuminate\Support\Facades\Blade::render('<x-rating-delta :user-id="$id" dir="classic" />', ['id' => $a[0]->id]);
+        $this->assertMatchesRegularExpression('/rdelta-up[^>]*data-tip="За «Т\d+», \d{2}\.\d{2}\.\d{4}"[^>]*>\+0\.\d{2}</', $html);
+        $html2 = \Illuminate\Support\Facades\Blade::render('<x-rating-delta :user-id="$id" dir="classic" />', ['id' => $b[0]->id]);
+        $this->assertStringContainsString('rdelta-down', $html2);
+        $this->assertStringContainsString('−0.', $html2);
     }
 
     public function test_dry_run_changes_nothing(): void
