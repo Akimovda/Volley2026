@@ -1061,9 +1061,9 @@
 										// смена города на step2 (events-create.js, applySelected()) может
 										// перерисовать эти названия под выбранный город без перезагрузки.
 										window.__levelTerminologyNames = {
-											standard: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
-											spb: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
-											intl: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
+											standard: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
+											spb: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
+											intl: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
 										};
 										</script>
 

@@ -18,7 +18,7 @@ class UserSocialController extends Controller
     {
         $request->validate([
             'direction' => ['required', 'in:classic,beach'],
-            'level'     => ['required', 'integer', 'min:1', 'max:7'],
+            'level'     => ['required', 'integer', 'min:1', 'max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
         ]);
 
         $voter = $request->user();

@@ -507,6 +507,7 @@ if ($initialStep < 1 || $initialStep > 3) {
 	<script src="/assets/org.js"></script>
 	<script>
 		window.volleyballConfig = @json($volleyballConfig);
+		window.VP_CHILD_LEVELS = @json(array_map('strval', child_levels()));
 	</script>
 	{{-- Page JS --}}
 	<script src="/js/config/volleyball-config.js"></script>

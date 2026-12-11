@@ -152,8 +152,8 @@ class ProfileExtraController extends Controller
         $addRuleIfAllowed('birth_date',   ['nullable', 'date']);
         $addRuleIfAllowed('city_id',      ['nullable', 'exists:cities,id']);
 
-        $addRuleIfAllowed('classic_level', ['nullable', 'integer', 'in:1,2,3,4,5,6,7']);
-        $addRuleIfAllowed('beach_level',   ['nullable', 'integer', 'in:1,2,3,4,5,6,7']);
+        $addRuleIfAllowed('classic_level', ['nullable', 'integer', 'in:' . implode(',', level_numbers())]);
+        $addRuleIfAllowed('beach_level',   ['nullable', 'integer', 'in:' . implode(',', level_numbers())]);
 
         $addRuleIfAllowed('gender',       ['nullable', 'in:m,f']);
         $addRuleIfAllowed('height_cm',    ['nullable', 'integer', 'min:40', 'max:230']);
@@ -252,7 +252,7 @@ class ProfileExtraController extends Controller
 
         if (!empty($birth)) {
             $age = Carbon::parse($birth)->age;
-            $allowedLevels = ($age < 18) ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6, 7];
+            $allowedLevels = ($age < 18) ? child_levels() : level_numbers();
 
             foreach (['classic_level', 'beach_level'] as $lvl) {
                 if (array_key_exists($lvl, $data) && !is_null($data[$lvl])) {

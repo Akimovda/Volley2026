@@ -2633,7 +2633,7 @@ function recalcPlayers() {
     var beachLevelMax = document.querySelector('select[name="beach_level_max"]');
     
     // Допустимые уровни для детей
-    var CHILD_LEVELS = ['1', '2', '4'];
+    var CHILD_LEVELS = window.VP_CHILD_LEVELS || ['1', '2', '3', '4'];
     
     // Сохраняем оригинальные опции при загрузке
     var originalOptions = {};

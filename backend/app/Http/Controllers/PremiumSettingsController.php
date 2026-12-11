@@ -53,8 +53,8 @@ class PremiumSettingsController extends Controller
 
         $request->validate([
             'weekly_digest'       => 'boolean',
-            'notify_level_min'    => 'nullable|integer|min:1|max:10',
-            'notify_level_max'    => 'nullable|integer|min:1|max:10',
+            'notify_level_min'    => 'nullable|integer|min:1|max:8',
+            'notify_level_max'    => 'nullable|integer|min:1|max:8',
             'hide_from_followers' => 'boolean',
         ]);
 

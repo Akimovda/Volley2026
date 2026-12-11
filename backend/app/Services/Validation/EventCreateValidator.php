@@ -156,11 +156,11 @@
 				|--------------------------------------------------------------------------
 			*/
 			
-            'classic_level_min' => ['nullable','integer','min:0','max:7'],
-            'classic_level_max' => ['nullable','integer','min:0','max:7'],
+            'classic_level_min' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
+            'classic_level_max' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
 			
-            'beach_level_min' => ['nullable','integer','min:0','max:7'],
-            'beach_level_max' => ['nullable','integer','min:0','max:7'],
+            'beach_level_min' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
+            'beach_level_max' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
 			
             /*
 				|--------------------------------------------------------------------------

@@ -179,7 +179,7 @@
 								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
 								<select name="classic_level" class="form-select">
 									<option value="">{{ __('profile.idx_any') }}</option>
-									@foreach(range(1,7) as $lvl)
+									@foreach(level_numbers() as $lvl)
 									<option value="{{ $lvl }}" @selected((string)($filters['classic_level'] ?? '') === (string)$lvl)>{{ $lvl }} — {{ level_name($lvl, $levelScope) }}</option>
 									@endforeach
 								</select>
@@ -195,7 +195,7 @@
 								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
 								<select name="beach_level" class="form-select">
 									<option value="">{{ __('profile.idx_any') }}</option>
-									@foreach(range(1,7) as $lvl)
+									@foreach(level_numbers() as $lvl)
 									<option value="{{ $lvl }}" @selected((string)($filters['beach_level'] ?? '') === (string)$lvl)>{{ $lvl }} — {{ level_name($lvl, $levelScope) }}</option>
 									@endforeach
 								</select>

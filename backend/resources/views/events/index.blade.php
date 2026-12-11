@@ -92,7 +92,7 @@ $groupedByDate[$dateKey]['occurrences'][] = $occ;
 $months = __('events.month_short');
 $daysOfWeek = __('events.dow_short');
 
-$levelOptions = [1, 2, 3, 4, 5, 6, 7];
+$levelOptions = level_numbers();
     $levelScope = level_terminology_scope_for_user(auth()->user());
 
     // ✅ Текущие значения фильтров — считаем один раз здесь, используем и в

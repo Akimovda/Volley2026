@@ -244,9 +244,9 @@
     // city-autocomplete (см. location_players.blade.php, data-level-scope на
     // каждой option) — переключение ниже, в change-обработчике #occ_location_id.
     window.__levelTerminologyNames = {
-        standard: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
-        spb: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
-        intl: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
+        standard: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
+        spb: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
+        intl: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
     };
     </script>
     <script>

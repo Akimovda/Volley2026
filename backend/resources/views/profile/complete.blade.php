@@ -63,7 +63,7 @@
 		}
 		
 		$age = $birthForAge ? \Carbon\Carbon::parse($birthForAge)->age : null;
-		$levels = ($age !== null && $age < 18) ? [1,2,3,4] : [1,2,3,4,5,6,7];
+		$levels = ($age !== null && $age < 18) ? child_levels() : level_numbers();
 		
 		// Страна — ось правил ФИО/телефона/города
 		$userCountry = \App\Support\CountryRules::normalizeCountry(old('country_code', $user?->country_code));
@@ -794,14 +794,14 @@
 								$birthDate = $birthValue ? \Carbon\Carbon::parse($birthValue) : null;
 								$age = $birthDate ? $birthDate->age : null;
 								
-								$availableLevels = [1,2,3,4,5,6,7]; // все доступны по умолчанию
+								$availableLevels = level_numbers(); // все доступны по умолчанию
 								$ageRestrictionMessage = '';
 								
 								if (!$birthDate) {
 								$ageRestrictionMessage = __('profile.cp_age_msg_no_birth');
 								$availableLevels = []; // ничего не доступно
 								} elseif ($age < 18) {
-								$availableLevels = [1,2,3,4]; // только эти для младше 18
+								$availableLevels = child_levels(); // только эти для младше 18
 								$ageRestrictionMessage = __('profile.cp_age_msg_under_18');
 								}
 								
@@ -864,7 +864,7 @@
 													</div>
 													<div class="swiper levelmark-row" id="levelmark-wrap-classic" data-type="classic">
 														<div class="swiper-wrapper">
-															@foreach(range(1, 7) as $lvl)
+															@foreach(level_numbers() as $lvl)
 															@php
 															$isDisabled = $lockedClassic || !in_array($lvl, $availableLevels);
 															$isAgeRestricted = !$lockedClassic && !in_array($lvl, $availableLevels) && $birthDate && $age < 18;
@@ -995,7 +995,7 @@
 													</div>
 													<div class="swiper levelmark-row" id="levelmark-wrap-beach" data-type="beach">
 														<div class="swiper-wrapper">
-															@foreach(range(1, 7) as $lvl)
+															@foreach(level_numbers() as $lvl)
 															
 															@php
 															$isDisabled = $lockedBeach || !in_array($lvl, $availableLevels);
@@ -1228,9 +1228,9 @@
 							// Названия уровней зависят от города (Санкт-Петербург / Ленинградская область — своя терминология):
 							// при выборе города в автокомплите меняем подписи плиток сразу, не дожидаясь сохранения.
 							const levelNamesByScope = {
-								standard: @json(collect(range(1, 7))->mapWithKeys(fn($l) => [$l => level_name($l, 'standard')])->all()),
-								spb: @json(collect(range(1, 7))->mapWithKeys(fn($l) => [$l => level_name($l, 'spb')])->all()),
-								intl: @json(collect(range(1, 7))->mapWithKeys(fn($l) => [$l => level_name($l, 'intl')])->all()),
+								standard: @json(collect(level_numbers())->mapWithKeys(fn($l) => [$l => level_name($l, 'standard')])->all()),
+								spb: @json(collect(level_numbers())->mapWithKeys(fn($l) => [$l => level_name($l, 'spb')])->all()),
+								intl: @json(collect(level_numbers())->mapWithKeys(fn($l) => [$l => level_name($l, 'intl')])->all()),
 							};
 							document.addEventListener('city:selected', function (e) {
 								const names = levelNamesByScope[(e.detail && e.detail.scope) || 'standard'] || levelNamesByScope.standard;
@@ -1306,7 +1306,7 @@
 							// Функция обновления доступных уровней по возрасту
 							function updateAvailableLevels() {
 								const birthValue = birthInput ? birthInput.value : null;
-								let available = [1,2,3,4,5,6,7];
+								let available = @json(level_numbers());
 								let message = '';
 								
 								if (!birthValue) {
@@ -1315,7 +1315,7 @@
 									} else {
 									const age = calculateAge(birthValue);
 									if (age < 18) {
-										available = [1,2,3,4];
+										available = @json(child_levels());
 										message = @json(__('profile.cp_age_msg_under_18'));
 									}
 								}

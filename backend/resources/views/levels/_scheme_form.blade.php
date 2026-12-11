@@ -7,7 +7,7 @@
     <p>{{ __('levelscheme.hint') }}</p>
     <form method="POST" action="{{ $action }}" class="form">
         @csrf
-        @for($l = 1; $l <= 7; $l++)
+        @foreach(level_numbers() as $l)
             @php
                 $r = $cur[$l] ?? [];
                 $col = old("levels.$l.color", $r['color'] ?? level_color($l));
@@ -28,7 +28,7 @@
                     <input type="text" data-hex-text value="{{ strtoupper($fg) }}" placeholder="#RRGGBB" maxlength="7" autocomplete="off" style="width:10rem;">
                 </label>
             </div>
-        @endfor
+        @endforeach
         <div style="display:flex; flex-wrap:wrap; gap:1.5rem;">
             <button type="submit" class="btn btn-primary">{{ __('levelscheme.save') }}</button>
             @if($cur)

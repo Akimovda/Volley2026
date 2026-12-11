@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 class PlayerQualityService
 {
     /**
-     * @param array $players  массив ['level' => int(1..7), 'is_female' => bool]
+     * @param array $players  массив ['level' => int(1..8), 'is_female' => bool]
      * @return float|null     коэффициент, округлённый до 2 знаков; null если игроков нет
      */
     public function compute(array $players): ?float

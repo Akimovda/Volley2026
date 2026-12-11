@@ -523,7 +523,7 @@
 			$fFormat = trim((string) request('format', ''));
 			$levelRaw = request('level');
 			$fLevel = ($levelRaw === null || $levelRaw === '') ? '' : (int) $levelRaw;
-			$levelOptions = [1, 2, 3, 4, 5, 6, 7];
+			$levelOptions = level_numbers();
 			$formatLabels = [
 				'game'               => __('events.fmt_game'),
 				'training'           => __('events.fmt_training'),

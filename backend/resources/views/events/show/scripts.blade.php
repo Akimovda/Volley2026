@@ -34,7 +34,7 @@
 		const isTournament = @json($event->format === 'tournament');
 		// Единый источник цвета уровня — тот же PHP-хелпер level_color(), что и на
 		// турнирных карточках (events/show/players.blade.php), карта не дублируется вручную.
-		const LEVEL_COLORS = @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_color($l)]));
+		const LEVEL_COLORS = @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_color($l)]));
 		const playersCount = document.getElementById('players-count');
 		const playersList = document.getElementById('players-list');
 		const progress = document.getElementById('players-progress');

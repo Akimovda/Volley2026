@@ -47,8 +47,8 @@ class EventRulesService
         $withMinors = (bool)($data['with_minors'] ?? false);
 
         $allowedLevels = $withMinors
-            ? [1, 2, 3, 4]
-            : [1, 2, 3, 4, 5, 6, 7];
+            ? child_levels()
+            : level_numbers();
 
         foreach (['beach_level_min', 'beach_level_max'] as $field) {
 

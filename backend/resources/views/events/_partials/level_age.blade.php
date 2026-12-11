@@ -31,9 +31,9 @@
                 <label>{{ __('events.level_min_beach') }}</label>
                 <select name="beach_level_min" id="beach_level_min">
                     <option value="">—</option>
-                    @for($l = 1; $l <= 7; $l++)
+                    @foreach(level_numbers() as $l)
                         <option value="{{ $l }}" @selected(old('beach_level_min', $beachLevelMin) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endfor
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -42,9 +42,9 @@
                 <label>{{ __('events.level_max_beach') }}</label>
                 <select name="beach_level_max" id="beach_level_max">
                     <option value="">—</option>
-                    @for($l = 1; $l <= 7; $l++)
+                    @foreach(level_numbers() as $l)
                         <option value="{{ $l }}" @selected(old('beach_level_max', $beachLevelMax) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endfor
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -54,9 +54,9 @@
                 <label>{{ __('events.level_min_classic') }}</label>
                 <select name="classic_level_min" id="classic_level_min">
                     <option value="">—</option>
-                    @for($l = 1; $l <= 7; $l++)
+                    @foreach(level_numbers() as $l)
                         <option value="{{ $l }}" @selected(old('classic_level_min', $classicLevelMin) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endfor
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -65,9 +65,9 @@
                 <label>{{ __('events.level_max_classic') }}</label>
                 <select name="classic_level_max" id="classic_level_max">
                     <option value="">—</option>
-                    @for($l = 1; $l <= 7; $l++)
+                    @foreach(level_numbers() as $l)
                         <option value="{{ $l }}" @selected(old('classic_level_max', $classicLevelMax) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endfor
+                    @endforeach
                 </select>
             </div>
         </div>

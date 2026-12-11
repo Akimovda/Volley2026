@@ -2087,9 +2087,9 @@
         // create/step1.blade.php. Город здесь можно менять динамически (city-
         // autocomplete ниже) — переключение вызывается из loadCityMeta().
         window.__levelTerminologyNames = {
-            standard: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
-            spb: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
-            intl: @json(collect(range(1, 7))->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
+            standard: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
+            spb: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
+            intl: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
         };
         </script>
 

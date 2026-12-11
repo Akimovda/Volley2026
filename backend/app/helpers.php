@@ -73,42 +73,35 @@ if (! function_exists('level_terminology_scope_for_event')) {
     }
 }
 
+if (! function_exists('level_numbers')) {
+    /** Номера уровней платформы: 1..8 (число уровней — LevelScaleService::PLATFORM_LEVELS). */
+    function level_numbers(): array
+    {
+        return \App\Services\LevelScaleService::levelNumbers();
+    }
+}
+
+if (! function_exists('child_levels')) {
+    /** Уровни, доступные при самоопределении младше 18 (1..4). */
+    function child_levels(): array
+    {
+        return \App\Services\LevelScaleService::childLevels();
+    }
+}
+
 if (! function_exists('level_name')) {
+    /**
+     * Название уровня (номер = уровень шкалы платформы 1..8) по шкале контекста:
+     * организатор → регион ($scope: spb|intl) → бренд → платформа.
+     */
     function level_name($level, string $scope = 'standard', ?int $organizerId = null): string
     {
         $level = (int) $level;
-
-        if ($custom = \App\Services\LevelLabelService::name($level, $organizerId)) {
-            return $custom;
+        if ($level < 1 || $level > \App\Services\LevelScaleService::PLATFORM_LEVELS) {
+            return '—';
         }
 
-        if ($scope === 'intl') {
-            $key = 'events.intl_level_' . $level;
-            $translated = __($key);
-            if ($translated !== $key) {
-                return $translated;
-            }
-        }
-
-        if ($scope === 'spb') {
-            $key = 'events.spb_level_' . $level;
-            $translated = __($key);
-            if ($translated !== $key) {
-                return $translated;
-            }
-        }
-
-        $levels = [
-            1 => 'Начальный',
-            2 => 'Начальный +',
-            3 => 'Средний −',
-            4 => 'Средний',
-            5 => 'Средний +',
-            6 => 'Полупрофи (К.М.С)',
-            7 => 'Профи (М.С.)',
-        ];
-
-        return $levels[$level] ?? '—';
+        return \App\Services\LevelScaleService::name($level, ['scope' => $scope, 'organizer_id' => $organizerId]);
     }
 }
 
@@ -116,44 +109,27 @@ if (! function_exists('level_name_short')) {
     function level_name_short($level, string $scope = 'standard', ?int $organizerId = null): string
     {
         $level = (int) $level;
-        if ($custom = \App\Services\LevelLabelService::name($level, $organizerId, true)) {
-            return $custom;
+        if ($level < 1 || $level > \App\Services\LevelScaleService::PLATFORM_LEVELS) {
+            return (string) $level;
         }
-        $key = match ($scope) {
-            'spb'   => 'events.spb_level_short_' . $level,
-            'intl'  => 'events.intl_level_short_' . $level,
-            default => 'events.level_short_' . $level,
-        };
-        $translated = __($key);
-        return $translated !== $key ? $translated : (string) $level;
+
+        return \App\Services\LevelScaleService::name($level, ['scope' => $scope, 'organizer_id' => $organizerId], true);
     }
 }
 
 if (! function_exists('level_filter_label')) {
-    /**
-     * Текст для выпадающего фильтра уровня (полное название). Для 'standard'
-     * сохраняет существующие тексты events.filter_level_N без изменений.
-     */
+    /** Текст для выпадающего фильтра уровня (полное название по шкале контекста). */
     function level_filter_label($level, string $scope = 'standard'): string
     {
-        $level = (int) $level;
-
-        if ($scope === 'spb' || $scope === 'intl') {
-            return level_name($level, $scope);
-        }
-
-        $key = 'events.filter_level_' . $level;
-        $translated = __($key);
-        return $translated !== $key ? $translated : (string) $level;
+        return level_name($level, $scope);
     }
 }
 
 if (! function_exists('level_tooltip_description')) {
     /**
-     * Краткое описание уровня для тултипа на карточке мероприятия (events/_card.blade.php).
-     * spb-scope — level_spb_description() (свой текст для 2-6, фолбэк pages.lp_adult_* для 1/7);
-     * standard-scope — напрямую pages.lp_adult_{direction}_{level}, т.к. отдельного
-     * набора коротких standard-описаний в проекте не заведено.
+     * Краткое описание уровня для тултипа на карточке мероприятия и страницы /level_players.
+     * Тексты привязаны к номеру платформенного уровня 1..8 (pages.lp_adult_{direction}_N);
+     * spb — свои тексты по уровню питерской шкалы (level_spb_description); intl — pages.lp_intl_* для 5–7 (классика) / 5–7 (пляж).
      */
     function level_tooltip_description(int $level, string $direction, string $scope = 'standard'): ?string
     {
@@ -161,7 +137,6 @@ if (! function_exists('level_tooltip_description')) {
             return level_spb_description($level, $direction);
         }
 
-        // intl: свои тексты там, где в стандартных российские разряды/лиги (4–6 классика, 5–6 пляж)
         if ($scope === 'intl') {
             $key = 'pages.lp_intl_' . $direction . '_' . $level;
             $translated = __($key);
@@ -178,15 +153,17 @@ if (! function_exists('level_tooltip_description')) {
 
 if (! function_exists('level_spb_description')) {
     /**
-     * Описание уровня для питерского набора (только /level_players).
-     * Для уровней 2-6 — специфичные питерские тексты (events.spb_level_desc_N).
-     * Для 1 и 7 — стандартные тексты страницы (pages.lp_adult_{direction}_N),
-     * т.к. отдельного питерского описания для граничных уровней нет.
+     * Описание уровня для питерского набора. Питерские тексты (events.spb_level_desc_N, N=2..6) привязаны к
+     * уровню ПИТЕРСКОЙ шкалы (Lite … Hard); платформенный уровень сопоставляется ему по границе рейтинга.
+     * Для крайних уровней питерской шкалы (1 и последнего) — стандартные тексты страницы.
      */
     function level_spb_description(int $level, string $direction): ?string
     {
-        if ($level >= 2 && $level <= 6) {
-            $key = 'events.spb_level_desc_' . $level;
+        $scale = \App\Services\LevelScaleService::resolve(['scope' => 'spb']);
+        $pos = \App\Services\LevelScaleService::itemForLevel($level, ['scope' => 'spb'])['position'];
+        $last = count($scale['items']);
+        if ($pos >= 2 && $pos < $last && $scale['owner_type'] === 'region') {
+            $key = 'events.spb_level_desc_' . $pos;
             $translated = __($key);
             return $translated !== $key ? $translated : null;
         }
@@ -460,18 +437,14 @@ if (! function_exists('level_pill_style')) {
 }
 
 if (! function_exists('level_color')) {
-    function level_color(int $level): string
+    /** Цвет уровня: по шкале контекста (если у уровня свой цвет), иначе цвет шкалы платформы. */
+    function level_color(int $level, string $scope = 'standard', ?int $organizerId = null): string
     {
-        return match($level) {
-            1 => '#9e9e9e', // ⚪️ серый
-            2 => '#f5c842', // 🟡 жёлтый
-            3 => '#ff9800', // 🟠 оранжевый
-            4 => '#2196f3', // 🔵 синий
-            5 => '#9c27b0', // 🟣 фиолетовый
-            6 => '#f44336', // 🔴 красный
-            7 => '#212121', // ⚫️ чёрный
-            default => '#888',
-        };
+        if ($level < 1 || $level > \App\Services\LevelScaleService::PLATFORM_LEVELS) {
+            return '#888';
+        }
+
+        return \App\Services\LevelScaleService::color($level, ['scope' => $scope, 'organizer_id' => $organizerId]);
     }
 }
 
