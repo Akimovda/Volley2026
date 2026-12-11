@@ -1047,18 +1047,18 @@
                                         <label>{{ __('events.level_from') }}</label>
                                         <select name="classic_level_min" id="classic_level_min">
                                             <option value="">—</option>
-                                            @for ($i = 1; $i <= 7; $i++)
+                                            @foreach (level_numbers() as $i)
                                             <option value="{{ $i }}" @selected(old('classic_level_min', $event->classic_level_min) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endfor
+                                            @endforeach
                                         </select>
                                     </div>
                                     <div class="col-6">
                                         <label>{{ __('events.level_to') }}</label>
                                         <select name="classic_level_max" id="classic_level_max">
                                             <option value="">—</option>
-                                            @for ($i = 1; $i <= 7; $i++)
+                                            @foreach (level_numbers() as $i)
                                             <option value="{{ $i }}" @selected(old('classic_level_max', $event->classic_level_max) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endfor
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -1075,18 +1075,18 @@
                                         <label>{{ __('events.level_from') }}</label>
                                         <select name="beach_level_min" id="beach_level_min">
                                             <option value="">—</option>
-                                            @for ($i = 1; $i <= 7; $i++)
+                                            @foreach (level_numbers() as $i)
                                             <option value="{{ $i }}" @selected(old('beach_level_min', $event->beach_level_min) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endfor
+                                            @endforeach
                                         </select>
                                     </div>
                                     <div class="col-6">
                                         <label>{{ __('events.level_to') }}</label>
                                         <select name="beach_level_max" id="beach_level_max">
                                             <option value="">—</option>
-                                            @for ($i = 1; $i <= 7; $i++)
+                                            @foreach (level_numbers() as $i)
                                             <option value="{{ $i }}" @selected(old('beach_level_max', $event->beach_level_max) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endfor
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>

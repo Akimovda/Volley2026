@@ -998,9 +998,9 @@
 															<label>{{ __('events.level_from') }} </label>
 															<select name="classic_level_min" id="classic_level_min" class="w-full rounded-lg border-gray-200">
 																<option value="">—</option>
-																@for ($i = 1; $i <= 7; $i++)
+																@foreach (level_numbers() as $i)
 																<option value="{{ $i }}" @selected((string)$classicMin === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endfor
+																@endforeach
 															</select>
 														</div>
 														
@@ -1008,9 +1008,9 @@
 															<label>{{ __('events.level_to') }} </label>
 															<select name="classic_level_max" id="classic_level_max" class="w-full rounded-lg border-gray-200">
 																<option value="">—</option>
-																@for ($i = 1; $i <= 7; $i++)
+																@foreach (level_numbers() as $i)
 																<option value="{{ $i }}" @selected((string)$classicMax === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endfor
+																@endforeach
 															</select>
 														</div>
 													</div>
@@ -1025,9 +1025,9 @@
 															<label>{{ __('events.level_from') }} </label>
 															<select name="beach_level_min" id="beach_level_min" class="w-full rounded-lg border-gray-200">
 																<option value="">-</option>
-																@for ($i = 1; $i <= 7; $i++)
+																@foreach (level_numbers() as $i)
 																<option value="{{ $i }}" @selected((string)$beachMin === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endfor
+																@endforeach
 															</select>
 															@error('beach_level_min')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
 														</div>
@@ -1036,9 +1036,9 @@
 															<label>{{ __('events.level_to') }} </label>
 															<select name="beach_level_max" id="beach_level_max" class="w-full rounded-lg border-gray-200">
 																<option value="">-</option>
-																@for ($i = 1; $i <= 7; $i++)
+																@foreach (level_numbers() as $i)
 																<option value="{{ $i }}" @selected((string)$beachMax === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endfor
+																@endforeach
 															</select>
 															@error('beach_level_max')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
 														</div>

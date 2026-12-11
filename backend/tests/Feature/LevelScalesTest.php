@@ -242,4 +242,13 @@ class LevelScalesTest extends PgsqlTestCase
         \App\Jobs\NotifyCityAboutNewEventJob::applyLevelRange($q, 'classic', 5, null, false);
         $this->assertSame([$adult->id], $q->pluck('id')->all(), 'подросток без подтверждения не получает рассылку «от Средний+»');
     }
+
+    public function test_event_forms_offer_all_eight_levels(): void
+    {
+        $res = $this->actingAs($this->organizer())->get('/events/create');
+        $res->assertOk();
+        foreach (['classic_level_min', 'classic_level_max', 'beach_level_min', 'beach_level_max'] as $name) {
+            $this->assertMatchesRegularExpression('~<select[^>]*name="' . $name . '"[^>]*>(?:(?!</select>).)*<option value="8"~s', $res->getContent(), "$name без уровня 8");
+        }
+    }
 }
