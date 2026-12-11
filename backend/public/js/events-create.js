@@ -2279,6 +2279,25 @@ document.addEventListener("trix-file-accept", function (event) {
 	}
 	
 	
+	// Встроенная проверка браузера (min/max/step) молча блокирует отправку, если невалидное поле скрыто
+	// (например, дата из шаблона уже в прошлом, а поле на шаге 2): «Создать» не нажимается, ошибок нет.
+	// Ловим это (invalid не всплывает — слушаем в фазе перехвата), открываем шаг с полем и говорим, что не так.
+	if (mainForm) {
+		var invalidShown = false;
+		mainForm.addEventListener('invalid', function (e) {
+			if (invalidShown) return;
+			invalidShown = true;
+			var el = e.target;
+			var stepEl = el && el.closest ? el.closest('.wizard-step') : null;
+			if (stepEl) showStep(Number(stepEl.getAttribute('data-step')) || 1);
+			setTimeout(function () {
+				try { if (el && el.focus) el.focus(); } catch (err) { }
+				alert((el && el.validationMessage) ? el.validationMessage : 'Проверьте заполнение полей формы.');
+				invalidShown = false;
+			}, 0);
+		}, true);
+	}
+
 	var initial = 1;
 	if (formInit) initial = Number(formInit.getAttribute('data-initial-step') || '1');
 	if (initial !== 1 && initial !== 2 && initial !== 3) initial = 1;
