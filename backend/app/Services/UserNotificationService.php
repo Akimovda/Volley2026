@@ -1126,6 +1126,40 @@ final class UserNotificationService
         );
     }
 
+    /** Организатору: подросток с неподтверждённым уровнем не смог записаться (отказ «ждёт подтверждения»). */
+    public function createMinorLevelPendingNotification(int $deciderId, User $teen, Event $event, string $direction): UserNotification
+    {
+        $d = $direction === 'beach' ? 'beach' : 'classic';
+        $age = \App\Services\MinorsAccessService::ageAt($teen) ?? 0;
+        $name = trim(($teen->first_name ?? '') . ' ' . ($teen->last_name ?? '')) ?: ($teen->name ?? ('#' . $teen->id));
+        $lvl = (int) ($teen->{$d . '_level'} ?? 0);
+        $levelText = $lvl ? level_name($lvl, level_terminology_scope_for_user($teen)) : '—';
+        $levelRating = level_rating_text($teen, $d);
+        if ($levelRating !== '') {
+            $levelText .= ' · ' . $levelRating;
+        }
+
+        return $this->create(
+            userId: $deciderId,
+            type: 'minor_level_pending',
+            title: __('levelscheme.minor_level_notify_title', [], 'ru'),
+            body: __('levelscheme.minor_level_notify_body', [
+                'name' => $name,
+                'age' => trans_choice('levelscheme.minor_age', $age, ['n' => $age], 'ru'),
+                'title' => (string) $event->title,
+                'level' => $levelText,
+                'dir' => __('levelscheme.dir_' . $d . '_short', [], 'ru'),
+            ], 'ru'),
+            payload: [
+                'event_id' => (int) $event->id,
+                'user_id' => (int) $teen->id,
+                'button_text' => __('levelscheme.minor_notify_button', [], 'ru'),
+                'button_url' => route('org.minors'),
+            ],
+            channels: ['in_app', 'telegram', 'vk', 'max']
+        );
+    }
+
     /** Решение организатора — подростку: «одобрил — можете записываться» / «не одобрил». */
     public function createMinorAccessDecisionNotification(\App\Models\OrganizerMinorApproval $approval, bool $approved): UserNotification
     {

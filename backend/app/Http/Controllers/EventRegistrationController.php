@@ -155,6 +155,15 @@ class EventRegistrationController extends Controller
                     ->with('status', $minorMsg);
             }
 
+            // Подросток, которого не пустил только неподтверждённый уровень: сообщаем организатору (не чаще раза в 24 ч)
+            if ($user) {
+                try {
+                    app(\App\Services\MinorsAccessService::class)->notifyLevelPending($user, $event, $occurrence);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
             // Незаполненный профиль — редирект на страницу заполнения
             if ($result->meta['profile_required'] ?? false) {
                 if ($request->ajax() || $request->wantsJson()) {

@@ -222,10 +222,14 @@ class MinorsAccessService
             return collect();
         }
         $users = User::query()
-            ->whereIn('id', function ($q) use ($organizerIds) {
-                $q->select('er.user_id')->from('event_registrations as er')
-                    ->join('events as e', 'e.id', '=', 'er.event_id')
-                    ->whereIn('e.organizer_id', $organizerIds);
+            ->where(function ($w) use ($organizerIds) {
+                $w->whereIn('id', function ($q) use ($organizerIds) {
+                    $q->select('er.user_id')->from('event_registrations as er')
+                        ->join('events as e', 'e.id', '=', 'er.event_id')
+                        ->whereIn('e.organizer_id', $organizerIds);
+                })->orWhereIn('id', function ($q) use ($organizerIds) {
+                    $q->select('a.user_id')->from('organizer_minor_level_asks as a')->whereIn('a.organizer_id', $organizerIds);
+                });
             })
             ->whereNotNull('birth_date')
             ->whereRaw("birth_date > (CURRENT_DATE - INTERVAL '18 years')")
@@ -255,6 +259,38 @@ class MinorsAccessService
         return $reqs + self::unconfirmedLevels($ids)->count();
     }
 
+    /**
+     * Подросток не смог записаться ТОЛЬКО из-за неподтверждённого уровня: уведомляем организатора и помощников
+     * (не чаще раза в 24 ч на пару организатор+игрок). Возвращает true, если уведомление ушло.
+     */
+    public function notifyLevelPending(User $teen, Event $event, ?EventOccurrence $occurrence = null): bool
+    {
+        $dir = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
+        [$min, $max] = RatingRangeService::bounds($occurrence, $event, $dir);
+        if (!self::isMinorAt($teen) || RatingRangeService::check($teen, $dir, $min, $max) !== RatingRangeService::PENDING) {
+            return false;
+        }
+        // запоминаем попытку: подросток попадает в список «Подростки» организатора, даже если записи нет
+        DB::table('organizer_minor_level_asks')->updateOrInsert(
+            ['organizer_id' => (int) $event->organizer_id, 'user_id' => (int) $teen->id, 'direction' => $dir],
+            ['event_id' => (int) $event->id, 'last_asked_at' => now(), 'updated_at' => now(), 'created_at' => now()]
+        );
+        $key = 'minor_level_pending:' . (int) $event->organizer_id . ':' . (int) $teen->id;
+        if (!\Illuminate\Support\Facades\Cache::add($key, 1, now()->addHours(self::THROTTLE_HOURS))) {
+            return false;
+        }
+        $svc = app(UserNotificationService::class);
+        foreach (self::deciderIds((int) $event->organizer_id) as $uid) {
+            try {
+                $svc->createMinorLevelPendingNotification($uid, $teen, $event, $dir);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('minor_level_pending notification error: ' . $e->getMessage());
+            }
+        }
+
+        return true;
+    }
+
     /** Бейдж меню: то же число, кэш 60 с на пользователя; для не-организаторов — 0 без запросов. */
     public static function pendingCountCached(?User $actor): int
     {
@@ -273,6 +309,16 @@ class MinorsAccessService
     public static function mergeUsers(int $primaryId, int $secondaryId): int
     {
         $moved = 0;
+        // попытки записи: secondary → primary (дубликаты по организатору+направлению отбрасываем)
+        foreach (DB::table('organizer_minor_level_asks')->where('user_id', $secondaryId)->get() as $ask) {
+            $exists = DB::table('organizer_minor_level_asks')->where('organizer_id', $ask->organizer_id)
+                ->where('user_id', $primaryId)->where('direction', $ask->direction)->exists();
+            if ($exists) {
+                DB::table('organizer_minor_level_asks')->where('id', $ask->id)->delete();
+            } else {
+                DB::table('organizer_minor_level_asks')->where('id', $ask->id)->update(['user_id' => $primaryId]);
+            }
+        }
         foreach (Approval::query()->where('user_id', $secondaryId)->get() as $sec) {
             $pri = Approval::query()->where('organizer_id', $sec->organizer_id)->where('user_id', $primaryId)->first();
             if (!$pri) {
