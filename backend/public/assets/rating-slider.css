@@ -1,0 +1,36 @@
+/* Ползунок диапазона рейтинга (components/rating-slider). Обе темы: контур/деления — currentColor с прозрачностью. */
+.rs-root { margin: .5rem 0 1rem; }
+.rs-names { font-size: 1.35rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; margin-bottom: .25rem; }
+.rs-root.rs-unlimited .rs-names { opacity: .6; }
+.rs-fine-btn { display: inline-flex; gap: .6em; align-items: baseline; background: none; border: 0; padding: .25rem 0; font: inherit; font-size: .95rem; color: inherit; cursor: pointer; text-align: left; }
+.rs-fine-btn .rs-fine-val { font-weight: 700; border-bottom: 1px dashed currentColor; }
+.rs-fine-btn .rs-fine-lbl { opacity: .65; }
+.rs-fine-fields { display: flex; gap: .75rem; margin: .4rem 0 .2rem; }
+.rs-fine-fields.hidden { display: none; }
+.rs-fine-fields > div { flex: 1 1 0; min-width: 0; }
+.rs-fine-fields label { font-size: .85rem; opacity: .7; display: block; }
+.rs-fine-fields input { width: 100%; }
+
+.rs-stage { position: relative; padding: 0 22px; user-select: none; -webkit-user-select: none; }
+.rs-pills { position: relative; height: 44px; margin: 0 -22px; }
+.rs-tails { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.rs-pw { position: absolute; }
+.rs-pw .rs-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 .8rem; font-size: 1.2rem; white-space: nowrap; max-width: none; }
+.rs-pw.rs-muted { opacity: .55; }
+.rs-track { position: relative; height: 14px; margin-top: 12px; border-radius: 7px; cursor: pointer; touch-action: pan-y;
+  box-shadow: 0 0 0 2px rgba(110,110,120,.85); }
+body.dark .rs-track { box-shadow: 0 0 0 2px rgba(200,200,215,.7); }
+.rs-handle { position: absolute; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 2; touch-action: none; cursor: grab;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%; outline-offset: 0; }
+.rs-ball { width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; transition: transform .1s; }
+.rs-ball svg { width: 26px; height: 26px; display: block; pointer-events: none; }
+.rs-handle.rs-active { cursor: grabbing; }
+.rs-handle.rs-active .rs-ball { transform: scale(1.12); }
+.rs-handle:focus-visible { outline: 2px solid #2196f3; }
+.rs-root.rs-unlimited .rs-handle { opacity: .6; }
+.rs-ticks { position: relative; height: 1.5rem; margin-top: 14px; font-size: .85rem; opacity: .75; }
+.rs-ticks span { position: absolute; transform: translateX(-50%); top: 0; }
+.rs-ticks span::before { content: ''; position: absolute; left: 50%; top: -8px; width: 1px; height: 6px; background: currentColor; opacity: .7; }
+.rs-ticks { margin-left: 0; margin-right: 0; }
+.rs-clear { margin-top: .3rem; background: none; border: 0; padding: .2rem 0; font: inherit; font-size: .9rem; color: inherit; opacity: .75; text-decoration: underline; cursor: pointer; }
+.rs-root.rs-invalid .rs-names { color: #e53935; }

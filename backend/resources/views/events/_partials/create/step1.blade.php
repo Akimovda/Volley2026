@@ -1005,9 +1005,6 @@
 												<div class="text-xs text-red-600 mt-1">{{ $message }}</div>
 												@enderror
 												
-												<ul class="list f-16 mt-1">
-													<li>{{ __('events.level_range_hint') }}</li>
-												</ul>
 
 											</div>
 										</div>
