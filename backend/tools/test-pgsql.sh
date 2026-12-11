@@ -48,4 +48,15 @@ fi
 # (11.12.2026 стенд набрал 115 ГБ в storage/media-library/temp). Чистим после прогона, код возврата phpunit сохраняем.
 php vendor/bin/phpunit -c phpunit.pgsql.xml "$@"; RC=$?
 find storage/media-library/temp -mindepth 1 -delete 2>/dev/null || true
+# Те же фабрики пишут файлы в storage/app/public/<id медиа>/ — после отката транзакции записей media уже нет, а каталоги остаются
+# (11.12.2026: 54 ГБ). Удаляем только числовые каталоги, id которых нет в media тестовой БД. Если запрос к БД не удался —
+# ничего не трогаем (иначе при сбое удалилось бы всё).
+if keep=$(PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -d "$DB_DATABASE" -Atc 'select id from media' 2>/dev/null) \
+   && [ -d storage/app/public ]; then
+    for d in storage/app/public/*/; do
+        id=$(basename "$d")
+        [[ "$id" =~ ^[0-9]+$ ]] || continue
+        grep -qx "$id" <<<"$keep" || rm -rf -- "$d"
+    done
+fi
 exit $RC
