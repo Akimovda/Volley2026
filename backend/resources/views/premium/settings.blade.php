@@ -57,20 +57,10 @@
                         Получайте уведомления только об играх с подходящим рейтингом (например, 2.50–3.49)
                     </div>
 
-                    <div class="row row2">
-                        <div class="col-6">
-                            <label class="f-15 mb-05">Рейтинг от</label>
-                            <input type="text" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="1.00" class="vp-rr-input"
-                                   name="notify_rating_min" value="{{ old('notify_rating_min', $sub->notify_rating_min !== null ? number_format((float) $sub->notify_rating_min, 2, '.', '') : '') }}">
-                            @error('notify_rating_min')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
-                        </div>
-                        <div class="col-6">
-                            <label class="f-15 mb-05">Рейтинг до</label>
-                            <input type="text" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="7.00" class="vp-rr-input"
-                                   name="notify_rating_max" value="{{ old('notify_rating_max', $sub->notify_rating_max !== null ? number_format((float) $sub->notify_rating_max, 2, '.', '') : '') }}">
-                            @error('notify_rating_max')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
+                    <h3 class="f-16 mb-05">{{ __('events.level_classic_title') }}</h3>
+                    <x-rating-slider min-name="notify_classic_rating_min" max-name="notify_classic_rating_max" :min="$sub->notify_classic_rating_min" :max="$sub->notify_classic_rating_max" :ctx="['scope' => level_terminology_scope_for_user(auth()->user())]" />
+                    <h3 class="f-16 mb-05">{{ __('events.level_beach_title') }}</h3>
+                    <x-rating-slider min-name="notify_beach_rating_min" max-name="notify_beach_rating_max" :min="$sub->notify_beach_rating_min" :max="$sub->notify_beach_rating_max" :ctx="['scope' => level_terminology_scope_for_user(auth()->user())]" />
                 </div>
 
                 {{-- Приватность: скрывать свои записи от подписчиков --}}

@@ -50,15 +50,19 @@ class PremiumWeeklyDigest extends Command
                 ->where('e.visibility', 'public')
                 ->select('e.id', 'e.title', 'eo.starts_at', 'l.name as location_name');
 
-            // Фильтр по рейтингу: диапазон мероприятия (по его направлению) пересекается с диапазоном подписки;
-            // мероприятие без ограничений подходит всем
-            if ($sub->notify_rating_min !== null || $sub->notify_rating_max !== null) {
-                $lo = $sub->notify_rating_min !== null ? number_format((float) $sub->notify_rating_min, 2, '.', '') : '1.00';
-                $hi = $sub->notify_rating_max !== null ? number_format((float) $sub->notify_rating_max, 2, '.', '') : '7.00';
+            // Фильтр по рейтингу: по каждому направлению свои границы подписки; диапазон мероприятия (по его направлению)
+            // должен пересекаться с ними; мероприятие без ограничений подходит всем
+            foreach (['classic', 'beach'] as $d) {
+                $lo0 = $sub->{'notify_' . $d . '_rating_min'};
+                $hi0 = $sub->{'notify_' . $d . '_rating_max'};
+                if ($lo0 === null && $hi0 === null) {
+                    continue;
+                }
+                $lo = $lo0 !== null ? number_format((float) $lo0, 2, '.', '') : '1.00';
+                $hi = $hi0 !== null ? number_format((float) $hi0, 2, '.', '') : '7.00';
                 $query->whereRaw(
-                    "(CASE WHEN e.direction = 'beach' THEN COALESCE(e.beach_rating_min, 1) <= ? AND COALESCE(e.beach_rating_max, 7) >= ? "
-                    . "ELSE COALESCE(e.classic_rating_min, 1) <= ? AND COALESCE(e.classic_rating_max, 7) >= ? END)",
-                    [$hi, $lo, $hi, $lo]
+                    "(e.direction <> ? OR (COALESCE(e.{$d}_rating_min, 1) <= ? AND COALESCE(e.{$d}_rating_max, 7) >= ?))",
+                    [$d, $hi, $lo]
                 );
             }
 

@@ -10,7 +10,7 @@ class PremiumSubscription extends Model
     protected $fillable = [
         'user_id', 'plan', 'status', 'starts_at', 'expires_at',
         'referred_by', 'payment_id',
-        'weekly_digest', 'notify_level_min', 'notify_level_max', 'notify_rating_min', 'notify_rating_max', 'notify_city_id',
+        'weekly_digest', 'notify_level_min', 'notify_level_max', 'notify_classic_rating_min', 'notify_classic_rating_max', 'notify_beach_rating_min', 'notify_beach_rating_max', 'notify_city_id',
         'hide_from_followers',
     ];
 

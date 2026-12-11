@@ -51,7 +51,8 @@ class PremiumSettingsController extends Controller
                 ->with('error', __('У вас нет активной Premium-подписки.'));
         }
 
-        foreach (['notify_rating_min', 'notify_rating_max'] as $__f) {
+        $__fields = ['notify_classic_rating_min', 'notify_classic_rating_max', 'notify_beach_rating_min', 'notify_beach_rating_max'];
+        foreach ($__fields as $__f) {
             if ($request->exists($__f)) {
                 $__p = \App\Services\RatingRangeService::parseInput($request->input($__f));
                 if ($__p !== false) {
@@ -62,15 +63,19 @@ class PremiumSettingsController extends Controller
 
         $request->validate([
             'weekly_digest'       => 'boolean',
-            'notify_rating_min'   => ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/'],
-            'notify_rating_max'   => ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/', 'gte:notify_rating_min'],
+            'notify_classic_rating_min' => ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/'],
+            'notify_classic_rating_max' => ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/', 'gte:notify_classic_rating_min'],
+            'notify_beach_rating_min'   => ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/'],
+            'notify_beach_rating_max'   => ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/', 'gte:notify_beach_rating_min'],
             'hide_from_followers' => 'boolean',
         ]);
 
         $sub->update([
             'weekly_digest'       => $request->boolean('weekly_digest'),
-            'notify_rating_min'   => $request->input('notify_rating_min') ?: null,
-            'notify_rating_max'   => $request->input('notify_rating_max') ?: null,
+            'notify_classic_rating_min' => $request->input('notify_classic_rating_min') ?: null,
+            'notify_classic_rating_max' => $request->input('notify_classic_rating_max') ?: null,
+            'notify_beach_rating_min'   => $request->input('notify_beach_rating_min') ?: null,
+            'notify_beach_rating_max'   => $request->input('notify_beach_rating_max') ?: null,
             'hide_from_followers' => $request->boolean('hide_from_followers'),
         ]);
 
