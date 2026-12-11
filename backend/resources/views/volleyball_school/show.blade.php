@@ -523,7 +523,8 @@
 			$fFormat = trim((string) request('format', ''));
 			$levelRaw = request('level');
 			$fLevel = ($levelRaw === null || $levelRaw === '') ? '' : (int) $levelRaw;
-			$levelOptions = level_numbers();
+			$fRMin = request('rating_min', '');
+			$fRMax = request('rating_max', '');
 			$formatLabels = [
 				'game'               => __('events.fmt_game'),
 				'training'           => __('events.fmt_training'),
@@ -543,7 +544,7 @@
 			$formatLabelsFiltered = $school->direction === 'both'
 				? $formatLabels
 				: array_filter($formatLabels, fn($k) => in_array($school->direction, $formatDirections[$k] ?? ['classic', 'beach'], true), ARRAY_FILTER_USE_KEY);
-			$hasActiveSecondaryFilters = $fFormat !== '' || $fLevel !== '';
+			$hasActiveSecondaryFilters = $fFormat !== '' || $fLevel !== '' || $fRMin !== '' || $fRMax !== '';
 
 			// Окно — ровно 10 календарных дней от $windowStartDate (вычислен в
 			// контроллере — как на /events), а не диапазон "от первого до
@@ -564,6 +565,8 @@
 			$baseParams = array_filter([
 				'format' => $fFormat,
 				'level'  => $fLevel,
+				'rating_min' => $fRMin,
+				'rating_max' => $fRMax,
 			], fn($v) => $v !== '' && $v !== null);
 		@endphp
 
@@ -627,12 +630,7 @@
 						</div>
 						<div class="col-12">
 							<label class="form-label mb-1">{{ __('events.filter_level') }}</label>
-							<select name="level" class="form-select">
-								<option value="" {{ $fLevel === '' ? 'selected' : '' }}>{{ __('events.filter_any_level') }}</option>
-								@foreach($levelOptions as $lv)
-								<option value="{{ $lv }}" {{ (string) $fLevel === (string) $lv ? 'selected' : '' }}>{{ level_filter_label($lv, level_terminology_scope_for_user(auth()->user())) }}</option>
-								@endforeach
-							</select>
+							<x-rating-slider min-name="rating_min" max-name="rating_max" :min="$fRMin" :max="$fRMax" :ctx="['scope' => level_terminology_scope_for_user(auth()->user())]" />
 						</div>
 						<div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-1">
 							<button type="submit" class="btn">{{ __('events.filter_apply') }}</button>
@@ -784,7 +782,7 @@
 			// только на #schoolDaysSticky в href (GET-формы не все браузеры одинаково
 			// надёжно сохраняют fragment при сабмите), подстраховываем явным скроллом,
 			// если в URL есть признак применённого фильтра/навигации по датам.
-			if (location.search && /(?:^|[?&])(format|level|date)=/.test(location.search) && schoolDaysSticky) {
+			if (location.search && /(?:^|[?&])(format|level|rating_min|rating_max|date)=/.test(location.search) && schoolDaysSticky) {
 				schoolDaysSticky.scrollIntoView({ block: 'start' });
 			}
 

@@ -386,7 +386,7 @@ class EventIndexService
 
         // Блок «Скоро: кемпы, мастер-классы, турниры» — только на обычной ленте (без фильтров формата/направления/уровня/локации);
         // показывает события позже первых FEED_SKIP_DAYS (4) дней окна (раньше — позже всего окна в 10 дней), порядок случайный
-        $upcomingSpecial = ($format === '' && $direction === '' && $level === null && $location === '')
+        $upcomingSpecial = ($format === '' && $direction === '' && $level === null && $location === '' && self::ratingFilterFromRequest() === [null, null])
             ? app(\App\Services\UpcomingSpecialService::class)->forUser($user, $windowStart->clone()->addDays(\App\Services\UpcomingSpecialService::FEED_SKIP_DAYS)->setTimezone('UTC'))
             : ['occurrences' => collect(), 'card' => []];
 
@@ -700,12 +700,31 @@ class EventIndexService
      */
     public static function applyLevelFilterVariantB($q,string $direction,?int $level): void
     {
+        // ползунок /events: ?rating_min=&rating_max= (приоритетнее старого ?level=)
+        [$rf, $rt] = self::ratingFilterFromRequest();
+        if ($rf !== null || $rt !== null) {
+            self::applyRatingRangeFilter($q, $direction, $rf, $rt);
+            return;
+        }
+
         if (is_null($level)) return;
 
         // Уровень платформы → диапазон рейтинга; в выдачу попадают мероприятия, чей диапазон ПЕРЕСЕКАЕТСЯ с ним (этап 3)
         $range = \App\Services\LevelScaleService::platformRange($level);
 
         self::applyRatingRangeFilter($q, $direction, $range['from'], $range['to']);
+    }
+
+    /** Границы фильтра рейтинга из запроса (rating_min/rating_max, 1.00–7.00, запятая допустима). @return array{0:?string,1:?string} */
+    public static function ratingFilterFromRequest(): array
+    {
+        $out = [];
+        foreach (['rating_min', 'rating_max'] as $k) {
+            $v = \App\Services\RatingRangeService::parseInput(request()->query($k));
+            $out[] = ($v === false || $v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
+        }
+
+        return $out;
     }
 
     /** Фильтр по диапазону рейтинга [from; to] (пересечение с диапазоном мероприятия; у мероприятия обе границы заданы). */
@@ -717,7 +736,8 @@ class EventIndexService
 
         $apply = function ($qq, string $d) use ($from,$to) {
             if (!\App\Support\SchemaCache::hasColumn('events', $d.'_rating_min')) return;
-            $qq->where($d.'_rating_min','<=',$to)->where($d.'_rating_max','>=',$from);
+            // пересечение; мероприятие без границы с какой-то стороны — открыто с этой стороны
+            $qq->whereRaw('COALESCE('.$d.'_rating_min, 1) <= ?', [$to])->whereRaw('COALESCE('.$d.'_rating_max, 7) >= ?', [$from]);
         };
 
         if ($direction === 'beach')   { $apply($q,'beach');   return; }

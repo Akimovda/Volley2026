@@ -100,6 +100,8 @@ $levelOptions = level_numbers();
     $fDir      = request('direction', '');
     $fFormat   = request('format', '');
     $fLevel    = request('level', '');
+    $fRMin     = request('rating_min', '');
+    $fRMax     = request('rating_max', '');
     $fLocation = request('location', '');
     $fCity     = request('city', '');
 
@@ -134,7 +136,7 @@ $levelOptions = level_numbers();
             ARRAY_FILTER_USE_KEY
         );
 
-    $hasActiveSecondaryFilters = $fFormat !== '' || $fLevel !== '' || $fLocation !== '';
+    $hasActiveSecondaryFilters = $fFormat !== '' || $fLevel !== '' || $fRMin !== '' || $fRMax !== '' || $fLocation !== '';
     $userCityId = auth()->user()?->city_id;
 
     // SEO: только "чистые" осмысленные комбинации format/direction получают
@@ -240,12 +242,7 @@ $levelOptions = level_numbers();
 
 							<div class="col-12">
 								<label class="form-label mb-1">{{ __('events.filter_level') }}</label>
-								<select name="level" class="form-select">
-									<option value="" {{ $fLevel==='' ? 'selected' : '' }}>{{ __('events.filter_any_level') }}</option>
-									@foreach(($levelOptions ?? []) as $lv)
-									<option value="{{ (int)$lv }}" {{ (string)$fLevel===(string)$lv ? 'selected' : '' }}>{{ level_filter_label($lv, $levelScope) }}</option>
-									@endforeach
-								</select>
+								<x-rating-slider min-name="rating_min" max-name="rating_max" :min="$fRMin" :max="$fRMax" :ctx="['scope' => $levelScope]" />
 							</div>
 
                             <div class="col-12">
@@ -297,7 +294,7 @@ $levelOptions = level_numbers();
 			<script>
 			// Гость: запоминаем выбранные фильтры в браузере (залогиненным фильтр хранит сервер): при следующем заходе на /events без параметров применяем их, пока пользователь не нажмёт «Сбросить»
 			(function () {
-				var KEY = 'eventsFilters', FIELDS = ['direction', 'format', 'level', 'location', 'city'];
+				var KEY = 'eventsFilters', FIELDS = ['direction', 'format', 'level', 'rating_min', 'rating_max', 'location', 'city'];
 				try {
 					var q = new URLSearchParams(location.search);
 					if (q.has('reset')) {
@@ -347,6 +344,8 @@ $levelOptions = level_numbers();
 							<form method="GET" action="{{ route('events.index') }}" class="form topbar-direction-form">
 								<input type="hidden" name="format" value="{{ $fFormat }}">
 								<input type="hidden" name="level" value="{{ $fLevel }}">
+								<input type="hidden" name="rating_min" value="{{ $fRMin }}">
+								<input type="hidden" name="rating_max" value="{{ $fRMax }}">
 								<input type="hidden" name="location" value="{{ $fLocation }}">
 								<input type="hidden" name="city" value="{{ $fCity }}">
 								<select name="direction" id="direction" class="form-select" onchange="this.form.submit()">
@@ -370,6 +369,8 @@ $levelOptions = level_numbers();
 								<input type="hidden" name="direction" value="{{ $fDir }}">
 								<input type="hidden" name="format" value="{{ $fFormat }}">
 								<input type="hidden" name="level" value="{{ $fLevel }}">
+								<input type="hidden" name="rating_min" value="{{ $fRMin }}">
+								<input type="hidden" name="rating_max" value="{{ $fRMax }}">
 								<input type="hidden" name="location" value="{{ $fLocation }}">
 								<input type="hidden" name="city" value="{{ $fCity === 'all' ? '' : 'all' }}">
 							</form>
@@ -406,6 +407,8 @@ $levelOptions = level_numbers();
 						'direction' => request('direction'),
 						'format'    => request('format'),
 						'level'     => request('level'),
+						'rating_min' => request('rating_min'),
+						'rating_max' => request('rating_max'),
 						'location'  => request('location'),
 						'city'      => request('city'),
 						], fn($v) => $v !== '' && $v !== null);

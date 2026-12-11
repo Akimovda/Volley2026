@@ -40,7 +40,7 @@
 				return null;
 			}
 
-			$fields = ['direction', 'format', 'level', 'location', 'city'];
+			$fields = ['direction', 'format', 'level', 'rating_min', 'rating_max', 'location', 'city'];
 
 			try {
 				if ($request->query->has('reset')) {
