@@ -63,7 +63,7 @@
 		}
 		
 		$age = $birthForAge ? \Carbon\Carbon::parse($birthForAge)->age : null;
-		$levels = ($age !== null && $age < 18) ? [1,2,4] : [1,2,3,4,5,6,7];
+		$levels = ($age !== null && $age < 18) ? [1,2,3,4] : [1,2,3,4,5,6,7];
 		
 		// Страна — ось правил ФИО/телефона/города
 		$userCountry = \App\Support\CountryRules::normalizeCountry(old('country_code', $user?->country_code));
@@ -801,7 +801,7 @@
 								$ageRestrictionMessage = __('profile.cp_age_msg_no_birth');
 								$availableLevels = []; // ничего не доступно
 								} elseif ($age < 18) {
-								$availableLevels = [1,2,4]; // только эти для младше 18
+								$availableLevels = [1,2,3,4]; // только эти для младше 18
 								$ageRestrictionMessage = __('profile.cp_age_msg_under_18');
 								}
 								
@@ -1315,7 +1315,7 @@
 									} else {
 									const age = calculateAge(birthValue);
 									if (age < 18) {
-										available = [1,2,4];
+										available = [1,2,3,4];
 										message = @json(__('profile.cp_age_msg_under_18'));
 									}
 								}

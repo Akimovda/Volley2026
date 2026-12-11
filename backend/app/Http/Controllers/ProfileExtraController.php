@@ -252,7 +252,7 @@ class ProfileExtraController extends Controller
 
         if (!empty($birth)) {
             $age = Carbon::parse($birth)->age;
-            $allowedLevels = ($age < 18) ? [1, 2, 4] : [1, 2, 3, 4, 5, 6, 7];
+            $allowedLevels = ($age < 18) ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6, 7];
 
             foreach (['classic_level', 'beach_level'] as $lvl) {
                 if (array_key_exists($lvl, $data) && !is_null($data[$lvl])) {

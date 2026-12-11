@@ -138,7 +138,7 @@ public static function isUser(User $user): bool
         $age = Carbon::parse($birth)->age;
 
         if ($age < 18) {
-            $allowedLevels = [1, 2, 4];
+            $allowedLevels = [1, 2, 3, 4];
 
             foreach (['classic_level', 'beach_level'] as $field) {
                 if (
