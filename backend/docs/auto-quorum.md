@@ -97,7 +97,7 @@
 /root/volley-testenv/run.sh --filter RegistrationFlowTest
 /root/volley-testenv/run.sh rebuild                      # пересоздать схему volley_test
 ```
-- **Чистка после прогона** (`tools/test-pgsql.sh`, с 11.12.2026): тесты с фабриками пользователей оставляют файлы вне транзакции — `storage/media-library/temp` (было 115 ГБ) и числовые каталоги `storage/app/public/<id>` (было 54 ГБ). Скрипт удаляет temp целиком, а из `storage/app/public` — только числовые каталоги, id которых нет в таблице `media` тестовой БД; если запрос к БД не удался, ничего не удаляется.
+- Чистка мусора после прогона (`storage/media-library/temp`, осиротевшие `storage/app/public/<id>`) делается самим `tools/test-pgsql.sh` — подробности в Obsidian `Claude Memory/Volley/test-stands.md`, раздел «Чистка после прогона».
 `run.sh` = `docker run --rm --network host -v /root/repo-check/Volley2026:/repo -w /repo/backend volley-php83 tools/test-pgsql.sh "$@"`. На машине с PHP 8.3 и pgsql — напрямую `tools/test-pgsql.sh …` из `backend/`.
 
 **Схема БД.** `rebuild` = `database/schema/pgsql-schema.sql` + все миграции по одной (дамп новее своей таблицы `migrations`: миграции, падающие с «already exists», отмечаются выполненными) + `BrandSeeder` (без бренда по умолчанию HTTP-запросы падают). Первичная настройка (один раз, от root):
