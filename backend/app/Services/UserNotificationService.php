@@ -1100,7 +1100,7 @@ final class UserNotificationService
         $name = trim(($teen->first_name ?? '') . ' ' . ($teen->last_name ?? '')) ?: ($teen->name ?? ('#' . $teen->id));
         $lvl = (int) ($teen->{($direction === 'beach' ? 'beach' : 'classic') . '_level'} ?? 0);
         $levelText = $lvl ? level_name($lvl, level_terminology_scope_for_user($teen)) : '—';
-        $levelRating = level_rating_text($teen, $direction === 'beach' ? 'beach' : 'classic');
+        $levelRating = level_rating_text($teen, $direction === 'beach' ? 'beach' : 'classic', false);
         if ($levelRating !== '') {
             $levelText .= ' · ' . $levelRating;
         }
@@ -1134,7 +1134,7 @@ final class UserNotificationService
         $name = trim(($teen->first_name ?? '') . ' ' . ($teen->last_name ?? '')) ?: ($teen->name ?? ('#' . $teen->id));
         $lvl = (int) ($teen->{$d . '_level'} ?? 0);
         $levelText = $lvl ? level_name($lvl, level_terminology_scope_for_user($teen)) : '—';
-        $levelRating = level_rating_text($teen, $d);
+        $levelRating = level_rating_text($teen, $d, false);
         if ($levelRating !== '') {
             $levelText .= ' · ' . $levelRating;
         }

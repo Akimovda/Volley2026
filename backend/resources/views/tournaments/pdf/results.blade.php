@@ -241,7 +241,7 @@
                         @if($ratingData['hasPoints'])
                             <td class="tc wr">{{ $r['t_points'] }}</td>
                         @endif
-                        <td class="tc wr">{{ number_format($r['cr'], 1) }}</td>
+                        <td class="tc wr">{{ number_format($r['cr'], 2, '.', '') }}</td>
                         <td class="tc">{{ $r['o_games'] }}</td>
                         <td class="tc">{{ $r['o_winrate'] }}%</td>
                     </tr>

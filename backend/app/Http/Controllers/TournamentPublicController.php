@@ -291,10 +291,11 @@ class TournamentPublicController extends Controller
             $teamLevel = app(\App\Services\PlayerQualityService::class)->compute($players);
         } else {
             $userIds = $ratingMembers->pluck('user_id');
-            $stats = \App\Models\PlayerCareerStats::whereIn('user_id', $userIds)->where('direction', 'beach')->get();
+            // средний публичный рейтинг игроков 1.00–7.00 (из игр)
+            $ratings = \App\Models\User::whereIn('id', $userIds)->whereNotNull('beach_rating')->pluck('beach_rating');
 
-            if ($stats->isNotEmpty()) {
-                $teamRating = round($stats->avg(fn ($s) => $s->conservativeRating()), 1);
+            if ($ratings->isNotEmpty()) {
+                $teamRating = round((float) $ratings->avg(), 2);
             }
         }
 

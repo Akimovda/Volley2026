@@ -71,9 +71,7 @@
     <div class="f-13 mb-05" style="opacity:.5">Сортировка:</div>
     <div class="filter-tabs mb-3">
         @foreach([
-            'rating'   => __('players.conservative_rating'),
-            'mu'       => __('players.mu'),
-            'delta7'   => __('players.delta_7d'),
+            'rating'   => __('players.player_rating'),
             'wins'     => __('players.wins'),
             'meetings' => __('players.meetings'),
             'games'    => __('players.games'),
@@ -97,11 +95,9 @@
                         <th>Дивизион</th>
                         <th class="text-center">Туры</th>
                     @endif
-                    <th class="b-600 text-center">{{ __('players.conservative_rating') }}</th>
+                    <th class="b-600 text-center">{{ __('players.player_rating') }}</th>
                     @if(!$isSeasonMode)
                         <th class="text-center">{{ __('players.delta_7d') }}</th>
-                        <th class="text-center">{{ __('players.mu') }}</th>
-                        <th class="hm text-center">{{ __('players.sigma') }}</th>
                     @endif
                     <th class="text-center">{{ __('players.games') }}</th>
                     <th class="text-center">{{ __('players.wins') }}</th>
@@ -114,9 +110,11 @@
             @foreach($players as $i => $stat)
                 @php
                     $rank = $players->firstItem() + $i;
-                    $cr = $isSeasonMode
-                        ? max(0, ($stat->mu_season ?? 25) - 3 * ($stat->sigma_season ?? 8.333))
-                        : max(0, ($stat->mu ?? 25) - 3 * ($stat->sigma ?? 8.333));
+                    // публично — рейтинг игрока 1.00–7.00 (из игр), не CR и не Эло
+                    $__rd = $isSeasonMode ? ($seasonDirection ?? 'classic') : $direction;
+                    $__ru = $isSeasonMode ? ($stat->user ?? null) : null;
+                    $cr = $isSeasonMode ? ($__ru?->{$__rd . '_rating'}) : $stat->player_rating;
+                    $crProv = $isSeasonMode ? (bool) ($__ru?->{$__rd . '_rating_provisional'}) : (bool) $stat->player_provisional;
                     $uid   = $isSeasonMode ? $stat->user_id : $stat->user_id;
                     $fname = $isSeasonMode ? ($stat->user->first_name ?? '') : ($stat->first_name ?? '');
                     $lname = $isSeasonMode ? ($stat->user->last_name ?? '') : ($stat->last_name ?? '');
@@ -149,20 +147,22 @@
                         <td class="text-center">{{ $stat->rounds_played }}</td>
                     @endif
                     <td class="text-center">
-                        <span class="b-700 f-16" style="color:#E7612F">{{ number_format($cr, 1) }}</span>
+                        @if($cr !== null)
+                            <span class="b-700 f-16" style="color:#E7612F" @if($crProv) title="{{ __('players.rating_provisional_hint') }}" @endif>@if($crProv)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</span>
+                        @else
+                            <span style="opacity:.3">—</span>
+                        @endif
                     </td>
                     @if(!$isSeasonMode)
                         <td class="text-center">
                             @if($delta7 > 0)
-                                <span class="cs b-600">+{{ number_format($delta7, 1) }}</span>
+                                <span class="cs b-600">+{{ number_format($delta7, 2) }}</span>
                             @elseif($delta7 < 0)
-                                <span class="red">{{ number_format($delta7, 1) }}</span>
+                                <span class="red">{{ number_format($delta7, 2) }}</span>
                             @else
                                 <span style="opacity:.3">—</span>
                             @endif
                         </td>
-                        <td class="f-13 text-center" style="opacity:.7">{{ number_format($stat->mu ?? 25, 2) }}</td>
-                        <td class="f-13 hm text-center" style="opacity:.5">{{ number_format($stat->sigma ?? 8.333, 2) }}</td>
                     @endif
                     @php $gamesHeads[(int) $uid] = [[trim($lname . ' ' . $fname) ?: '#'.$uid, ($ratingUsers[$uid] ?? null)?->profile_photo_url]]; @endphp
                     <td class="text-center"><a href="javascript:void(0)" class="blink b-600 games-link" data-key="{{ (int) $uid }}" data-title="{{ trim($lname . ' ' . $fname) ?: '#'.$uid }}" data-count="{{ (int) $matches }}">{{ $matches }}</a></td>

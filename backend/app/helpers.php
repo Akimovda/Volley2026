@@ -137,11 +137,27 @@ if (! function_exists('rating_range_text')) {
 
 if (! function_exists('level_rating_text')) {
     /** Рейтинг игрока числом («3.12») для показа рядом с названием уровня; '' если рейтинга/уровня нет. */
-    function level_rating_text($user, string $direction = 'classic'): string
+    function level_rating_text($user, string $direction = 'classic', bool $mark = true): string
     {
         $r = $user ? \App\Services\PlayerRatingService::rating($user, $direction) : null;
 
-        return $r === null ? '' : number_format($r, 2, '.', '');
+        // «≈3.20» — рейтинг предварительный (мало игр, σ выше порога)
+        return $r === null ? '' : ($mark && level_is_provisional($user, $direction) ? '≈' : '') . number_format($r, 2, '.', '');
+    }
+}
+
+if (! function_exists('level_is_provisional')) {
+    /** Рейтинг из игр ещё предварительный (users.*_rating_provisional, ставит пересчёт). */
+    function level_is_provisional($user, string $direction = 'classic'): bool
+    {
+        return $user && (bool) ($user->{($direction === 'beach' ? 'beach' : 'classic') . '_rating_provisional'} ?? false);
+    }
+}
+
+if (! function_exists('level_provisional_text')) {
+    function level_provisional_text($user, string $direction = 'classic'): string
+    {
+        return level_is_provisional($user, $direction) ? __('levelscheme.provisional') : '';
     }
 }
 

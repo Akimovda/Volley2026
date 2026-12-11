@@ -301,7 +301,8 @@ class VolleyballSchoolController extends Controller
                 ->keys()
                 ->first();
 
-            $crOf = fn($row) => max(0, (float) $row->mu - 3 * (float) $row->sigma);
+            // публичный рейтинг игрока 1.00–7.00 (из игр), не μ−3σ
+            $crOf = fn($row) => (float) ($users->get($uid)?->{$row->direction . '_rating'} ?? \App\Services\RatingScale::toRating((float) $row->mu));
 
             $row = $rows->firstWhere('direction', $dominantDirection)
                 ?? $rows->sortByDesc($crOf)->first();

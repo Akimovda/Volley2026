@@ -142,7 +142,7 @@ if ($team->team_kind === 'classic_team') {
             <div class="b-700 f-24">{{ number_format($teamLevel, 2, '.', '') }} / 7</div>
             @elseif(!is_null($teamRating))
             <div class="f-14" style="opacity:.7">{{ __('tournaments.team_rating_label') }}</div>
-            <div class="b-700 f-24" style="color:#E7612F">{{ number_format($teamRating, 1, '.', '') }}</div>
+            <div class="b-700 f-24" style="color:#E7612F">{{ number_format($teamRating, 2, '.', '') }}</div>
             @endif
         </div>
         @endif

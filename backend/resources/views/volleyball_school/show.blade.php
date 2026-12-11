@@ -295,7 +295,7 @@
                     <a href="{{ route('users.show', $tp->user_id) }}" class="blink" style="flex:1">
                         {{ $tp->user?->displayName() }}
                     </a>
-                    <span class="b-700" style="color:#E7612F">{{ round($tp->cr, 1) }}</span>
+                    <span class="b-700" style="color:#E7612F">{{ number_format((float) $tp->cr, 2, ".", "") }}</span>
                     <span style="opacity:.5">{{ $tp->won }}В/{{ $tp->played }}М</span>
                 </div>
             @endforeach

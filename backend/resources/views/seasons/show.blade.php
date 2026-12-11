@@ -237,7 +237,7 @@
 							<tr>
 								<th style="width:3rem">#</th>
 								<th>{{ __('seasons.col_player') }}</th>
-								<th>{{ __('tournaments.conservative_rating') }}</th>
+								<th>{{ __('players.player_rating') }}</th>
 								<th>{{ __('seasons.col_matches') }}</th>
 								<th>{{ __('seasons.col_wins') }}</th>
 								<th>WinRate</th>
@@ -246,13 +246,13 @@
 							</tr>
 						</thead>
 						<tbody>
-							@foreach($season->stats->sortByDesc(fn($s) => ($s->mu_season ?? 25) - 3 * ($s->sigma_season ?? 8.333))->take(20) as $i => $stat)
+							@foreach($season->stats->sortByDesc(fn($s) => (float) ($s->user?->{($season->direction ?? 'classic') . '_rating'} ?? 0))->take(20) as $i => $stat)
 							<tr>
 								<td>{{ $i + 1 }}</td>
 								<td><a href="{{ route('users.show', $stat->user_id) }}" class="blink">{{ $stat->user->first_name ?? '' }} {{ $stat->user->last_name ?? '' }}</a></td>
 								<td class="text-center">
-									@php $cr = max(0, ($stat->mu_season ?? 25) - 3 * ($stat->sigma_season ?? 8.333)); @endphp
-									<strong style="color:#E7612F">{{ number_format($cr, 1) }}</strong>
+									@php $__d = in_array($season->direction ?? '', ['classic', 'beach'], true) ? $season->direction : 'classic'; $cr = $stat->user?->{$__d . '_rating'}; $crP = (bool) ($stat->user?->{$__d . '_rating_provisional'} ?? false); @endphp
+									@if($cr !== null)<strong style="color:#E7612F" @if($crP) title="{{ __('players.rating_provisional_hint') }}" @endif>@if($crP)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</strong>@else<span style="opacity:.3">—</span>@endif
 								</td>
 								<td class="text-center">{{ $stat->matches_played }}</td>
 								<td class="text-center">{{ $stat->matches_won }}</td>

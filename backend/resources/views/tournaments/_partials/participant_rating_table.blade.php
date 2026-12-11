@@ -40,7 +40,7 @@ $direction = $ratingData['direction'];
                     @if($hasPoints)
                     <th class="p-1" style="text-align:center">{{ __('tournaments.points') }}</th>
                     @endif
-                    <th class="p-1 b-600" style="text-align:center">{{ __('players.conservative_rating') }}</th>
+                    <th class="p-1 b-600" style="text-align:center">{{ __('players.player_rating') }}</th>
                     <th class="p-1" style="text-align:center">{{ __('tournaments.games') }}</th>
                     <th class="p-1" style="text-align:center">Win%</th>
                 </tr>
@@ -69,7 +69,7 @@ $direction = $ratingData['direction'];
                     @if($hasPoints)
                     <td class="p-1 b-700" style="text-align:center;color:#E7612F">{{ $r['t_points'] }}</td>
                     @endif
-                    <td class="p-1 b-700" style="text-align:center;color:#E7612F">{{ number_format($r['cr'], 1) }}</td>
+                    <td class="p-1 b-700" style="text-align:center;color:#E7612F">{{ (!empty($r['cr_prov']) ? '≈' : '') . number_format($r['cr'], 2, '.', '') }}</td>
                     <td class="p-1" style="text-align:center;opacity:.7">{{ $r['o_games'] }}</td>
                     <td class="p-1" style="text-align:center;opacity:.7">{{ $r['o_winrate'] }}%</td>
                 </tr>

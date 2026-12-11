@@ -757,11 +757,11 @@ body.dark .gradient-marker-line,
                         <div class="card p-3 mb-3">
                             <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="sun" /> Итого</div>
                             <div class="stat-grid">
-                                @php $crBeach = max(0, ($careerBeach->mu ?? 25) - 3 * ($careerBeach->sigma ?? 8.333)); @endphp
-                                @if($careerBeach->total_matches >= 3)
-                                <div style="text-align:center">
-                                    <div class="f-24 b-800" style="color:#E7612F">{{ number_format($crBeach, 1) }}</div>
-                                    <div class="f-11" style="opacity:.5">{{ __('tournaments.conservative_rating') }}</div>
+                                @php $rBeach = $user->beach_rating; $pBeach = (bool) ($user->beach_rating_provisional ?? false); @endphp
+                                @if($rBeach !== null)
+                                <div style="text-align:center" @if($pBeach) title="{{ __('players.rating_provisional_hint') }}" @endif>
+                                    <div class="f-24 b-800" style="color:#E7612F">@if($pBeach)≈@endif{{ number_format((float) $rBeach, 2, '.', '') }}</div>
+                                    <div class="f-11" style="opacity:.5">{{ __('players.player_rating') }}</div>
                                 </div>
                                 @endif
                                 <div style="text-align:center">
@@ -780,12 +780,6 @@ body.dark .gradient-marker-line,
                                 <div style="text-align:center">
                                     <div class="f-18 b-700"><x-ico name="trophy" /> {{ $careerBeach->best_placement }}</div>
                                     <div class="f-11" style="opacity:.5">Лучшее место</div>
-                                </div>
-                                @endif
-                                @if($careerBeach->elo_rating && $careerBeach->elo_rating != 1500)
-                                <div style="text-align:center">
-                                    <div class="f-18 b-700">{{ $careerBeach->elo_rating }}</div>
-                                    <div class="f-11" style="opacity:.5">Elo</div>
                                 </div>
                                 @endif
                             </div>
@@ -851,11 +845,11 @@ body.dark .gradient-marker-line,
                         <div class="card p-3 mb-3">
                             <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="ball" /> Итого</div>
                             <div class="stat-grid">
-                                @php $crClassic = max(0, ($careerClassic->mu ?? 25) - 3 * ($careerClassic->sigma ?? 8.333)); @endphp
-                                @if($careerClassic->total_matches >= 3)
-                                <div style="text-align:center">
-                                    <div class="f-24 b-800" style="color:#E7612F">{{ number_format($crClassic, 1) }}</div>
-                                    <div class="f-11" style="opacity:.5">{{ __('tournaments.conservative_rating') }}</div>
+                                @php $rClassic = $user->classic_rating; $pClassic = (bool) ($user->classic_rating_provisional ?? false); @endphp
+                                @if($rClassic !== null)
+                                <div style="text-align:center" @if($pClassic) title="{{ __('players.rating_provisional_hint') }}" @endif>
+                                    <div class="f-24 b-800" style="color:#E7612F">@if($pClassic)≈@endif{{ number_format((float) $rClassic, 2, '.', '') }}</div>
+                                    <div class="f-11" style="opacity:.5">{{ __('players.player_rating') }}</div>
                                 </div>
                                 @endif
                                 <div style="text-align:center">
@@ -874,12 +868,6 @@ body.dark .gradient-marker-line,
                                 <div style="text-align:center">
                                     <div class="f-18 b-700"><x-ico name="trophy" /> {{ $careerClassic->best_placement }}</div>
                                     <div class="f-11" style="opacity:.5">Лучшее место</div>
-                                </div>
-                                @endif
-                                @if($careerClassic->elo_rating && $careerClassic->elo_rating != 1500)
-                                <div style="text-align:center">
-                                    <div class="f-18 b-700">{{ $careerClassic->elo_rating }}</div>
-                                    <div class="f-11" style="opacity:.5">Elo</div>
                                 </div>
                                 @endif
                             </div>
@@ -1248,8 +1236,7 @@ body.dark .gradient-marker-line,
         }
         return [
             'label' => $date ? $date->format('d.m') : '',
-            'mu'    => round((float)$h->mu_after, 2),
-            'cr'    => round(max(0, (float)$h->mu_after - 3 * (float)$h->sigma_after), 2),
+            'rating' => \App\Services\RatingScale::toRating((float) $h->mu_after),
         ];
     })->values()->toArray();
 @endphp
@@ -1260,21 +1247,20 @@ body.dark .gradient-marker-line,
     if (!ctx) return;
     const raw = @json($ratingChartData);
     if (!raw.length) return;
-    const peak = Math.max(...raw.map(r => r.mu));
+    const peak = Math.max(...raw.map(r => r.rating));
     new Chart(ctx, {
         type: 'line',
         data: {
             labels: raw.map(r => r.label),
             datasets: [
-                { label: 'μ — скрытый потенциал', data: raw.map(r => r.mu), borderColor: '#E7612F', borderWidth: 2, pointRadius: 2, tension: 0.3, fill: false },
-                { label: 'CR — публичный рейтинг (μ−3σ)', data: raw.map(r => r.cr), borderColor: '#28a745', borderDash: [4,4], borderWidth: 1.5, pointRadius: 0, fill: false },
-                { label: 'Пик μ: '+peak.toFixed(1), data: raw.map(() => peak), borderColor: 'rgba(220,53,69,.3)', borderDash:[2,4], borderWidth:1, pointRadius:0, fill:false }
+                { label: @json(__('players.player_rating')), data: raw.map(r => r.rating), borderColor: '#E7612F', borderWidth: 2, pointRadius: 2, tension: 0.3, fill: false },
+                { label: @json(__('players.rating_peak')) + ': ' + peak.toFixed(2), data: raw.map(() => peak), borderColor: 'rgba(220,53,69,.3)', borderDash:[2,4], borderWidth:1, pointRadius:0, fill:false }
             ]
         },
         options: {
             responsive: true,
             plugins: { legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } } },
-            scales: { y: { beginAtZero: false }, x: { ticks: { maxTicksLimit: 12, font: { size: 10 } } } }
+            scales: { y: { min: 1, max: 7, beginAtZero: false }, x: { ticks: { maxTicksLimit: 12, font: { size: 10 } } } }
         }
     });
 })();

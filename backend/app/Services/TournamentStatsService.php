@@ -278,7 +278,9 @@ class TournamentStatsService
                 't_games'   => $ts?->matches_played ?? 0,
                 't_wins'    => $ts?->matches_won ?? 0,
                 't_points'  => (int) $pointsByUser->get($userId, 0),
-                'cr'        => max(0.0, $mu - 3 * $sigma),
+                // «cr» — публичный рейтинг игрока 1.00–7.00 (из игр), не μ−3σ
+                'cr'        => (float) ($users->get($userId)?->{$direction . '_rating'} ?? \App\Services\RatingScale::toRating((float) $mu)),
+                'cr_prov'   => (bool) ($users->get($userId)?->{$direction . '_rating_provisional'} ?? false),
                 'o_games'   => $oGames,
                 'o_winrate' => $oGames > 0 ? round($oWins / $oGames * 100, 1) : 0.0,
             ];

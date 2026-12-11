@@ -17,7 +17,7 @@ class PlayerRatingController extends Controller
      */
     public function index(Request $request)
     {
-        $direction = $request->input('direction', 'beach');
+        $direction = in_array($request->input('direction'), ['classic', 'beach'], true) ? $request->input('direction') : 'beach';
         $sort      = $request->input('sort', 'rating');
         $dir       = $request->input('dir', 'desc');
         $search    = $request->input('search');
@@ -29,9 +29,13 @@ class PlayerRatingController extends Controller
             ->get(['id', 'name', 'direction', 'status']);
 
         if ($seasonId) {
-            $players = $this->seasonRating($seasonId, $sort, $dir, $search, $perPage);
+            $seasonDir = $seasons->firstWhere('id', (int) $seasonId)?->direction;
+            $seasonDir = in_array($seasonDir, ['classic', 'beach'], true) ? $seasonDir : 'classic';
+            $players = $this->seasonRating($seasonId, $sort, $dir, $search, $perPage, $seasonDir);
             $isSeasonMode = true;
+            $seasonDirection = $seasonDir;
         } else {
+            $seasonDirection = null;
             $players = $this->careerRating($direction, $sort, $dir, $search, $perPage);
             $isSeasonMode = false;
         }
@@ -48,7 +52,8 @@ class PlayerRatingController extends Controller
 
             foreach ($players as $p) {
                 $h = $firstHistory->get($p->user_id);
-                $p->delta_7d = $h ? round($p->mu - $h->mu_before, 2) : 0;
+                // Δ за 7 дней — в единицах рейтинга 1.00–7.00 (μ наружу не показываем)
+                $p->delta_7d = $h ? round((float) config('rating.b') * ($p->mu - $h->mu_before), 2) : 0;
             }
         }
 
@@ -64,7 +69,7 @@ class PlayerRatingController extends Controller
 
         return view('players.rating', compact(
             'players', 'gamesData', 'ratingUsers', 'direction', 'sort', 'dir', 'search',
-            'seasons', 'seasonId', 'isSeasonMode'
+            'seasons', 'seasonId', 'isSeasonMode', 'seasonDirection'
         ));
     }
 
@@ -262,8 +267,8 @@ class PlayerRatingController extends Controller
             ->where('player_career_stats.direction', $direction)
             ->where('users.is_placeholder', false) // пустышки не показываем в публичных рейтингах
             ->where('player_career_stats.total_matches', '>', 0)
-            ->selectRaw('player_career_stats.*, users.first_name, users.last_name, users.city_id,
-                (mu - 3 * sigma) as conservative_rating');
+            ->selectRaw("player_career_stats.*, users.first_name, users.last_name, users.city_id,
+                users.{$direction}_rating as player_rating, users.{$direction}_rating_provisional as player_provisional");
 
         if ($search) {
             $query->where(fn($q) => $q
@@ -271,19 +276,18 @@ class PlayerRatingController extends Controller
                 ->orWhereRaw(\App\Support\NameSearch::ilike('users.last_name'), [\App\Support\NameSearch::text("%$search%")]));
         }
 
+        $dir = $dir === 'asc' ? 'asc' : 'desc';
         match ($sort) {
-            'mu'      => $query->orderBy('mu', $dir),
             'wins'    => $query->orderBy('total_wins', $dir),
             'games'   => $query->orderBy('total_matches', $dir),
             'meetings'=> $query->orderBy('unique_opponents', $dir),
-            'delta7'  => $query->orderByRaw('(mu - 3 * sigma) ' . $dir), // заполнится JS-сортировкой после
-            default   => $query->orderByRaw('(mu - 3 * sigma) ' . $dir),
+            default   => $query->orderByRaw("users.{$direction}_rating {$dir} NULLS LAST")->orderByDesc('mu'), // рейтинг 1.00–7.00 (из μ), не CR
         };
 
         return $query->paginate($perPage)->withQueryString();
     }
 
-    private function seasonRating(int $seasonId, string $sort, string $dir, ?string $search, int $perPage)
+    private function seasonRating(int $seasonId, string $sort, string $dir, ?string $search, int $perPage, string $seasonDir = 'classic')
     {
         $query = TournamentSeasonStats::where('season_id', $seasonId)
             ->whereHas('user', fn ($q) => $q->where('is_placeholder', false)) // пустышки не показываем
@@ -296,11 +300,12 @@ class PlayerRatingController extends Controller
                 ->orWhereRaw(\App\Support\NameSearch::ilike('last_name'), [\App\Support\NameSearch::text("%$search%")]));
         }
 
+        $dir = $dir === 'asc' ? 'asc' : 'desc';
         match ($sort) {
             'games'   => $query->orderBy('matches_played', $dir),
             'wins'    => $query->orderBy('matches_won', $dir),
-            'elo'     => $query->orderBy('elo_season', $dir),
-            default   => $query->orderByRaw("(mu_season - 3 * sigma_season) $dir"),
+            // рейтинг игрока 1.00–7.00 (общий, из игр), не сезонный CR и не Эло
+            default   => $query->orderByRaw("(select u.{$seasonDir}_rating from users u where u.id = tournament_season_stats.user_id) {$dir} NULLS LAST")->orderByDesc('matches_won'),
         };
 
         return $query->paginate($perPage)->withQueryString();
