@@ -35,3 +35,9 @@
 - В git лежат `backend/config/services.php.bak` и `backend/resources/views/events/create.blade.php.bak` — проверить и удалить.
 - Двойное «Все» в фильтре `/events` — разобраться.
 - Уровень «Профи» цветом шкалы (чёрный) плохо читается текстом в тёмной теме в строке «Уровень» на странице мероприятия (`level_color(8)`); пилюля с обводкой исправлена.
+
+## Стенды (Contabo, не в репозитории)
+- Тесты: `/root/volley-testenv/run.sh --filter '…'` (Docker `volley-php83`, PostgreSQL `volley_test`, `phpunit.pgsql.xml`).
+- Скрины и замеры закрытых страниц: стенд `http://localhost:18080` (`volley-shot-app`) + `/root/volley-testenv/shot.sh <путь> --vp 360x740,390x844,1280x800 --theme both --measure 'селектор'`; куки роли обновлять `shot_cookie2.php` (печатает куку — писать в файл самому).
+- Публичные страницы прода: Playwright на Contabo, `/root/shots/*.py`.
+- Подробно — Obsidian `Claude Memory/Volley/test-stands.md`.
