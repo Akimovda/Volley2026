@@ -8375,24 +8375,25 @@ body.dark .ca-heat td { color: rgba(255,255,255,.8); }
 body.dark .levelmark.level-na { background: #3a3b4d; color: #b8bac8; }
 
 
-/* Изменение рейтинга за последнее мероприятие (<x-rating-delta>): чип со светлой подложкой — читаем на любой плитке уровня и в обеих темах.
-   Подсказка — штатный .info-tip (тап работает на iPhone). */
+/* Изменение рейтинга за последнее мероприятие (<x-rating-delta>): в одну строку с числом, без пилюли и фона — «5.62 +0.14».
+   Шрифт ~80% от числа (em), по базовой линии, tabular-nums, не переносится (на узких экранах — мельче). Подсказка — штатный .info-tip. */
+.rating-num-line { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rdelta {
-	margin-left: .4rem;
-	vertical-align: middle;
-	font-size: 1.2rem;
-	line-height: 1.7;
-	font-weight: 700;
+	margin-left: .4em;
+	font-size: .8em;
+	font-weight: 600;
+	line-height: inherit;
+	vertical-align: baseline;
 	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 }
-.rdelta > .info-tip-trigger {
-	padding: 0 .5rem;
-	border-radius: 1rem;
-	background: rgba(255,255,255,.92);
-}
-.rdelta-up > .info-tip-trigger { color: #1e8449; }
-.rdelta-down > .info-tip-trigger { color: #b00000; }
-.rdelta .info-tip-content { font-weight: 400; white-space: normal; text-align: center; }
+.rdelta > .info-tip-trigger { padding: 0; background: none; border-radius: 0; }
+.rdelta-up > .info-tip-trigger { color: #16a34a; }
+.rdelta-down > .info-tip-trigger { color: #dc2626; }
+body.dark .rdelta-up > .info-tip-trigger { color: #4ade80; }
+body.dark .rdelta-down > .info-tip-trigger { color: #f87171; }
+@media (max-width: 360px) { .rdelta { font-size: .72em; margin-left: .3em; } }
+.rdelta .info-tip-content { font-size: 1.3rem; font-weight: 400; white-space: normal; text-align: center; }
 .rdelta-below .info-tip-content { bottom: auto; top: 100%; margin-bottom: 0; margin-top: .6rem; }
 
 /* Плитка рейтинга в профиле (.level-levelmark): подсказка .info-tip внутри не должна обрезаться (раньше overflow:hidden от .levelmark) и наследовать uppercase/цвет плитки */
@@ -8454,3 +8455,10 @@ body.dark .rrules-i { color: #E7612F; }
 .rrules-i--sm { min-width: 2.4rem; height: 2.4rem; font-size: 1.3rem; text-decoration: none; margin-left: .4rem; }
 .h2-ico .rrules-i { margin-left: .6rem; }
 body.dark .lvlp-seg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+/* На цветной плитке рейтинга в профиле зелёный/красный текст без подложки не читается (синяя, красная, коричневая… плитка) —
+   только здесь изменение остаётся светлой «таблеткой»; в таблицах, каталоге и на светлом/тёмном фоне страницы — просто текст. */
+.level-levelmark .f-22 { white-space: nowrap; }
+.level-levelmark .rdelta { font-size: .62em; margin-left: .3em; }
+.level-levelmark .rdelta > .info-tip-trigger { display: inline-block; line-height: 1.25; padding: 0 .4em; border-radius: 1em; background: rgba(255, 255, 255, .92); }
+.level-levelmark .rdelta-up > .info-tip-trigger { color: #16803c; }
+.level-levelmark .rdelta-down > .info-tip-trigger { color: #b91c1c; }

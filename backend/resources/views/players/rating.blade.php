@@ -147,7 +147,7 @@
                     @endif
                     <td class="text-center">
                         @if($cr !== null)
-                            <span class="b-700 f-16" style="color:#E7612F"><x-info-tip :text="$crProv ? __('players.rating_provisional_hint') : ''">@if($crProv)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</x-info-tip></span>@if(!$isSeasonMode)<x-rating-delta :user-id="$uid" :dir="$direction" class="rdelta-below" />@endif
+                            <span class="rating-num-line f-16"><span class="b-700" style="color:#E7612F"><x-info-tip :text="$crProv ? __('players.rating_provisional_hint') : ''">@if($crProv)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</x-info-tip></span>@if(!$isSeasonMode)<x-rating-delta :user-id="$uid" :dir="$direction" class="rdelta-below" />@endif</span>
                         @else
                             <span style="opacity:.3">—</span>
                         @endif
