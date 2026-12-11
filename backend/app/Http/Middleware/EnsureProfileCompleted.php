@@ -11,6 +11,7 @@ class EnsureProfileCompleted
     private const ALLOWED_PREFIXES = [
         '/profile/complete',
         '/profile/extra',
+        '/level_players',
         '/auth/',
         '/logout',
         '/api/',
