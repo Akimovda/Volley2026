@@ -55,8 +55,6 @@ return [
 
     'lp_tab_classic'  => 'Classic',
     'lp_tab_beach'    => 'Beach',
-    'lp_tab_child'    => 'Teens',
-    'lp_tab_old'      => 'Adults',
 
     'lp_col_level'    => 'Level',
     'lp_col_desc'     => 'Description',
@@ -82,20 +80,8 @@ return [
     'lp_lvl_god'   => '"GOD" level',
     'lp_lvl_ban'   => 'BAN!',
 
-    'lp_child_h_start'    => 'Beginner level',
-    'lp_child_h_start_pl' => 'Beginner level +',
-    'lp_child_h_mid'      => 'Mid level',
-    'lp_child_points'     => '0&nbsp;points',
 
-    'lp_child_classic_start_p'    => 'From scratch — students learn all skills from the beginning. In-depth training of all technical skills: overhead pass, bump, attack technique, proper run-up, hand placement etc. Theory and rotation.',
-    'lp_child_classic_start_pl_p' => 'Already understand rotation, know where to stand, have basic technical skills + basic physical skills.',
-    'lp_child_classic_midminus_p' => 'Know the rotation and the basic skills: serve, reception, set, attack. Play the 4/2 scheme, but still make errors in reception and attack; one or two skills (e.g. serve or attack) stand out from the rest. Good beginner-level physical preparation.',
-    'lp_child_classic_mid_p'      => 'Players who know rotations, understand substitutions and play 4/2 scheme. Technically proficient, perform actions consistently (serve, attack, pass), good physical preparation.',
 
-    'lp_child_beach_start_p'    => 'From scratch… (overhead pass/bump, hit technique, run-up, hand placement etc.), theory and rotation.',
-    'lp_child_beach_start_pl_p' => 'Understanding of rotation, where to stand, basic skills at an early stage + basic physical fitness.',
-    'lp_child_beach_midminus_p' => 'Know the rotation; basic skills are in place but with errors in accuracy and quality; one skill (e.g. serve or hit) stands out. Average physical preparation.',
-    'lp_child_beach_mid_p'      => 'Knowledge of rotations, 4/2 scheme, technical consistency (serve/attack/pass), good physical preparation.',
 
     'lp_adult_classic_1' => 'Throwing the ball over the net for fun, with two hands or however. Some can serve overhead and attack above the cable. No concept of roles — everyone plays as best they can!',
     'lp_adult_classic_2' => 'Playing with all main elements: serve, reception, set, attack, block. Designated setters (usually two). Sometimes manage to "spike" or "block in slippers" etc. Concept of roles — only the setter. Setter\'s set technique is missing — sets as best they can.',

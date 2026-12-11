@@ -10,43 +10,6 @@
 					<div class="tab-panes">
 
 						<div class="tab-pane active" id="classic">
-							<div class="tabs-content">
-								<div class="tabs mb-3">
-									<h3 class="tab active" data-tab="classic-child">{{ __('pages.lp_tab_child') }}</h3>
-									<h3 class="tab" data-tab="classic-old">{{ __('pages.lp_tab_old') }}</h3>
-									<div class="tab-highlight"></div>
-								</div>
-
-								<div class="tab-panes">
-									<div class="tab-pane active" id="classic-child">
-										<div class="row">
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-1">{{ level_name(1, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_classic_start_p') }}</p>
-												</div>
-											</div>
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-2">{{ level_name(2, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_classic_start_pl_p') }}</p>
-												</div>
-											</div>
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-3">{{ level_name(3, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_classic_midminus_p') }}</p>
-												</div>
-											</div>
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-4">{{ level_name(4, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_classic_mid_p') }}</p>
-												</div>
-											</div>
-										</div>
-									</div>
-									<div class="tab-pane" id="classic-old">
 										<div class="table-scrollable flex-table">
 											<div class="table-drag-indicator"></div>
 											<table class="table table-levels">
@@ -75,49 +38,9 @@
 												</tbody>
 											</table>
 										</div>
-									</div>
-								</div>
-							</div>
 						</div>
 
 						<div class="tab-pane" id="beach">
-							<div class="tabs-content">
-								<div class="tabs mb-3">
-									<h3 class="tab" data-tab="beach-child">{{ __('pages.lp_tab_child') }}</h3>
-									<h3 class="tab" data-tab="beach-old">{{ __('pages.lp_tab_old') }}</h3>
-									<div class="tab-highlight"></div>
-								</div>
-
-								<div class="tab-panes">
-									<div class="tab-pane" id="beach-child">
-										<div class="row">
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-1">{{ level_name(1, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_beach_start_p') }}</p>
-												</div>
-											</div>
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-2">{{ level_name(2, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_beach_start_pl_p') }}</p>
-												</div>
-											</div>
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-3">{{ level_name(3, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_beach_midminus_p') }}</p>
-												</div>
-											</div>
-											<div class="col-xl-3 col-md-6">
-												<div class="card level-card">
-													<h4><strong class="levelmark level-4">{{ level_name(4, $levelScope) }}</strong> <span class="level-points">{!! __('pages.lp_child_points') !!}</span></h4>
-													<p>{{ __('pages.lp_child_beach_mid_p') }}</p>
-												</div>
-											</div>
-										</div>
-									</div>
-									<div class="tab-pane" id="beach-old">
 										<div class="table-scrollable flex-table">
 											<div class="table-drag-indicator"></div>
 											<table class="table table-levels">
@@ -137,9 +60,6 @@
 												</tbody>
 											</table>
 										</div>
-									</div>
-								</div>
-							</div>
 						</div>
 					</div>
 				</div>
