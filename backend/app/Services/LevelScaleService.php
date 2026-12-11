@@ -23,7 +23,13 @@ class LevelScaleService
     /** Число уровней шкалы платформы (номера уровней в БД: 1..8). */
     public const PLATFORM_LEVELS = 8;
 
-    /** Максимальный уровень самоопределения для младше 18 (уровни 1..4). */
+    /**
+     * ВРЕМЕННО. Максимальный уровень самоопределения для младше 18 (уровни 1..4).
+     * Удаляется на этапе 2 (решение 11.12 — вариант Б): подросток выбирает любой уровень, выше «Средний» (> 3.49)
+     * ждёт подтверждения и до него считается как 3.49; после 18 ограничение просто не действует.
+     * Единственная точка: childLevels() и child_levels() (профиль, ProfileUpdateGuard, EventRulesService, events-create.js
+     * через window.VP_CHILD_LEVELS). Ограничение уровней детских мероприятий снимается на этапе 3.
+     */
     public const CHILD_MAX_LEVEL = 4;
 
     public const RATING_MIN = 1.00;
@@ -53,7 +59,7 @@ class LevelScaleService
         return range(1, self::PLATFORM_LEVELS);
     }
 
-    /** @return int[] уровни, доступные при самоопределении младше 18 */
+    /** ВРЕМЕННО, см. CHILD_MAX_LEVEL. @return int[] уровни, доступные при самоопределении младше 18 */
     public static function childLevels(): array
     {
         return range(1, self::CHILD_MAX_LEVEL);
