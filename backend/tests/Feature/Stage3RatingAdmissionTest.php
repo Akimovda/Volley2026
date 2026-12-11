@@ -269,22 +269,13 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertNotContains($b->event_id, $ids);
     }
 
-    public function test_fit_line_texts(): void
+    public function test_range_text_hides_extremes(): void
     {
-        $occ = $this->range($this->classic42(), 3.50, 4.99);
-        $u = $this->rated(3.62);
-        [$mn, $mx] = \App\Services\RatingRangeService::bounds($occ, $occ->event, 'classic');
-        $fit = \App\Services\RatingRangeService::fitLine($u, 'classic', $mn, $mx);
-        $this->assertTrue($fit['ok']);
-        $this->assertSame('Ваш рейтинг 3.62 — подходит', $fit['text']);
-        $no = \App\Services\RatingRangeService::fitLine($this->rated(2.0), 'classic', $mn, $mx);
-        $this->assertFalse($no['ok']);
-        $this->assertSame('Ваш рейтинг 2.00 — не подходит', $no['text']);
-        $teen = $this->makeUser(['birth_date' => now()->subYears(16)->toDateString()]);
-        P::set($teen, 'classic', 4.5, 'self', $teen);
-        $pend = \App\Services\RatingRangeService::fitLine($teen->fresh(), 'classic', '4.00', '5.00');
-        $this->assertStringContainsString('ждёт подтверждения', $pend['text']);
-        $this->assertNull(\App\Services\RatingRangeService::fitLine($u, 'classic', null, null));
+        $this->assertSame('3.50–4.99', rating_range_text('3.50', '4.99'));
+        $this->assertSame(__('events.rating_from') . ' 2.00', rating_range_text('2.00', '7.00'));
+        $this->assertSame(__('events.rating_to') . ' 3.99', rating_range_text('1.00', '3.99'));
+        $this->assertSame('', rating_range_text('1.00', '7.00'));
+        $this->assertSame('', rating_range_text(null, null));
     }
 
     public function test_premium_two_pairs_saved_independently(): void

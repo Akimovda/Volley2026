@@ -301,6 +301,8 @@ return [
     'show_desc_for_kids'           => 'Для детей',
     'show_desc_age_range'          => 'от :min до :max лет',
     'show_desc_only_adults'        => 'Только взрослые (18+)',
+    'show_desc_adults_strict'      => 'Строго 18+',
+    'show_desc_adults_minors_approval' => 'Только взрослые (18+), подростки — по одобрению организатора',
     'show_desc_only_kids'          => 'Только дети',
     'show_desc_no_age_limits'      => 'Без ограничений (по возрасту)',
     'show_desc_libero'             => 'Либеро:',

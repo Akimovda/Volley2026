@@ -112,12 +112,18 @@ if (! function_exists('rating_bound_level')) {
 }
 
 if (! function_exists('rating_range_text')) {
-    /** Числа диапазона допуска: «3.50–4.99», «от 3.50», «до 4.99»; '' — без ограничений. */
+    /** Числа диапазона допуска: «3.50–4.99», «от 3.50», «до 4.99»; '' — без ограничений. Крайние значения: 1.00 снизу и 7.00 сверху не показываются («2.00–7.00» → «от 2.00»; 1.00–7.00 → ''). */
     function rating_range_text($min, $max): string
     {
         $f = fn ($v) => ($v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
         $a = $f($min);
         $b = $f($max);
+        if ($a !== null && (float) $a <= 1.0) {
+            $a = null;
+        }
+        if ($b !== null && (float) $b >= 7.0) {
+            $b = null;
+        }
         if ($a !== null && $b !== null) {
             return $a . '–' . $b;
         }

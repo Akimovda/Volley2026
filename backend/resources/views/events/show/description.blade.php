@@ -182,11 +182,11 @@
 								@endif
 							</span>
 						</div>
-@php $__rrText = rating_range_text($__rrMin, $__rrMax); $__fit = \App\Services\RatingRangeService::fitLine(auth()->user(), $__rrD, $__rrMin, $__rrMax); @endphp
+@php $__rrText = rating_range_text($__rrMin, $__rrMax); @endphp
 @if($__rrText !== '')
 <div class="event-row between" style="flex-wrap: wrap;gap:.25rem;">
-	<span class="b-600">{{ __('events.show_desc_rating_label') }}</span>
-	<span><span class="b-700">{{ $__rrText }}</span>@if($__fit)<span class="f-13" style="display:block;text-align:right;color:{{ $__fit['ok'] ? '#16a34a' : '#dc2626' }}">{{ $__fit['text'] }}</span>@endif</span>
+	<span class="b-600"><x-menu-icon name="rating" class="cd event-row-icon" /> {{ __('events.show_desc_rating_label') }}</span>
+	<span>{{ $__rrText }}</span>
 </div>
 @endif
 
@@ -290,11 +290,11 @@
 					</span>
 					</div>
 
-@php $__rrText = rating_range_text($__rrMin, $__rrMax); $__fit = \App\Services\RatingRangeService::fitLine(auth()->user(), $__rrD, $__rrMin, $__rrMax); @endphp
+@php $__rrText = rating_range_text($__rrMin, $__rrMax); @endphp
 @if($__rrText !== '')
 <div class="event-row between" style="flex-wrap: wrap;gap:.25rem;">
-	<span class="b-600">{{ __('events.show_desc_rating_label') }}</span>
-	<span><span class="b-700">{{ $__rrText }}</span>@if($__fit)<span class="f-13" style="display:block;text-align:right;color:{{ $__fit['ok'] ? '#16a34a' : '#dc2626' }}">{{ $__fit['text'] }}</span>@endif</span>
+	<span class="b-600"><x-menu-icon name="rating" class="cd event-row-icon" /> {{ __('events.show_desc_rating_label') }}</span>
+	<span>{{ $__rrText }}</span>
 </div>
 @endif
 
@@ -387,7 +387,7 @@
 								</div>
                                 @endif
 								@if($effectiveAgePolicy === 'adult')
-								<li>{{ __('events.show_desc_only_adults') }}</li>
+								<li>{{ ($event->minors_policy ?? 'approval') === 'strict' ? __('events.show_desc_adults_strict') : __('events.show_desc_adults_minors_approval') }}</li>
 								@elseif($effectiveAgePolicy === 'child')
 								<li>{{ __('events.show_desc_only_kids') }}</li>
 								@else

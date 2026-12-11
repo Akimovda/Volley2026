@@ -294,6 +294,8 @@ return [
     'show_desc_for_kids'           => 'For kids',
     'show_desc_age_range'          => 'from :min to :max y.o.',
     'show_desc_only_adults'        => 'Adults only (18+)',
+    'show_desc_adults_strict'      => 'Strictly 18+',
+    'show_desc_adults_minors_approval' => 'Adults only (18+), teens by organizer approval',
     'show_desc_only_kids'          => 'Kids only',
     'show_desc_no_age_limits'      => 'No age limits',
     'show_desc_libero'             => 'Libero:',

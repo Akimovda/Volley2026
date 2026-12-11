@@ -93,9 +93,6 @@ return [
     'rs_none' => 'No limit',
     'rs_fine' => 'Fine-tune rating',
     'rs_clear' => 'No limit',
-    'fit_yes' => 'Your rating :r — fits',
-    'fit_no' => 'Your rating :r — does not fit',
-    'fit_pending' => 'Your rating :r — awaiting confirmation',
     'minor_level_notify_title' => 'A teenager stated a level — please confirm',
     'minor_level_notify_body' => 'Player :name, :age, tried to join «:title» with the stated level «:level» (:dir) that awaits your confirmation. Please confirm the level if you know their game.',
 ];

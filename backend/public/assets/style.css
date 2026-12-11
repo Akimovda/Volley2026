@@ -490,6 +490,10 @@ strong.levelmark {
 body.dark .levelmark {
 	border: 1px solid #222333;
 }
+/* «Профи» (чёрный градиент) в тёмной теме — светлая обводка, иначе сливается с фоном */
+body.dark .levelmark.level-8 {
+	border-color: rgba(255,255,255,0.6);
+}
 
 
 /* ============================================

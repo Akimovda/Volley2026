@@ -262,9 +262,7 @@ $dt = $fmtDate($occ);
 			? "<span class=\"levelmark levelmark--event level-{$lvMax}\" style=\"" . e(level_pill_style($lvMax, (int)$event->organizer_id)) . "\">" . e($maxText) . "</span>"
 			: '<span class="levelmark levelmark--event level-minus">—</span>';
 
-			$levelLabel = '<div class="level-range">' . $minSpan . '<span class="level-range-sep">—</span>' . $maxSpan . '</div><div class="f-11 text-muted" style="text-align:center">' . e(rating_range_text($__rMinC, $__rMaxC)) . '</div>';
-			$__fit = \App\Services\RatingRangeService::fitLine(auth()->user(), $dir === 'beach' ? 'beach' : 'classic', $__rMinC, $__rMaxC);
-			if ($__fit) { $levelLabel .= '<div class="f-11" style="text-align:center;color:' . ($__fit['ok'] ? '#16a34a' : '#dc2626') . '">' . e($__fit['text']) . '</div>'; }
+			$levelLabel = '<div class="level-range">' . $minSpan . '<span class="level-range-sep">—</span>' . $maxSpan . '</div><div class="f-15 b-600" style="text-align:center">' . e(rating_range_text($__rMinC, $__rMaxC)) . '</div>';
 
 			// Тултип: ВСЕ уровни диапазона (включая промежуточные, не только края!),
 			// полное название на бейдже .levelmark.level-N (та же плашка, что на
