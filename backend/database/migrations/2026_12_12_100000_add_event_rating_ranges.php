@@ -10,12 +10,13 @@ use Illuminate\Support\Facades\Schema;
  *  - events / event_occurrences: classic_rating_min/max, beach_rating_min/max decimal(3,2) (NULL = без ограничения);
  *    *_level_min/max НЕ удаляются, но больше не читаются; значения переносятся по шкале платформы
  *    (min → «от» уровня, max → «от» следующего − 0.01; 8 → 7.00);
- *  - premium_subscriptions.notify_rating_min/max;
+ *  - premium_subscriptions.notify_{classic,beach}_rating_min/max (старый фильтр → классика);
  *  - JSON event_templates / event_drafts: добавляются ключи *_rating_*;
  *  - event_tournament_settings.max_rating_sum: целое → decimal(4,2) (сумма рейтингов), старое значение (сумма НОМЕРОВ уровней пары)
  *    сохраняется в max_rating_sum_levels; перевод: верх(⌈S/2⌉) + верх(⌊S/2⌋);
  *  - events.minors_policy (approval|strict; только для age_policy=adult), всем существующим — 'approval';
- *  - organizer_minor_approvals — одобрение подростка организатором.
+ *  - organizer_minor_approvals — одобрение подростка организатором;
+ *  - organizer_minor_level_asks — попытки записи подростка с неподтверждённым уровнем (для списка «Подростки»).
  * Обратимая: down возвращает уровни из рейтингов (в т.ч. для событий, созданных после), лимит суммы — из max_rating_sum_levels.
  */
 return new class extends Migration
@@ -65,8 +66,10 @@ return new class extends Migration
             });
         }
         Schema::table('premium_subscriptions', function (Blueprint $b) {
-            $b->decimal('notify_rating_min', 3, 2)->nullable();
-            $b->decimal('notify_rating_max', 3, 2)->nullable();
+            foreach (['classic', 'beach'] as $d) {
+                $b->decimal("notify_{$d}_rating_min", 3, 2)->nullable();
+                $b->decimal("notify_{$d}_rating_max", 3, 2)->nullable();
+            }
         });
         Schema::table('events', function (Blueprint $b) {
             $b->string('minors_policy', 16)->default('approval');
@@ -91,6 +94,19 @@ return new class extends Migration
             $b->index('user_id');
         });
 
+        // попытки записи подростка с неподтверждённым уровнем (отказ «ждёт подтверждения») — чтобы он попал в список организатора
+        Schema::create('organizer_minor_level_asks', function (Blueprint $b) {
+            $b->id();
+            $b->unsignedBigInteger('organizer_id');
+            $b->unsignedBigInteger('user_id');
+            $b->string('direction', 8);
+            $b->unsignedBigInteger('event_id')->nullable();
+            $b->timestamp('last_asked_at')->nullable();
+            $b->timestamps();
+            $b->unique(['organizer_id', 'user_id', 'direction']);
+            $b->index('user_id');
+        });
+
         echo "  events: "; $this->convertTable('events');
         echo "  event_occurrences: "; $this->convertTable('event_occurrences');
 
@@ -98,8 +114,9 @@ return new class extends Migration
         $n = 0;
         foreach (DB::table('premium_subscriptions')->where(fn ($q) => $q->whereNotNull('notify_level_min')->orWhereNotNull('notify_level_max'))->get(['id', 'notify_level_min', 'notify_level_max']) as $s) {
             DB::table('premium_subscriptions')->where('id', $s->id)->update([
-                'notify_rating_min' => $s->notify_level_min !== null ? $this->from((int) $s->notify_level_min) : null,
-                'notify_rating_max' => $s->notify_level_max !== null ? $this->to((int) $s->notify_level_max) : null,
+                // старый фильтр действовал только на классику (дайджест был по классике) → классика; пляж без ограничения
+                'notify_classic_rating_min' => $s->notify_level_min !== null ? $this->from((int) $s->notify_level_min) : null,
+                'notify_classic_rating_max' => $s->notify_level_max !== null ? $this->to((int) $s->notify_level_max) : null,
             ]);
             $n++;
         }
@@ -185,10 +202,10 @@ return new class extends Migration
             }
             echo "  $t: уровни восстановлены из рейтингов у $n строк\n";
         }
-        DB::table('premium_subscriptions')->whereNotNull('notify_rating_min')->orWhereNotNull('notify_rating_max')->get(['id', 'notify_rating_min', 'notify_rating_max'])
+        DB::table('premium_subscriptions')->whereNotNull('notify_classic_rating_min')->orWhereNotNull('notify_classic_rating_max')->get(['id', 'notify_classic_rating_min', 'notify_classic_rating_max'])
             ->each(fn ($s) => DB::table('premium_subscriptions')->where('id', $s->id)->update([
-                'notify_level_min' => $s->notify_rating_min !== null ? $this->levelOfRating((float) $s->notify_rating_min) : null,
-                'notify_level_max' => $s->notify_rating_max !== null ? $this->levelOfRating((float) $s->notify_rating_max) : null,
+                'notify_level_min' => $s->notify_classic_rating_min !== null ? $this->levelOfRating((float) $s->notify_classic_rating_min) : null,
+                'notify_level_max' => $s->notify_classic_rating_max !== null ? $this->levelOfRating((float) $s->notify_classic_rating_max) : null,
             ]));
 
         foreach (self::JSON_TABLES as $t) {
@@ -225,9 +242,10 @@ return new class extends Migration
         DB::table('event_tournament_settings')->whereNotNull('max_rating_sum_levels')->update(['max_rating_sum' => DB::raw('max_rating_sum_levels')]);
         Schema::table('event_tournament_settings', fn (Blueprint $b) => $b->dropColumn('max_rating_sum_levels'));
 
+        Schema::dropIfExists('organizer_minor_level_asks');
         Schema::dropIfExists('organizer_minor_approvals');
         Schema::table('events', fn (Blueprint $b) => $b->dropColumn('minors_policy'));
-        Schema::table('premium_subscriptions', fn (Blueprint $b) => $b->dropColumn(['notify_rating_min', 'notify_rating_max']));
+        Schema::table('premium_subscriptions', fn (Blueprint $b) => $b->dropColumn(['notify_classic_rating_min', 'notify_classic_rating_max', 'notify_beach_rating_min', 'notify_beach_rating_max']));
         foreach (['events', 'event_occurrences'] as $t) {
             Schema::table($t, fn (Blueprint $b) => $b->dropColumn(['classic_rating_min', 'classic_rating_max', 'beach_rating_min', 'beach_rating_max']));
         }
