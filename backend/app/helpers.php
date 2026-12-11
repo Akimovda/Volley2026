@@ -157,7 +157,14 @@ if (! function_exists('level_is_provisional')) {
 if (! function_exists('level_provisional_text')) {
     function level_provisional_text($user, string $direction = 'classic'): string
     {
-        return level_is_provisional($user, $direction) ? __('levelscheme.provisional') : '';
+        if (level_is_provisional($user, $direction)) {
+            return __('levelscheme.provisional');
+        }
+        $d = $direction === 'beach' ? 'beach' : 'classic';
+
+        // рейтинг есть, игр в рейтинге нет — заявленный уровень
+        return ($user && ($user->{$d . '_rating'} ?? null) !== null && (int) ($user->{$d . '_rating_games'} ?? 0) === 0)
+            ? __('levelscheme.declared') : '';
     }
 }
 

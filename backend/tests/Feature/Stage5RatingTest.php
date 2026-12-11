@@ -55,6 +55,14 @@ class Stage5RatingTest extends PgsqlTestCase
             'winner_team_id' => $homeWins ? $home : $away, 'status' => 'completed', 'scored_at' => $at, 'created_at' => $at, 'updated_at' => $at]);
     }
 
+    /** Состав на площадке известен: записи match_set_lineups для всех игроков команды. */
+    private function lineup(int $matchId, int $teamId, array $users): void
+    {
+        foreach ($users as $i => $u) {
+            DB::table('match_set_lineups')->insert(['match_id' => $matchId, 'set_number' => 1, 'team_id' => $teamId, 'user_id' => $u->id, 'position' => 'OH', 'zone' => ($i % 6) + 1]);
+        }
+    }
+
     private function rebuild(): void
     {
         app(TournamentOpenSkillService::class)->rebuildAll();
@@ -192,7 +200,8 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertEqualsWithDelta(RatingScale::toMu(5.0), (float) $h[1]->mu_before, 0.001, 'вторая игра идёт от точки отсчёта');
         $this->assertEqualsWithDelta(3.0, (float) $h[1]->sigma_before, 0.001, 'σ «умеренная»');
         $this->assertGreaterThan(5.0, (float) $a[0]->fresh()->classic_rating);
-        $this->assertFalse((bool) $a[0]->fresh()->classic_rating_provisional, 'σ ≤ порога');
+        $this->assertTrue((bool) $a[0]->fresh()->classic_rating_provisional, '2 матча < 5 — предварительный');
+        $this->assertSame(2, (int) $a[0]->fresh()->classic_rating_games);
     }
 
     public function test_organizer_set_through_service_creates_anchor_and_self_after_games_is_ignored(): void
@@ -216,19 +225,116 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertEquals(5.50, (float) $u->fresh()->classic_rating, 'правка организатора пережила пересчёт');
     }
 
-    public function test_teen_is_confirmed_by_games_only_when_not_provisional(): void
+    public function test_teen_is_confirmed_by_games_from_five_matches(): void
     {
-        $teen1 = $this->player(3.0, 'm', ['birth_date' => now()->subYears(15)->toDateString()]);   // σ 3.5 → предварительный
-        $teen2 = $this->player(3.0, 'm', ['birth_date' => now()->subYears(15)->toDateString()]);
-        $this->seedAnchor($teen2, 3.0, 'organizer', '2001-01-01 00:00:00');                         // σ 3.0 → не предварительный
-        $rest1 = $this->squad(3.0, 5); $rest2 = $this->squad(3.0, 5); $opp = $this->squad(3.0, 6);
-        $e1 = $this->event(); $e2 = $this->event();
-        $this->match($e1, $this->team($e1['event'], array_merge([$teen1], $rest1)), $this->team($e1['event'], $opp), '2026-10-01 10:00:00');
-        $this->match($e2, $this->team($e2['event'], array_merge([$teen2], $rest2)), $this->team($e2['event'], $this->squad(3.0, 6)), '2026-10-01 11:00:00');
+        $teen1 = $this->player(3.0, 'm', ['birth_date' => now()->subYears(15)->toDateString()]);   // 4 матча
+        $teen2 = $this->player(3.0, 'm', ['birth_date' => now()->subYears(15)->toDateString()]);   // 5 матчей
+        $ta = [$teen1, $teen2, ...$this->squad(3.0, 4)]; $tb = $this->squad(3.0, 6);
+        $ev = $this->event();
+        $a = $this->team($ev['event'], $ta); $b = $this->team($ev['event'], $tb);
+        for ($i = 1; $i <= 5; $i++) {
+            $m = $this->match($ev, $a, $b, "2026-10-0$i 10:00:00", $i % 2 === 1);
+            $this->lineup($m, $a, $i === 5 ? [$teen2, ...array_slice($ta, 2)] : $ta);
+            $this->lineup($m, $b, $tb);
+        }
         $this->rebuild();
 
-        $this->assertNull($teen1->fresh()->classic_rating_confirmed_at, 'предварительный — не подтверждён');
-        $this->assertNotNull($teen2->fresh()->classic_rating_confirmed_at, 'σ ≤ порога — подтверждён играми');
+        $this->assertSame(4, (int) $teen1->fresh()->classic_rating_games);
+        $this->assertNull($teen1->fresh()->classic_rating_confirmed_at, '4 матча — предварительный, не подтверждён');
+        $this->assertSame(5, (int) $teen2->fresh()->classic_rating_games);
+        $this->assertFalse((bool) $teen2->fresh()->classic_rating_provisional);
+        $this->assertNotNull($teen2->fresh()->classic_rating_confirmed_at, 'с 5-го матча подтверждён играми');
+    }
+
+    public function test_unknown_lineup_weighs_half_and_rating_change_is_capped(): void
+    {
+        $k1 = $this->squad(3.0); $k2 = $this->squad(3.0); $u1 = $this->squad(3.0); $u2 = $this->squad(3.0);
+        $e1 = $this->event(); $e2 = $this->event();
+        $ka = $this->team($e1['event'], $k1); $kb = $this->team($e1['event'], $k2);
+        $m = $this->match($e1, $ka, $kb, '2026-10-01 10:00:00');
+        $this->lineup($m, $ka, $k1); $this->lineup($m, $kb, $k2);
+        $this->match($e2, $this->team($e2['event'], $u1), $this->team($e2['event'], $u2), '2026-10-01 11:00:00');
+        $this->rebuild();
+        $start = RatingScale::toMu(3.0);
+        $known = $this->mu($k1[0]) - $start; $unknown = $this->mu($u1[0]) - $start;
+        $this->assertGreaterThan(0, $unknown);
+        $this->assertEqualsWithDelta(0.5, $unknown / $known, 0.01, 'состав неизвестен — вес 0.5');
+
+        // сильнейший «сюрприз»: за матч рейтинг не меняется больше чем на 0.20 (без подтяжки новичков — проверяем именно ограничение)
+        config(['rating.reliability_enabled' => false]);
+        $w = $this->squad(1.5); $l = $this->squad(6.5);
+        $e3 = $this->event();
+        $ta = $this->team($e3['event'], $w); $tb = $this->team($e3['event'], $l);
+        $m3 = $this->match($e3, $ta, $tb, '2026-10-02 10:00:00');
+        $this->lineup($m3, $ta, $w); $this->lineup($m3, $tb, $l);
+        $this->rebuild();
+        $this->assertEqualsWithDelta(1.5 + 0.20, (float) $w[0]->fresh()->classic_rating, 0.011);
+        $this->assertEqualsWithDelta(6.5 - 0.20, (float) $l[0]->fresh()->classic_rating, 0.011);
+        config(['rating.reliability_enabled' => true]);
+    }
+
+    public function test_reliable_strength_pulls_preliminary_players_to_three_and_caps_unconfirmed_teen(): void
+    {
+        $run = function (bool $reliable, bool $teen): float {
+            config(['rating.reliability_enabled' => $reliable]);
+            $extra = $teen ? ['birth_date' => now()->subYears(15)->toDateString()] : [];
+            $a = [$this->player(5.0, 'm', $extra), ...$this->squad(5.0, 5)]; $b = $this->squad(3.0);
+            $ev = $this->event();
+            $ta = $this->team($ev['event'], $a); $tb = $this->team($ev['event'], $b);
+            $m = $this->match($ev, $ta, $tb, '2026-10-01 10:00:00');
+            $this->lineup($m, $ta, $a); $this->lineup($m, $tb, $b);
+            $this->rebuild();
+            return $this->mu($a[0]) - RatingScale::toMu(5.0);
+        };
+        $off = $run(false, false);
+        $on = $run(true, false);
+        // новички (0 матчей) в оценке силы = 3.00 → победа над равными «неожиданнее», чем при заявленных 5.0 против 3.0
+        $this->assertGreaterThan($off, $on);
+        // свой μ обновляется по настоящему μ: старт — заявленный рейтинг, Δ в пределах ограничения ±0.20 рейтинга (1.0 μ)
+        $this->assertLessThanOrEqual(1.0 + 1e-6, $on);
+        $this->assertGreaterThanOrEqual(0, $off);
+
+        // подросток без подтверждения: сила не выше 3.49 (и 0 матчей → 3.00) — тот же результат, что у взрослого новичка
+        $this->assertEqualsWithDelta($on, $run(true, true), 0.001);
+        config(['rating.reliability_enabled' => true]);
+    }
+
+    public function test_strength_uses_state_at_match_time(): void
+    {
+        // у игрока 5 матчей к моменту шестого → n/5 = 1 → сила = настоящий рейтинг, без подтяжки
+        $a = $this->squad(5.0); $b = $this->squad(3.0);
+        $ev = $this->event();
+        $ta = $this->team($ev['event'], $a); $tb = $this->team($ev['event'], $b);
+        $ids = [];
+        for ($i = 1; $i <= 6; $i++) {
+            $m = $this->match($ev, $ta, $tb, "2026-10-0$i 10:00:00");
+            $this->lineup($m, $ta, $a); $this->lineup($m, $tb, $b);
+            $ids[] = $m;
+        }
+        $this->rebuild();
+        $h = DB::table('player_rating_history')->where('user_id', $a[0]->id)->orderBy('id')->get();
+        $this->assertCount(6, $h);
+        $d1 = $h[0]->mu_after - $h[0]->mu_before;   // n=0: сила 3.00 против 3.00 — выигрыш весомый
+        $d6 = $h[5]->mu_after - $h[5]->mu_before;   // n=5: сила 5.0 против 3.0 — выигрыш ожидаем, Δ меньше
+        $this->assertGreaterThan($d6, $d1);
+    }
+
+    public function test_provisional_marker_and_hints_by_match_count(): void
+    {
+        $this->assertFalse(RatingScale::isProvisional(0));
+        $this->assertTrue(RatingScale::isProvisional(1));
+        $this->assertTrue(RatingScale::isProvisional(4));
+        $this->assertFalse(RatingScale::isProvisional(5));
+
+        $u0 = $this->player(3.0);
+        $this->assertSame('3.00', level_rating_text($u0, 'classic'));
+        $this->assertSame(__('levelscheme.declared'), level_provisional_text($u0, 'classic'));
+        $u1 = $this->player(3.0); $u1->classic_rating_provisional = true; $u1->classic_rating_games = 2;
+        $this->assertSame('≈3.00', level_rating_text($u1, 'classic'));
+        $this->assertSame(__('levelscheme.provisional'), level_provisional_text($u1, 'classic'));
+        $u5 = $this->player(3.0); $u5->classic_rating_games = 7;
+        $this->assertSame('3.00', level_rating_text($u5, 'classic'));
+        $this->assertSame('', level_provisional_text($u5, 'classic'));
     }
 
     public function test_clamp_and_rebuild_is_idempotent_and_deleting_match_restores_declared(): void
@@ -238,7 +344,8 @@ class Stage5RatingTest extends PgsqlTestCase
         $ta = $this->team($ev['event'], $a); $tb = $this->team($ev['event'], $b);
         $ids = [];
         for ($i = 0; $i < 6; $i++) {
-            $ids[] = $this->match($ev, $ta, $tb, '2026-10-0' . ($i + 1) . ' 10:00:00');
+            $ids[] = $m = $this->match($ev, $ta, $tb, '2026-10-0' . ($i + 1) . ' 10:00:00');
+            $this->lineup($m, $ta, $a); $this->lineup($m, $tb, $b);
         }
         $this->rebuild();
         $this->assertSame(7.00, (float) $a[0]->fresh()->classic_rating);

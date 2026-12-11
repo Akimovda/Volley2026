@@ -323,11 +323,11 @@ class PlayerRatingService
     /**
      * Записать рейтинг, посчитанный из игр (OpenSkill). Единственная точка, где source=games; в журнал ручных правок
      * НЕ пишется. Кэш уровня обновляется. Подросток подтверждается играми, когда рейтинг перестал быть
-     * предварительным (σ ≤ порога); пока предварительный — подтверждение не трогаем (ручное — в любой момент).
+     * предварительным (от preliminary_min_matches матчей); пока предварительный — подтверждение не трогаем (ручное — в любой момент).
      *
      * @return array{before:?float, after:?float, level_before:?int, level_after:?int}
      */
-    public static function applyFromGames(User $user, string $direction, float $rating, bool $provisional): array
+    public static function applyFromGames(User $user, string $direction, float $rating, int $games): array
     {
         $d = self::dir($direction);
         $rating = round(max(1.0, min(7.0, $rating)), 2);
@@ -338,7 +338,9 @@ class PlayerRatingService
         $user->{$d . '_rating'} = $rating;
         $user->{$d . '_rating_source'} = 'games';
         $user->{$d . '_level'} = $lvAfter;
+        $provisional = RatingScale::isProvisional($games);
         $user->{$d . '_rating_provisional'} = $provisional;
+        $user->{$d . '_rating_games'} = $games;
         if ($before === null || abs($before - $rating) > 1e-9) {
             $user->{$d . '_rating_updated_at'} = now();
         }

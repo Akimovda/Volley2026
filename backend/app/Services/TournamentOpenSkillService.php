@@ -56,9 +56,33 @@ class TournamentOpenSkillService
         }
 
         // --- Старт игрока и точки отсчёта (заявленный рейтинг, правки организатора) на момент матча ---
+        $strength = [];
         if ($at !== null) {
             foreach ($allIds as $uid) {
                 $this->applyAnchors((int) $uid, $direction, $careerMap->get($uid), $at);
+            }
+            // «надёжная» сила игроков в этом матче — по состоянию НА МОМЕНТ матча (до учёта самого матча)
+            $min = (int) config('rating.preliminary_min_matches', 5);
+            $neutral = (float) config('rating.unknown_rating', 3.00);
+            $prelimLosers = 0;
+            foreach ($allIds as $uid) {
+                $n = (int) ($this->games[$direction][$uid] ?? 0);
+                if (in_array($uid, $loserIds, true) && $n < $min) $prelimLosers++;
+                if (!config('rating.reliability_enabled', true)) continue;
+                $raw = RatingScale::toRating((float) $careerMap->get($uid)->mu);
+                $adj = $raw;
+                if ($n < $min && $this->isUnconfirmedMinorAt((int) $uid, $direction, $at)) {
+                    $adj = min($adj, PlayerRatingService::UNCONFIRMED_CAP);
+                }
+                if ($n < $min) {
+                    $adj = $neutral + ($adj - $neutral) * ($n / $min);
+                }
+                if (abs($adj - $raw) > 1e-9) $strength[$uid] = $adj;
+            }
+            $this->stats['matches']++;
+            if ($prelimLosers > 0) $this->stats['with_prelim_loser']++;
+            if ($prelimLosers * 2 > count($loserIds)) $this->stats['majority_prelim_loser']++;
+            foreach ($allIds as $uid) {
                 $this->games[$direction][$uid] = ($this->games[$direction][$uid] ?? 0) + 1;
                 $this->gamesSinceAnchor[$direction][$uid] = ($this->gamesSinceAnchor[$direction][$uid] ?? 0) + 1;
             }
@@ -68,7 +92,7 @@ class TournamentOpenSkillService
         $winnerRatings = $this->getRatings($winnerIds, $careerMap, 'mu', 'sigma');
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
-        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds);
+        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength);
 
         // --- Записываем историю + обновляем пик (до save) ---
         $this->recordHistoryAndPeak($winnerIds, $winnerRatings, $newWinner, $careerMap, $eventId, $matchId);
@@ -139,11 +163,11 @@ class TournamentOpenSkillService
      * при росте до нескольких тысяч матчей (порядка 3–5 тыс.) перейти на инкрементальный расчёт (docs/ratings-and-levels.md).
      *
      * @param bool $dryRun посчитать и откатить транзакцию (ничего не сохраняется); $inspect вызывается перед откатом
-     * @return array{matches:int, players:int}
+     * @return array{matches:int, players:int, stats:array}
      */
     public function rebuildAll(bool $dryRun = false, ?callable $inspect = null): array
     {
-        $result = ['matches' => 0, 'players' => 0];
+        $result = ['matches' => 0, 'players' => 0, 'stats' => []];
 
         DB::beginTransaction();
         try {
@@ -155,7 +179,15 @@ class TournamentOpenSkillService
             Log::info('[OpenSkill] Starting full rebuild...', ['dry_run' => $dryRun]);
 
             $this->games = $this->gamesSinceAnchor = $this->initDone = $this->appliedAt = [];
+            $this->stats = ['matches' => 0, 'with_prelim_loser' => 0, 'majority_prelim_loser' => 0];
             $this->loadAnchors();
+            $this->minorInfo = [];
+            foreach (User::query()->whereNotNull('birth_date')->where('birth_date', '>', now()->subYears(19)->toDateString())
+                ->get(['id', 'birth_date', 'classic_rating_confirmed_at', 'beach_rating_confirmed_at']) as $u) {
+                $fmt = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('Y-m-d H:i:s') : null;
+                $this->minorInfo[$u->id] = ['birth' => \Illuminate\Support\Carbon::parse($u->birth_date)->format('Y-m-d'),
+                    'classic' => $fmt($u->classic_rating_confirmed_at), 'beach' => $fmt($u->beach_rating_confirmed_at)];
+            }
             $prevGames = DB::table('player_rating_recalc')->where('games_counted', '>', 0)
                 ->get(['user_id', 'direction'])->map(fn ($r) => $r->direction . ':' . $r->user_id)->flip()->all();
 
@@ -224,6 +256,10 @@ class TournamentOpenSkillService
                 }
 
                 $weight = $match->stage?->type === TournamentStage::TYPE_FRIENDLY ? (float) config('rating.friendly_weight', 0.5) : 1.0;
+                // состав на площадке неизвестен (нет match_set_lineups хотя бы у одной команды) — вес ниже
+                if (empty($onCourt[$match->id][$winnerTeamId]) || empty($onCourt[$match->id][$loserTeamId])) {
+                    $weight *= (float) config('rating.unknown_lineup_weight', 0.5);
+                }
                 $shift  = array_merge($this->womenToShift($winnerIds, $genders), $this->womenToShift($loserIds, $genders));
                 $at     = ($match->scored_at ?? $match->created_at)->format('Y-m-d H:i:s');
 
@@ -236,7 +272,7 @@ class TournamentOpenSkillService
                 $processed++;
             }
 
-            $result = ['matches' => $processed, 'players' => $this->finalizeRatings($prevGames)];
+            $result = ['matches' => $processed, 'players' => $this->finalizeRatings($prevGames), 'stats' => $this->stats];
             Log::info("[OpenSkill] Rebuilt {$processed} matches.", ['dry_run' => $dryRun]);
 
             if ($inspect) {
@@ -262,6 +298,10 @@ class TournamentOpenSkillService
     private array $appliedAt = [];
     /** @var array<string,array<int,array<int,object>>> якоря по [направление][игрок], по возрастанию даты */
     private array $anchors = [];
+    /** Подростки (на дату матча): [user_id => ['birth'=>Y-m-d, 'classic'=>confirmed_at|null, 'beach'=>…]] */
+    private array $minorInfo = [];
+    /** Счётчики для отчёта dry-run. */
+    public array $stats = ['matches' => 0, 'with_prelim_loser' => 0, 'majority_prelim_loser' => 0];
 
     private function loadAnchors(): void
     {
@@ -315,6 +355,16 @@ class TournamentOpenSkillService
             $cs->sigma = (float) config('rating.sigma_manual');
             $this->gamesSinceAnchor[$direction][$uid] = 0;
         }
+    }
+
+    /** Подросток (на дату матча) без подтверждения рейтинга на эту дату. */
+    private function isUnconfirmedMinorAt(int $uid, string $direction, string $at): bool
+    {
+        $m = $this->minorInfo[$uid] ?? null;
+        if (!$m) return false;
+        if (\Illuminate\Support\Carbon::parse($m['birth'])->diffInYears($at) >= 18) return false;
+        $conf = $m[$direction] ?? null;
+        return $conf === null || $conf > $at;
     }
 
     /** Составы на площадке: [match][team] => [user_id…] (по сетам и заменам); нет записей — ключа нет. */
@@ -371,16 +421,22 @@ class TournamentOpenSkillService
                 if (!$user) continue;
                 $seen[$direction . ':' . $uid] = true;
                 $sigma = (float) $cs->sigma;
-                $prov = RatingScale::isProvisional($sigma);
+                $nGames = (int) $byUser[$uid];
+                $prov = RatingScale::isProvisional($nGames);
                 $rating = RatingScale::toRating((float) $cs->mu);
                 $oldRating = $user->{$direction . '_rating'} !== null ? round((float) $user->{$direction . '_rating'}, 2) : null;
                 $oldLevel = $user->{$direction . '_level'} !== null ? (int) $user->{$direction . '_level'} : null;
 
                 if (($this->gamesSinceAnchor[$direction][$uid] ?? 0) > 0) {
-                    $res = PlayerRatingService::applyFromGames($user, $direction, $rating, $prov);
+                    $res = PlayerRatingService::applyFromGames($user, $direction, $rating, $nGames);
                 } else {
                     // последняя точка — правка организатора: рейтинг уже равен ей, меняем только признак
                     $user->{$direction . '_rating_provisional'} = $prov;
+                    $user->{$direction . '_rating_games'} = $nGames;
+                    if (!$prov && LevelScaleService::isMinor($user) && $user->{$direction . '_rating_confirmed_at'} === null) {
+                        $user->{$direction . '_rating_confirmed_at'} = now();
+                        $user->{$direction . '_rating_confirmed_by'} = null;
+                    }
                     $user->save();
                     $res = ['after' => $oldRating, 'level_after' => $oldLevel];
                 }
@@ -412,6 +468,7 @@ class TournamentOpenSkillService
                     $user->{$direction . '_level'} = LevelScaleService::platformLevelForRating((float) $best->rating);
                 }
                 $user->{$direction . '_rating_provisional'} = false;
+                $user->{$direction . '_rating_games'} = 0;
                 $user->save();
             }
             DB::table('player_rating_recalc')->where('user_id', (int) $uid)->where('direction', $direction)->update(['games_counted' => 0, 'provisional' => false, 'calculated_at' => $now]);
@@ -429,14 +486,21 @@ class TournamentOpenSkillService
      * @param int[] $shiftIds игроки, чей вклад в силу команды снижается на «минус один уровень» (смешанные игры);
      *                        влияет только на оценку силы команд, собственный μ обновляется как обычно
      */
-    private function computeUpdate(array $winnerRatings, array $loserRatings, float $weight = 1.0, array $shiftIds = [], array $winnerIds = [], array $loserIds = []): array
+    private function computeUpdate(array $winnerRatings, array $loserRatings, float $weight = 1.0, array $shiftIds = [], array $winnerIds = [], array $loserIds = [], array $strength = []): array
     {
-        $eff = function (array $ratings, array $ids) use ($shiftIds): float {
+        // Сила игрока в ОЦЕНКЕ матча: «надёжная» (strength: предварительный/неподтверждённый подросток) и со сдвигом
+        // «минус уровень» для женщин смешанной команды. Собственный μ обновляется ниже по настоящему μ.
+        $eff = function (array $ratings, array $ids) use ($shiftIds, $strength): float {
             $sum = 0.0;
             foreach ($ratings as $i => $r) {
                 $mu = $r['mu'];
-                if ($shiftIds && isset($ids[$i]) && in_array($ids[$i], $shiftIds, true)) {
-                    $mu = RatingScale::toMu(LevelScaleService::shiftDownOneLevel(RatingScale::toRating($mu)));
+                $uid = $ids[$i] ?? null;
+                $rt = ($uid !== null && isset($strength[$uid])) ? (float) $strength[$uid] : null;
+                if ($shiftIds && $uid !== null && in_array($uid, $shiftIds, true)) {
+                    $rt = LevelScaleService::shiftDownOneLevel($rt ?? RatingScale::toRating($mu));
+                }
+                if ($rt !== null) {
+                    $mu = RatingScale::toMu($rt);
                 }
                 $sum += $mu;
             }
@@ -459,12 +523,15 @@ class TournamentOpenSkillService
         $v   = $this->vFunc($t);
         $w   = $this->wFunc($t, $v);
 
-        $upd = function (array $r, int $sign) use ($c, $cSq, $v, $w, $weight): array {
+        // ограничение изменения рейтинга за один матч (в μ: max_delta_per_match / b)
+        $capMu = (float) config('rating.max_delta_per_match', 0.20) / max(1e-9, (float) config('rating.b', 0.20));
+        $upd = function (array $r, int $sign) use ($c, $cSq, $v, $w, $weight, $capMu): array {
             $rf  = $r['sigma'] ** 2 / $c;
             $vf  = ($r['sigma'] ** 2 / $cSq) * $w;
             $newSigma = sqrt(max(self::MIN_SIGMA ** 2, $r['sigma'] ** 2 * (1 - $vf) + self::TAU ** 2));
+            $dMu = max(-$capMu, min($capMu, $weight * $sign * $rf * $v));
             return [
-                'mu'    => round($r['mu'] + $weight * $sign * $rf * $v, 4),
+                'mu'    => round($r['mu'] + $dMu, 4),
                 'sigma' => round($r['sigma'] - $weight * ($r['sigma'] - $newSigma), 4),
             ];
         };

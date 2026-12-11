@@ -19,8 +19,9 @@ class RatingScale
         return round(($rating - (float) config('rating.a')) / (float) config('rating.b'), 4);
     }
 
-    public static function isProvisional(float $sigma): bool
+    /** Предварительный: есть игры, но меньше preliminary_min_matches (0 игр — заявленный уровень, не «предварительный»). */
+    public static function isProvisional(int $games): bool
     {
-        return $sigma > (float) config('rating.provisional_sigma') + 1e-9;
+        return $games > 0 && $games < (int) config('rating.preliminary_min_matches', 5);
     }
 }
