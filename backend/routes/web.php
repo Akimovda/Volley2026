@@ -2053,3 +2053,12 @@ Route::post('/lang/{locale}', [\App\Http\Controllers\LocaleController::class, 's
     ->whereIn('locale', ['ru', 'en'])
     ->name('locale.switch');
 
+
+
+// МАКЕТ профиля (только не-production; в main не вливается)
+if (!app()->isProduction()) {
+    Route::middleware('auth')->group(function () {
+        Route::get('/mockup/profile', fn () => view('mockup.profile', ['v' => request('v', 'adult'), 'org' => request()->boolean('org')]));
+        Route::get('/mockup/profile/settings', fn () => view('mockup.settings'));
+    });
+}
