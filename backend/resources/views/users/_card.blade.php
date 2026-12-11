@@ -137,11 +137,11 @@
     <div class="user-levels">
         <div class="user-level">
             <div class="user-level-label" title="{{ __('profile.card_lvl_classic') }}"><x-ico name="ball" /> <span>{{ __('profile.card_lvl_classic') }}</span></div>
-            <div class="user-level-value"><x-level-pill :user="$u" dir="classic" :scope="$levelScope" /></div>
+            <div class="user-level-value"><x-level-pill :user="$u" dir="classic" :scope="$levelScope" full="true" /></div>
         </div>
         <div class="user-level">
             <div class="user-level-label" title="{{ __('profile.card_lvl_beach') }}"><x-ico name="beach" /> <span>{{ __('profile.card_lvl_beach') }}</span></div>
-            <div class="user-level-value"><x-level-pill :user="$u" dir="beach" :scope="$levelScope" /></div>
+            <div class="user-level-value"><x-level-pill :user="$u" dir="beach" :scope="$levelScope" full="true" /></div>
         </div>
     </div>
 </div>
