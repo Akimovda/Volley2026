@@ -787,8 +787,8 @@
 								$lockedClassic = !$canEditProtected && !$organizerLimitedView && $filled($user?->classic_level);
 								$lockedBeach   = !$canEditProtected && !$organizerLimitedView && $filled($user?->beach_level);
 								
-								$currentClassicLevel = old('classic_level', $user?->classic_level);
-								$currentBeachLevel = old('beach_level', $user?->beach_level);
+								$currentClassicLevel = old('classic_level', $user?->classic_level ?? (($user && ($user->id ?? null) === auth()->id()) ? session('level_test.classic') : null));
+								$currentBeachLevel = old('beach_level', $user?->beach_level ?? (($user && ($user->id ?? null) === auth()->id()) ? session('level_test.beach') : null));
 								
 								// Определяем доступные уровни по возрасту
 								$birthDate = $birthValue ? \Carbon\Carbon::parse($birthValue) : null;
@@ -899,6 +899,15 @@
 														<div class="swiper-pagination"></div>
 													</div>
 													<div class="level-picked" id="level-picked-classic" data-type="classic" aria-live="polite"></div>
+													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
+													<div class="mt-1 vp-rating-edit" data-dir="classic">
+														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
+															<input type="number" name="classic_rating" step="0.01" min="1" max="7" inputmode="decimal" value="{{ old('classic_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'classic')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
+														</label>
+														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
+														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
+													</div>
+													@endif
 													<ul class="list f-16 mt-1">
 														@error('classic_level')
 														<li class="red b-600">{{ $message }}</li>
@@ -1030,6 +1039,15 @@
 														<div class="swiper-pagination"></div>
 													</div>
 													<div class="level-picked" id="level-picked-beach" data-type="beach" aria-live="polite"></div>
+													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
+													<div class="mt-1 vp-rating-edit" data-dir="beach">
+														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
+															<input type="number" name="beach_rating" step="0.01" min="1" max="7" inputmode="decimal" value="{{ old('beach_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'beach')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
+														</label>
+														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
+														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
+													</div>
+													@endif
 													
 													<ul class="list f-16 mt-1">
 														@error('beach_level')
@@ -1803,5 +1821,21 @@
 					</script>
 					@endif
 				</x-slot>
-			</x-voll-layout>
+			
+<script>
+(function () {
+	var MID = @json(\App\Services\PlayerRatingService::MID);
+	document.addEventListener('click', function (e) {
+		var btn = e.target.closest ? e.target.closest('.levelmark[data-level]') : null;
+		if (!btn) return;
+		var wrap = btn.closest('[data-type]');
+		var type = wrap && wrap.getAttribute('data-type');
+		if (!type) return;
+		var inp = document.querySelector('.vp-rating-edit[data-dir="' + type + '"] input[type="number"]');
+		var mid = MID[btn.getAttribute('data-level')];
+		if (inp && mid !== undefined) inp.value = Number(mid).toFixed(2);
+	});
+})();
+</script>
+</x-voll-layout>
 				

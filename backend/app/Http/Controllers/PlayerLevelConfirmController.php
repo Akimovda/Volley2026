@@ -17,14 +17,7 @@ class PlayerLevelConfirmController extends Controller
         abort_unless(Gate::forUser($request->user())->allows('edit-player-levels'), 403);
 
         $direction = $request->validate(['direction' => ['required', 'in:classic,beach']])['direction'];
-        $col = $direction . '_level';
-
-        if ($user->{$col} !== null) {
-            $user->forceFill([
-                $col . '_confirmed_at' => now(),
-                $col . '_confirmed_by' => $request->user()->id,
-            ])->save();
-        }
+        \App\Services\PlayerRatingService::confirm($user, $direction, $request->user());
 
         return back()->with('status', __('levelscheme.confirmed'));
     }

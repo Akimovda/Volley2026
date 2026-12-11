@@ -58,6 +58,9 @@ class LevelTestController extends Controller
         $u = $request->user();
         $this->service->record('web', $u ? trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) : null, $v['discipline'], $v['lang'] ?? 'ru', $res);
 
+        // Подсказка для самоопределения: номер уровня шкалы платформы (1..4) — предвыбирается в форме профиля, source=test при сохранении именно его
+        $request->session()->put('level_test.' . $v['discipline'], array_search($res['level'], LevelTestService::LEVELS, true) + 1);
+
         return response()->json($res + $this->service->describe($res['level'], $v['lang'] ?? 'ru'));
     }
 }

@@ -300,6 +300,14 @@ $logPositionDetail = function ($log) {
 									</a>
 									@if($isBot)<span title="{{ __('events.bot_label') }}"><x-ico name="robot" /></span>@endif
 								</div>
+								@php
+									$__dirLv = $isBeach ? 'beach' : 'classic';
+									$__lv = $r->{$__dirLv . '_level'} ?? null;
+								@endphp
+								@if($__lv)
+								<p class="pt-1 f-14">{{ level_name($__lv) }}@if($__rt = level_rating_text($r, $__dirLv)) · {{ $__rt }}@endif
+									@if($__pend = level_pending_text($r, $__dirLv))<span class="badge text-muted">· {{ $__pend }}</span>@endif</p>
+								@endif
 								<p class="pt-1 f-16">#{{ $r->user_id }} · reg #{{ $r->id }}</p>
 							</td>
 							<td>{{ $phone }}</td>

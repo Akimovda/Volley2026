@@ -56,7 +56,7 @@ class ProfileExtraController extends Controller
             // organizer редактирует чужого: только дата/уровни + амплуа/зона
             'organizer_other' => [
                 'birth_date',
-                'classic_level', 'beach_level',
+                'classic_level', 'beach_level', 'classic_rating', 'beach_rating',
                 'classic_primary_position', 'classic_extra_positions',
                 'beach_mode',
             ],
@@ -66,7 +66,7 @@ class ProfileExtraController extends Controller
                 'phone', 'phone_masked',
                 'birth_date',
                 'city_id', 'country_code',
-                'classic_level', 'beach_level',
+                'classic_level', 'beach_level', 'classic_rating', 'beach_rating',
                 'gender', 'height_cm', 'hide_age',
                 'classic_primary_position', 'classic_extra_positions',
                 'beach_mode',
@@ -154,6 +154,9 @@ class ProfileExtraController extends Controller
 
         $addRuleIfAllowed('classic_level', ['nullable', 'integer', 'in:' . implode(',', level_numbers())]);
         $addRuleIfAllowed('beach_level',   ['nullable', 'integer', 'in:' . implode(',', level_numbers())]);
+        // Рейтинг 1.00–7.00 (только organizer_other/admin_other, см. allowlist), шаг 0.01
+        $addRuleIfAllowed('classic_rating', ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/']);
+        $addRuleIfAllowed('beach_rating',   ['nullable', 'numeric', 'between:1,7', 'regex:/^\d(\.\d{1,2})?$/']);
 
         $addRuleIfAllowed('gender',       ['nullable', 'in:m,f']);
         $addRuleIfAllowed('height_cm',    ['nullable', 'integer', 'min:40', 'max:230']);
@@ -247,7 +250,7 @@ class ProfileExtraController extends Controller
 
         // =========================
         // 3) Возрастного ограничения самоопределения уровней нет (решение 11.12): подросток выбирает любой уровень,
-        //    выше «Средний» — «ждёт подтверждения» (LevelScaleService::syncConfirmation при сохранении).
+        //    выше «Средний» — «ждёт подтверждения» (PlayerRatingService::applyInput при сохранении).
         // =========================
 
         // =========================
@@ -285,13 +288,11 @@ class ProfileExtraController extends Controller
             $userFill = array_intersect_key($data, array_flip([
                 'first_name', 'last_name', 'patronymic',
                 'phone', 'birth_date', 'city_id', 'country_code',
-                'classic_level', 'beach_level',
                 'gender', 'height_cm', 'hide_age',
             ]));
 
             if (!empty($userFill)) {
                 $target->forceFill($userFill);
-                \App\Services\LevelScaleService::syncConfirmation($target, $actor);
                 $target->save();
 
             // hide_age только для женщин
@@ -299,6 +300,20 @@ class ProfileExtraController extends Controller
                 $target->hide_age = false;
                 $target->save();
             }
+            }
+
+            // 5.1b Уровни/рейтинг — только через PlayerRatingService (кэш уровня, подтверждение, журнал)
+            $other = (int) $actor->id !== (int) $target->id;
+            \App\Services\PlayerRatingService::applyInput(
+                $target,
+                $data,
+                $actor,
+                $other && \Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels'),
+                false,
+                $other ? [] : ['classic' => session('level_test.classic'), 'beach' => session('level_test.beach')]
+            );
+            if (!$other) {
+                session()->forget(['level_test.classic', 'level_test.beach']);
             }
 
             // 5.2 Classic positions rebuild

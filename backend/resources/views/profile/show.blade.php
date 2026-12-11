@@ -324,7 +324,7 @@
 									<div class="level-levelmark levelmark level-{{ $u->classic_level ?? '—' }}">
 										<div class="f-11">{{ __('profile.skill_level') }} </div>
 										<div class="f-22 l-13">{{ $u->classic_level ?? '—' }}</div>
-										<div class="f-11">{{ level_name($u->classic_level, $levelScope) ?? '—' }}</div>
+										<div class="f-11">{{ level_name($u->classic_level, $levelScope) ?? '—' }}@if($__rt = level_rating_text($u, 'classic')) · {{ $__rt }}@endif</div>
 									</div>
 									@if($__pend = level_pending_text($u, 'classic'))<div class="f-12 text-muted">{{ $__pend }}</div>@endif	
 									<div class="level-level">	
@@ -355,7 +355,7 @@
 									<div class="level-levelmark levelmark level-{{ $u->beach_level ?? '—' }}">
 										<div class="f-11">{{ __('profile.skill_level') }} </div>
 										<div class="f-22 l-13">{{ $u->beach_level ?? '—' }}</div>
-										<div class="f-11">{{ level_name($u->beach_level, $levelScope) ?? '—' }}</div>
+										<div class="f-11">{{ level_name($u->beach_level, $levelScope) ?? '—' }}@if($__rt = level_rating_text($u, 'beach')) · {{ $__rt }}@endif</div>
 									</div>
 									@if($__pend = level_pending_text($u, 'beach'))<div class="f-12 text-muted">{{ $__pend }}</div>@endif	
 									<div class="level-level">	

@@ -193,8 +193,8 @@
 			// -------------------------------------------------
 			$wasComplete = !is_null($target->profile_completed_at);
 
-			$target->fill($result->data);
-			\App\Services\LevelScaleService::syncConfirmation($target, $actor);
+			$target->fill(array_diff_key($result->data, array_flip(['classic_level', 'beach_level'])));
+			\App\Services\PlayerRatingService::applyInput($target, $result->data, $actor, false, false);
 
 			if ($target->isProfileComplete()) {
 				if (is_null($target->profile_completed_at)) {

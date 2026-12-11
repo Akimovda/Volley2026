@@ -365,6 +365,7 @@ body.dark .gradient-marker-line,
             <div class="col-lg-8 col-xl-8 order-2 order-lg-2">
 				
                 {{-- Skills --}}
+				@can('edit-player-levels')@include('user._rating_journal')@endcan
 				<div class="ramka">  	
 					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> Навыки в волейболе</h2>
 					<div class="row">
@@ -376,7 +377,7 @@ body.dark .gradient-marker-line,
 									<div class="level-levelmark levelmark level-{{ $user->classic_level ?? '—' }}">
 										<div class="f-11">Уровень: </div>
 										<div class="f-22 l-13">{{ $user->classic_level ?? '—' }}</div>
-										<div class="f-11">{{ level_name($user->classic_level, $levelScope) ?? '—' }}</div>
+										<div class="f-11">{{ level_name($user->classic_level, $levelScope) ?? '—' }}@if($__rt = level_rating_text($user, 'classic')) · {{ $__rt }}@endif</div>
 									</div>
 									@if($__pend = level_pending_text($user, 'classic'))
 									<div class="f-12 text-muted">{{ $__pend }}</div>
@@ -412,7 +413,7 @@ body.dark .gradient-marker-line,
 									<div class="level-levelmark levelmark level-{{ $user->beach_level ?? '—' }}">
 										<div class="f-11">Уровень: </div>
 										<div class="f-22 l-13">{{ $user->beach_level ?? '—' }}</div>
-										<div class="f-11">{{ level_name($user->beach_level, $levelScope) ?? '—' }}</div>
+										<div class="f-11">{{ level_name($user->beach_level, $levelScope) ?? '—' }}@if($__rt = level_rating_text($user, 'beach')) · {{ $__rt }}@endif</div>
 									</div>
 									@if($__pend = level_pending_text($user, 'beach'))
 									<div class="f-12 text-muted">{{ $__pend }}</div>

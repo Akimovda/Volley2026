@@ -1246,7 +1246,8 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 					</a>
 					<span class="level-dot" style="background:{{ $mColor }}"></span>
 					<a href="{{ route('users.show', $mUser) }}" class="blink f-15">{{ $mName }}</a>
-					@if($__pend = level_pending_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__pend }}</span>@endif
+					@if($__rt = level_rating_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__rt }}</span>@endif
+@if($__pend = level_pending_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__pend }}</span>@endif
 				</div>
 				@if($loop->last && $loop->count > 4)</div></div>@endif
 				@endforeach
@@ -1329,7 +1330,8 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 						</a>
 						<span class="level-dot level-dot--sm" style="background:{{ $mColor }}"></span>
 						<a href="{{ route('users.show', $mUser) }}" class="blink f-14">{{ $mName }}</a>
-						@if($__pend = level_pending_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__pend }}</span>@endif
+						@if($__rt = level_rating_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__rt }}</span>@endif
+@if($__pend = level_pending_text($mUser, $isBeachPair ? 'beach' : 'classic'))<span class="f-12 text-muted">· {{ $__pend }}</span>@endif
 					</div>
 					@if($loop->last && $loop->count > 4)</div></div>@endif
 					@endforeach

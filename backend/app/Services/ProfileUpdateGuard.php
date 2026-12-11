@@ -129,7 +129,7 @@ public static function isUser(User $user): bool
 
     /**
      * Возрастного ограничения уровней нет (решение 11.12): подросток выбирает любой уровень,
-     * выше «Средний» — «ждёт подтверждения» (LevelScaleService::syncConfirmation).
+     * выше «Средний» — «ждёт подтверждения» (PlayerRatingService::applyInput).
      */
     protected static function validateAge(User $target, array $data): GuardResult
     {

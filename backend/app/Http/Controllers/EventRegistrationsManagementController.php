@@ -232,6 +232,10 @@ class EventRegistrationsManagementController extends Controller
                 'u.email',
                 'u.phone',
                 'u.is_bot',
+                'u.birth_date',
+                'u.classic_level', 'u.beach_level',
+                'u.classic_rating', 'u.beach_rating',
+                'u.classic_rating_confirmed_at', 'u.beach_rating_confirmed_at',
             ])
             ->orderByRaw('CASE WHEN er.cancelled_at IS NULL THEN 0 ELSE 1 END ASC')
             ->orderByDesc('er.id')

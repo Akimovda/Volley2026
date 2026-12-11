@@ -140,7 +140,8 @@
             <div class="user-level-value">
                 @if($classicLevel)
                     <span class="levelmark level-{{ $classicLevel }}">{{ level_name_short($classicLevel, $levelScope) }}</span>
-                    @if($__pend = level_pending_text($u, 'classic'))<span class="f-11 text-muted">· {{ $__pend }}</span>@endif
+                    @if($__rt = level_rating_text($u, 'classic'))<span class="f-11 text-muted">· {{ $__rt }}</span>@endif
+@if($__pend = level_pending_text($u, 'classic'))<span class="f-11 text-muted">· {{ $__pend }}</span>@endif
                 @else
                     <span class="levelmark level-na">!?</span>
                 @endif
@@ -151,7 +152,8 @@
             <div class="user-level-value">
                 @if($beachLevel)
                     <span class="levelmark level-{{ $beachLevel }}">{{ level_name_short($beachLevel, $levelScope) }}</span>
-                    @if($__pend = level_pending_text($u, 'beach'))<span class="f-11 text-muted">· {{ $__pend }}</span>@endif
+                    @if($__rt = level_rating_text($u, 'beach'))<span class="f-11 text-muted">· {{ $__rt }}</span>@endif
+@if($__pend = level_pending_text($u, 'beach'))<span class="f-11 text-muted">· {{ $__pend }}</span>@endif
                 @else
                     <span class="levelmark level-na">!?</span>
                 @endif

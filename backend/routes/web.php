@@ -934,6 +934,8 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
 	])->group(function () {
 	    Route::post('/profile/levels', [\App\Http\Controllers\LevelSchemeController::class, 'updateOrganizer'])->name('profile.levels.update');
 	    Route::post('/users/{user}/confirm-level', \App\Http\Controllers\PlayerLevelConfirmController::class)->name('users.confirm-level');
+	    Route::get('/user/{user}/rating-history', [\App\Http\Controllers\PlayerRatingAdjustmentController::class, 'history'])->name('users.rating-history');
+	    Route::post('/rating-adjustments/{adjustment}/revert', [\App\Http\Controllers\PlayerRatingAdjustmentController::class, 'revert'])->whereNumber('adjustment')->name('rating-adjustments.revert');
 	    Route::get('/profile/widget',
 	        [\App\Http\Controllers\OrganizerWidgetController::class, 'index'])
 	        ->name('profile.widget');
