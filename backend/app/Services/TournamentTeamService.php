@@ -21,6 +21,9 @@ use Illuminate\Support\Str;
 
 final class TournamentTeamService
 {
+    /** Лимит суммы рейтингов пары (tournament_max_rating_sum): выключен до этапа 3, см. checkRequirements(). */
+    private const MAX_RATING_SUM_ENABLED = false;
+
     public function createTeam(
         Event $event,
         User $captain,
@@ -1404,7 +1407,11 @@ final class TournamentTeamService
             $issues[] = 'В команде должен быть капитан';
         }
     
-        if ($team->team_kind === 'beach_pair' && $settings?->max_rating_sum) {
+        // Лимит суммы рейтингов пары ВЫКЛЮЧЕН: у User нет поля `rating` (ни колонки, ни accessor) — сумма всегда была 0 и
+        // проверка никогда не срабатывала. Рейтинг теперь есть как users.classic_rating/beach_rating (этап 2), поэтому
+        // лимит выключен явно, чтобы он не «заработал» сам. Включается на этапе 3 (сумма рейтингов по направлению);
+        // перед включением владельцу показывают турниры с лимитом и как он сработает на записанных командах.
+        if (self::MAX_RATING_SUM_ENABLED && $team->team_kind === 'beach_pair' && $settings?->max_rating_sum) {
             $totalRating = $confirmed->sum(fn ($m) => (int) ($m->user->rating ?? 0));
     
             if ($totalRating > (int) $settings->max_rating_sum) {

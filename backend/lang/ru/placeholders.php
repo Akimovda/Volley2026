@@ -71,4 +71,6 @@ return [
     'field_height_cm'   => 'рост',
     'field_classic_level' => 'уровень классики',
     'field_beach_level' => 'уровень пляжки',
+    'cand_rating_ph' => 'пустышка',
+    'cand_rating_real' => 'игрок',
 ];

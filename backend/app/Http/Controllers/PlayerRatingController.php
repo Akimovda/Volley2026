@@ -86,6 +86,7 @@ class PlayerRatingController extends Controller
         $query = PlayerPairStats::query()
             ->join('users as u1', 'u1.id', '=', 'player_pair_stats.player1_id')
             ->join('users as u2', 'u2.id', '=', 'player_pair_stats.player2_id')
+            ->where('u1.is_placeholder', false)->where('u2.is_placeholder', false) // пустышки не показываем
             ->where('player_pair_stats.direction', $direction)
             ->where('player_pair_stats.matches_together', '>', 0)
             ->selectRaw("player_pair_stats.*,
@@ -259,6 +260,7 @@ class PlayerRatingController extends Controller
         $query = PlayerCareerStats::query()
             ->join('users', 'users.id', '=', 'player_career_stats.user_id')
             ->where('player_career_stats.direction', $direction)
+            ->where('users.is_placeholder', false) // пустышки не показываем в публичных рейтингах
             ->where('player_career_stats.total_matches', '>', 0)
             ->selectRaw('player_career_stats.*, users.first_name, users.last_name, users.city_id,
                 (mu - 3 * sigma) as conservative_rating');
@@ -284,6 +286,7 @@ class PlayerRatingController extends Controller
     private function seasonRating(int $seasonId, string $sort, string $dir, ?string $search, int $perPage)
     {
         $query = TournamentSeasonStats::where('season_id', $seasonId)
+            ->whereHas('user', fn ($q) => $q->where('is_placeholder', false)) // пустышки не показываем
             ->where('matches_played', '>=', 1)
             ->with(['user', 'league']);
 

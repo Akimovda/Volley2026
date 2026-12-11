@@ -71,4 +71,6 @@ return [
     'field_height_cm'   => 'height',
     'field_classic_level' => 'classic level',
     'field_beach_level' => 'beach level',
+    'cand_rating_ph' => 'placeholder',
+    'cand_rating_real' => 'player',
 ];

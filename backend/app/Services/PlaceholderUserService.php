@@ -147,7 +147,7 @@ final class PlaceholderUserService
             throw new \DomainException('Объединять можно только с реальным активным игроком.');
         }
 
-        $result = $this->mergeService->merge($real, $placeholder);
+        $result = $this->mergeService->merge($real, $placeholder, $actor);
         $this->audit($actor, 'user.placeholder.merge', $real->id, [
             'placeholder_id' => $placeholder->id,
             'transferred'    => $result['transferred'] ?? 0,
@@ -156,7 +156,7 @@ final class PlaceholderUserService
         return $result;
     }
 
-    private const FILL_FIELDS = ['patronymic', 'phone', 'birth_date', 'city_id', 'gender', 'height_cm', 'classic_level', 'beach_level'];
+    private const FILL_FIELDS = ['patronymic', 'phone', 'birth_date', 'city_id', 'gender', 'height_cm'];  // рейтинг — отдельно: ratingPlan() (правило «надёжнее источник», см. UserMergeService)
 
     /** Что пустышка принесёт игроку: счётчики данных. */
     public function summary(User $u): array
@@ -187,6 +187,28 @@ final class PlaceholderUserService
                 $out[] = $f;
             }
         }
+        return $out;
+    }
+
+    /**
+     * Рейтинг пустышки и игрока по направлениям + какой останется после объединения.
+     *
+     * @return array<string, array{ph:?float, ph_source:?string, real:?float, real_source:?string, result:?float, result_source:?string, from:string}>
+     */
+    public function ratingPlan(User $placeholder, User $real): array
+    {
+        $out = [];
+        foreach (['classic', 'beach'] as $d) {
+            $plan = PlayerRatingService::planMerge($real, $placeholder, $d);
+            $ph = PlayerRatingService::rating($placeholder, $d);
+            $rl = PlayerRatingService::rating($real, $d);
+            $out[$d] = [
+                'ph' => $ph, 'ph_source' => $ph === null ? null : ($placeholder->{$d . '_rating_source'} ?? 'migration'),
+                'real' => $rl, 'real_source' => $rl === null ? null : ($real->{$d . '_rating_source'} ?? 'migration'),
+                'result' => $plan['rating'], 'result_source' => $plan['source'], 'from' => $plan['from'],
+            ];
+        }
+
         return $out;
     }
 

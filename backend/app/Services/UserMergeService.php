@@ -21,7 +21,7 @@ class UserMergeService
     /**
      * @return array{transferred: int, cancelled_conflicts: array<int, array{event_id:int, title:string, starts_at:string}>}
      */
-    public function merge(User $primary, User $secondary): array
+    public function merge(User $primary, User $secondary, ?User $actor = null): array
     {
         if ($primary->id === $secondary->id) {
             throw new \InvalidArgumentException('Нельзя объединить аккаунт с самим собой.');
@@ -29,7 +29,7 @@ class UserMergeService
 
         $result = ['transferred' => 0, 'cancelled_conflicts' => []];
 
-        DB::transaction(function () use ($primary, $secondary, &$result) {
+        DB::transaction(function () use ($primary, $secondary, $actor, &$result) {
 
             // 1. Провайдеры — уникальные поля: secondary теряет их ВСЕГДА (иначе soft-delete
             // secondary в конце merge() оставляет мёртвый provider id в БД — при попытке
@@ -108,17 +108,20 @@ class UserMergeService
             }
             $primary->save();
 
-            // 2b. Рейтинг/уровень — только в пустое направление, через PlayerRatingService (кэш уровня, журнал)
-            foreach (['classic', 'beach'] as $d) {
-                if ($primary->{$d . '_level'} === null && $secondary->{$d . '_level'} !== null) {
-                    $r = \App\Services\PlayerRatingService::rating($secondary, $d);
-                    \App\Services\PlayerRatingService::set($primary, $d, $r, (string) ($secondary->{$d . '_rating_source'} ?: 'migration'), null);
-                    // подтверждение переносится как есть
-                    $primary->{$d . '_rating_confirmed_at'} = $secondary->{$d . '_rating_confirmed_at'};
-                    $primary->{$d . '_rating_confirmed_by'} = $secondary->{$d . '_rating_confirmed_by'};
-                    $primary->save();
-                }
-            }
+            // 2b. Рейтинг/уровень: берётся более надёжный источник (games > organizer > test > self > migration, при равенстве —
+            // primary), вместе с source и подтверждением; смена пишется в журнал (action=set, meta.merge).
+            // Журнал secondary переезжает на primary ДО записи строки о слиянии.
+            \App\Services\PlayerRatingService::transferJournal($primary, $secondary);
+            \App\Services\PlayerRatingService::applyMerge($primary, $secondary, $actor);
+
+            // 2c. Голоса за уровень (user_level_votes): уникальность (voter_id, target_id, direction); при конфликте остаётся
+            // голос primary, голоса primary ↔ secondary друг за друга удаляются («сам за себя»).
+            $this->mergeLevelVotes($primary->id, $secondary->id);
+
+            // 2d. История рейтинга OpenSkill (player_rating_history) — на primary.
+            // TODO этап 5: после объединения пересчитать рейтинг по ОБЩЕЙ истории игр обеих учёток (сейчас — только перенос строк).
+            DB::table('player_rating_history')->where('user_id', $secondary->id)->update(['user_id' => $primary->id]);
+            // level_test_results к пользователю не привязана (только source/nickname) — переносить нечего.
 
             // 3. Регистрации — без дублей по occurrence
             $primaryOccurrences = DB::table('event_registrations')
@@ -968,5 +971,21 @@ class UserMergeService
                 $row->save();
             }
         }
+    }
+
+    /** Голоса за уровень: перенос secondary → primary без нарушения unique(voter_id, target_id, direction). */
+    private function mergeLevelVotes(int $primaryId, int $secondaryId): void
+    {
+        // голоса друг за друга после слияния — «сам за себя»
+        DB::table('user_level_votes')->where(fn ($q) => $q->where('voter_id', $primaryId)->where('target_id', $secondaryId))
+            ->orWhere(fn ($q) => $q->where('voter_id', $secondaryId)->where('target_id', $primaryId))->delete();
+        // secondary как голосующий: при конфликте (у primary уже есть голос за ту же цель и направление) — выбрасываем голос secondary
+        DB::statement('DELETE FROM user_level_votes s WHERE s.voter_id = ? AND EXISTS (SELECT 1 FROM user_level_votes p WHERE p.voter_id = ? AND p.target_id = s.target_id AND p.direction = s.direction)', [$secondaryId, $primaryId]);
+        DB::table('user_level_votes')->where('voter_id', $secondaryId)->update(['voter_id' => $primaryId]);
+        // secondary как цель
+        DB::statement('DELETE FROM user_level_votes s WHERE s.target_id = ? AND EXISTS (SELECT 1 FROM user_level_votes p WHERE p.target_id = ? AND p.voter_id = s.voter_id AND p.direction = s.direction)', [$secondaryId, $primaryId]);
+        DB::table('user_level_votes')->where('target_id', $secondaryId)->update(['target_id' => $primaryId]);
+        // на всякий случай: голос за самого себя
+        DB::table('user_level_votes')->whereColumn('voter_id', 'target_id')->where('voter_id', $primaryId)->delete();
     }
 }

@@ -18,6 +18,17 @@
 						<span style="opacity:.7;">{{ __('placeholders.cand_nofill') }}</span>
 					@endif
 				</div>
+				@php $rp = $service->ratingPlan($placeholder, $u); $fmtR = fn ($v) => $v === null ? '—' : number_format((float) $v, 2, '.', ''); @endphp
+				@foreach($rp as $__d => $__p)
+					@if($__p['ph'] !== null || $__p['real'] !== null)
+					<div class="f-13">
+						{{ __('levelscheme.dir_' . $__d) }}:
+						{{ __('placeholders.cand_rating_ph') }} {{ $fmtR($__p['ph']) }}@if($__p['ph_source']) ({{ __('levelscheme.rating_src_' . $__p['ph_source']) }})@endif
+						· {{ __('placeholders.cand_rating_real') }} {{ $fmtR($__p['real']) }}@if($__p['real_source']) ({{ __('levelscheme.rating_src_' . $__p['real_source']) }})@endif
+						→ <b>{{ $fmtR($__p['result']) }}</b>@if($__p['result_source']) ({{ __('levelscheme.rating_src_' . $__p['result_source']) }})@endif
+					</div>
+					@endif
+				@endforeach
 				<div class="f-13">
 					{{ __('placeholders.cand_conflicts') }}:
 					@if($conf > 0)<b style="color:#c0392b;">{{ $conf }}</b>@else<span style="opacity:.7;">{{ __('placeholders.cand_none') }}</span>@endif

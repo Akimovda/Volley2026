@@ -213,6 +213,96 @@ class PlayerRatingService
         });
     }
 
+    // ───────────────────────── объединение учёток ─────────────────────────
+
+    /** Надёжность источника рейтинга при объединении: games > organizer > test > self > migration. */
+    private const SOURCE_RANK = ['games' => 5, 'organizer' => 4, 'test' => 3, 'self' => 2, 'migration' => 1];
+
+    public static function sourceRank(?string $source): int
+    {
+        return self::SOURCE_RANK[(string) $source] ?? 0;
+    }
+
+    /**
+     * Какой рейтинг останется после объединения по одному направлению (чистая функция — и для окна объединения).
+     * Берётся более надёжный источник; при равенстве — рейтинг primary.
+     * Подтверждение едет вместе с выбранным рейтингом; если у выбранного его нет, а у второго рейтинг тот же и он
+     * подтверждён — подтверждение сохраняется.
+     *
+     * @return array{rating:?float, source:?string, confirmed_at:mixed, confirmed_by:mixed, from:string}  from: primary|secondary|none
+     */
+    public static function planMerge(object $primary, object $secondary, string $direction): array
+    {
+        $d = self::dir($direction);
+        $rp = self::rating($primary, $d);
+        $rs = self::rating($secondary, $d);
+        $sp = $primary->{$d . '_rating_source'} ?? ($rp !== null ? 'migration' : null);
+        $ss = $secondary->{$d . '_rating_source'} ?? ($rs !== null ? 'migration' : null);
+
+        $takeSecondary = $rs !== null && ($rp === null || self::sourceRank($ss) > self::sourceRank($sp));
+        if ($takeSecondary) {
+            $out = ['rating' => $rs, 'source' => $ss, 'confirmed_at' => $secondary->{$d . '_rating_confirmed_at'} ?? null,
+                'confirmed_by' => $secondary->{$d . '_rating_confirmed_by'} ?? null, 'from' => 'secondary', 'other' => $primary, 'other_rating' => $rp];
+        } elseif ($rp !== null) {
+            $out = ['rating' => $rp, 'source' => $sp, 'confirmed_at' => $primary->{$d . '_rating_confirmed_at'} ?? null,
+                'confirmed_by' => $primary->{$d . '_rating_confirmed_by'} ?? null, 'from' => 'primary', 'other' => $secondary, 'other_rating' => $rs];
+        } else {
+            return ['rating' => null, 'source' => null, 'confirmed_at' => null, 'confirmed_by' => null, 'from' => 'none'];
+        }
+        // подтверждение не теряется, если тот же рейтинг подтверждён на другой учётке
+        if ($out['confirmed_at'] === null && $out['other_rating'] !== null && abs($out['other_rating'] - $out['rating']) < 0.005
+            && ($out['other']->{$d . '_rating_confirmed_at'} ?? null) !== null) {
+            $out['confirmed_at'] = $out['other']->{$d . '_rating_confirmed_at'};
+            $out['confirmed_by'] = $out['other']->{$d . '_rating_confirmed_by'} ?? null;
+        }
+        unset($out['other'], $out['other_rating']);
+
+        return $out;
+    }
+
+    /**
+     * Применить результат объединения к primary (вызывать ДО переноса журнала secondary → primary не нужно: порядок любой).
+     * Смена рейтинга пишется в журнал: action=set, source сохраняется, set_by = кто делал объединение, meta.merge=true.
+     */
+    public static function applyMerge(User $primary, User $secondary, ?User $actor): void
+    {
+        foreach (['classic', 'beach'] as $d) {
+            $plan = self::planMerge($primary, $secondary, $d);
+            if ($plan['from'] === 'none') {
+                continue;
+            }
+            $before = $primary->{$d . '_rating'} !== null ? round((float) $primary->{$d . '_rating'}, 2) : null;
+            $confBefore = ['at' => $primary->{$d . '_rating_confirmed_at'} ? (string) $primary->{$d . '_rating_confirmed_at'} : null, 'by' => $primary->{$d . '_rating_confirmed_by'}];
+            $changed = $before !== $plan['rating'];
+            $confChanged = ($plan['confirmed_at'] !== null) !== ($primary->{$d . '_rating_confirmed_at'} !== null);
+            if (!$changed && !$confChanged && $before !== null) {
+                continue;
+            }
+            $primary->{$d . '_rating'} = $plan['rating'];
+            $primary->{$d . '_rating_source'} = $plan['source'];
+            $primary->{$d . '_rating_updated_at'} = now();
+            $primary->{$d . '_level'} = LevelScaleService::platformLevelForRating($plan['rating']);
+            $primary->{$d . '_rating_confirmed_at'} = $plan['confirmed_at'];
+            $primary->{$d . '_rating_confirmed_by'} = $plan['confirmed_by'];
+            $primary->save();
+            self::log($primary, $d, $before, $plan['rating'], (string) $plan['source'], $changed ? 'set' : 'confirm', $actor?->id, [
+                'merge' => true, 'merged_from_user_id' => $secondary->id,
+                'confirmed_before' => $confBefore,
+                'confirmed_after' => ['at' => $plan['confirmed_at'] ? 'yes' : null, 'by' => $plan['confirmed_by']],
+            ]);
+        }
+    }
+
+    /** Журнал secondary → primary (user_id; set_by/reverted_by, где автором был secondary). */
+    public static function transferJournal(User $primary, User $secondary): int
+    {
+        $n = DB::table('player_rating_adjustments')->where('user_id', $secondary->id)->update(['user_id' => $primary->id]);
+        DB::table('player_rating_adjustments')->where('set_by', $secondary->id)->update(['set_by' => $primary->id]);
+        DB::table('player_rating_adjustments')->where('reverted_by', $secondary->id)->update(['reverted_by' => $primary->id]);
+
+        return $n;
+    }
+
     // ───────────────────────── журнал и откат ─────────────────────────
 
     private static function log(User $user, string $d, ?float $before, ?float $after, string $source, string $action, ?int $by, array $meta = [], ?int $revertOf = null): int

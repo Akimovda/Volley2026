@@ -42,7 +42,7 @@ class AdminUserDuplicatesController extends Controller
             $cancelledEvents  = [];
 
             foreach ($secondaries as $secondary) {
-                $result = $this->mergeService->merge($primary, $secondary);
+                $result = $this->mergeService->merge($primary, $secondary, $request->user());
                 $merged[] = '#' . $secondary->id;
                 $totalTransferred += $result['transferred'];
                 foreach ($result['cancelled_conflicts'] as $c) {
