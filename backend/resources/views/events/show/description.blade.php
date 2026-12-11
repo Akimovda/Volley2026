@@ -171,11 +171,11 @@
 							<span>
 								@if($levelMin || $levelMax)
 									@if($levelMin)
-									<span class="level-color-badge" style="color:{{ level_color((int)$levelMin) }};font-weight:700;">{{ level_name($levelMin, $levelScope) }}</span>
+									<span class="level-color-badge" data-level="{{ (int)$levelMin }}" style="color:{{ level_color((int)$levelMin) }};font-weight:700;">{{ level_name($levelMin, $levelScope) }}</span>
 									@endif
 									@if($levelMin && $levelMax && $levelMin != $levelMax)
 									<span style="opacity:.5;"> – </span>
-									<span class="level-color-badge" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
+									<span class="level-color-badge" data-level="{{ (int)$levelMax }}" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
 									@endif
 								@else
 									<span class="level-color-badge" style="color:#888;font-weight:700;">{{ __('events.show_desc_level_any') }}</span>
@@ -278,11 +278,11 @@
 					<span>
 					@if($levelMin || $levelMax)
 					@if($levelMin)
-					<span class="level-color-badge" style="color:{{ level_color((int)$levelMin) }};font-weight:700;">{{ level_name($levelMin, $levelScope) }}</span>
+					<span class="level-color-badge" data-level="{{ (int)$levelMin }}" style="color:{{ level_color((int)$levelMin) }};font-weight:700;">{{ level_name($levelMin, $levelScope) }}</span>
 					@endif
 					@if($levelMin && $levelMax && $levelMin != $levelMax)
 					<span style="opacity:.5;"> – </span>
-					<span class="level-color-badge" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
+					<span class="level-color-badge" data-level="{{ (int)$levelMax }}" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
 					@endif
 					@else
 					<span class="level-color-badge" style="color:#888;font-weight:700;">{{ __('events.show_desc_level_any') }}</span>

@@ -494,6 +494,11 @@ body.dark .levelmark {
 body.dark .levelmark.level-8 {
 	border-color: rgba(255,255,255,0.6);
 }
+/* «Профи» текстом (строка «Уровень» на странице мероприятия) — чёрный сливается с тёмным фоном */
+body.dark .level-color-badge[data-level="8"] {
+	color: #f3f4f6 !important;
+	text-shadow: none;
+}
 
 
 /* ============================================
