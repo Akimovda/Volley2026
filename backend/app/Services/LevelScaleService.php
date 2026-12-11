@@ -237,6 +237,28 @@ class LevelScaleService
         return ['from' => number_format((float) $from, 2, '.', ''), 'to' => $to];
     }
 
+    /**
+     * «Минус один уровень» по шкале платформы: тот же ОТНОСИТЕЛЬНЫЙ рейтинг внутри соседнего нижнего уровня
+     * (4.50 → 3.75, 3.00 → 2.25, 2.25 → 1.75). Для «Начальный» — 1.00. Используется в коэффициенте состава
+     * (PlayerQualityService) и (этап 5) при расчёте ожидаемой силы команды в смешанных играх.
+     */
+    public static function shiftDownOneLevel($rating): float
+    {
+        $r = round((float) $rating, 2);
+        $level = self::platformLevelForRating(number_format($r, 2, '.', ''));
+        if ($level <= 1) {
+            return 1.00;
+        }
+        $items = self::platform()['items'];
+        $from = fn (int $l) => (float) $items[$l - 1]['rating_from'];
+        $to = fn (int $l) => isset($items[$l]) ? (float) $items[$l]['rating_from'] : 7.00;
+
+        $rel = ($r - $from($level)) / max(0.01, $to($level) - $from($level));
+        $shifted = $from($level - 1) + $rel * ($to($level - 1) - $from($level - 1));
+
+        return round(max(1.00, $shifted), 2);
+    }
+
     /** Платформенный уровень → уровень шкалы контекста (по границе рейтинга). */
     public static function itemForLevel(int $level, array $ctx = []): array
     {

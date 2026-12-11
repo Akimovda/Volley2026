@@ -8,22 +8,28 @@ use Illuminate\Support\Facades\DB;
 class PlayerQualityService
 {
     /**
-     * Коэффициент состава = среднее effectiveRating игроков (этап 3; раньше — средний НОМЕР уровня с понижением женщин на 1).
-     * Игроки без рейтинга в среднем не участвуют.
+     * Коэффициент состава = среднее effectiveRating игроков (этап 3; раньше — средний НОМЕР уровня).
+     * Поправка по полу как раньше: если женщин <= мужчин, вклад каждой женщины — «минус один уровень»
+     * (LevelScaleService::shiftDownOneLevel); иначе без понижения. Игроки без рейтинга в среднем не участвуют.
      *
-     * @param array $players  массив ['rating' => float|null, ...]
+     * @param array $players  массив ['rating' => float|null, 'is_female' => bool]
      * @return float|null     среднее, округлённое до 2 знаков; null если рейтингов нет
      */
     public function compute(array $players): ?float
     {
-        $ratings = array_values(array_filter(array_map(
-            fn ($p) => isset($p['rating']) && $p['rating'] !== null && $p['rating'] !== '' ? (float) $p['rating'] : null,
-            $players
-        ), fn ($r) => $r !== null));
-
-        if (count($ratings) === 0) {
+        $rated = array_values(array_filter($players, fn ($p) => isset($p['rating']) && $p['rating'] !== '' && $p['rating'] !== null));
+        if (count($rated) === 0) {
             return null;
         }
+
+        $women = count(array_filter($rated, fn ($p) => !empty($p['is_female'])));
+        $men = count($rated) - $women;
+        $shift = $women > 0 && $women <= $men;
+
+        $ratings = array_map(
+            fn ($p) => ($shift && !empty($p['is_female'])) ? LevelScaleService::shiftDownOneLevel($p['rating']) : (float) $p['rating'],
+            $rated
+        );
 
         return round(array_sum($ratings) / count($ratings), 2);
     }
@@ -39,11 +45,12 @@ class PlayerQualityService
             ->whereRaw("(er.status IS NULL OR er.status = 'confirmed')")
             ->where('er.position', '!=', 'reserve')
             ->selectRaw(\App\Services\RatingRangeService::effectiveRatingSql($direction === 'classic' ? 'classic' : 'beach', 'u') . ' as rating')
+            ->addSelect('u.gender')
             ->get();
 
         if ($rows->isEmpty()) return null;
 
-        $players = $rows->map(fn($r) => ['rating' => $r->rating])->all();
+        $players = $rows->map(fn($r) => ['rating' => $r->rating, 'is_female' => $r->gender === 'f'])->all();
 
         return $this->compute($players);
     }

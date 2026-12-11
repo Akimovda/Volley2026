@@ -285,7 +285,7 @@ class TournamentPublicController extends Controller
 
         if ($team->team_kind === 'classic_team') {
             $players = $ratingMembers
-                ->map(fn ($m) => ['rating' => \App\Services\PlayerRatingService::effectiveRating($m->user, 'classic')])
+                ->map(fn ($m) => ['rating' => \App\Services\PlayerRatingService::effectiveRating($m->user, 'classic'), 'is_female' => $m->user->gender === 'f'])
                 ->values()->all();
 
             $teamLevel = app(\App\Services\PlayerQualityService::class)->compute($players);
