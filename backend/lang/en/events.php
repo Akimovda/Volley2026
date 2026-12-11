@@ -49,11 +49,6 @@ return [
 
     // Saint Petersburg level terminology (SPb + Leningrad Oblast) — same 1-7 scale,
     // different names/badges. 1 and 7 intentionally match the standard scale.
-    'spb_level_desc_2'   => 'The player has the basic elements but is not yet stable in them.',
-    'spb_level_desc_3'   => 'The player has all the basic elements: reception, setting, attacking, defending, but one element clearly stands out (e.g. a powerful hit or reaching difficult balls).',
-    'spb_level_desc_4'   => 'The player reliably receives, sets, attacks and defends. Errors only occur against a strong attack/serve from the opponent or their own risk in attack/serve.',
-    'spb_level_desc_5'   => 'Good technique; the game comes down to tactical execution: serves into gaps, hits past the block, block-outs, dig-and-dish off the block, correct blocking, positioning, transition out of the block. Often a role specialist or plays as a universal.',
-    'spb_level_desc_6'   => 'Team leader who makes the game happen and takes charge at key moments. High technical and tactical skill. 1st adult rank or CMS, occasionally plays in major tournaments.',
 
     'filter_location'    => 'Location',
     'filter_location_ph' => 'Name or address…',

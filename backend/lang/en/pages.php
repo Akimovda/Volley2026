@@ -46,61 +46,15 @@ return [
     'pda_9_4'   => 'The User may withdraw consent at any time: disconnect the device in Profile → Devices within the app, or submit a request to the Operator via the feedback form on the site. After withdrawal, no new health data is collected. Previously recorded data is retained for up to 12 months from the date of collection, unless a different period is required by law or the User requests early deletion.',
 
     // === pages/level_players.blade.php ===
-    'lp_title'        => 'Player levels',
-    'lp_description'  => 'Definitions from volleymsk.ru forum + our additions to the "Confident continuing amateur" level.',
-    'lp_test_hint' => 'Not sure about your level?',
-    'lp_test_link' => 'Take the level test',
-    'lp_t_description' => 'Definitions from <span class="bold">volleymsk.ru</span> forum + our additions to the "Confident continuing amateur" level.',
-    'lp_breadcrumb'   => 'Player levels',
-
-    'lp_tab_classic'  => 'Classic',
-    'lp_tab_beach'    => 'Beach',
-
-    'lp_col_level'    => 'Level',
-    'lp_col_desc'     => 'Description',
-
-    'lp_calc_h2'      => 'Player quality coefficient',
-    'lp_calc_intro'   => 'On the event page you\'ll see the average level of registered players: <strong>"Player level: 4.25 of 8"</strong>. This coefficient is meant to help you estimate the dynamics of a game or training.',
-    'lp_formula1_h'   => 'How it\'s calculated (men only)',
-    'lp_formula1_p'   => 'The system sums the points and divides by the number of registrations.',
-    'lp_formula1_eg'  => 'Example: 18 players: 14 × (4 pts), 3 × (5 pts), 1 × (6 pts)',
-    'lp_formula2_h'   => 'When women participate (and there are fewer women than men)',
-    'lp_formula2_p'   => 'The formula differs: women have a reducing coefficient (equal to the number of women).',
-    'lp_formula2_eg'  => 'Example: 18 players: 10 × (3 pts), 5 × (4 pts), 3 women × (4 pts)',
-    'lp_formula2_note' => 'If women are the majority — the formula is the same as the first example, no reduction.',
-    'lp_signoff'      => 'Sincerely,',
-
-    'lp_lvl_1' => '1 - Beginner',
-    'lp_lvl_2' => '2 - Beginner +',
-    'lp_lvl_3' => '3 - Mid −',
-    'lp_lvl_4' => '4 - Mid',
-    'lp_lvl_5' => '5 - Mid +',
-    'lp_lvl_6' => '6 - Semi-pro (CMS)',
-    'lp_lvl_7' => '7 - Pro (MS)',
-    'lp_lvl_god'   => '"GOD" level',
-    'lp_lvl_ban'   => 'BAN!',
 
 
 
 
-    'lp_adult_classic_1' => 'Throwing the ball over the net for fun, with two hands or however. Some can serve overhead and attack above the cable. No concept of roles — everyone plays as best they can!',
-    'lp_adult_classic_2' => 'Playing with all main elements: serve, reception, set, attack, block. Designated setters (usually two). Sometimes manage to "spike" or "block in slippers" etc. Concept of roles — only the setter. Setter\'s set technique is missing — sets as best they can.',
-    'lp_adult_classic_3' => 'Stable serve, reception, set, attack, block. Active play on the front line and in defense. Designated setters (usually two). Knowledge of player rotation in each zone. Concept of roles — only the setter. Set technique exists but doesn\'t always work — there\'s room for growth.',
-    'lp_adult_classic_4' => 'Stable attack, double block. Usually a single setter (5-1) and first-tempo players. About this level of mid- and leading-team players in 3–4 leagues. Roles are present. Setter has good technique but can\'t always play first tempo and outside hitters. Libero: 70% reception with normal pass to the setter.',
-    'lp_adult_classic_5' => 'Tempo and combination play (high sets, "wave" sets, quick crosses). 5-1 system, can deliver the ball to any zone and support any combination. Around 2nd league level or first-rank/sport-school graduates. Libero: 80% reception with pass to setter.',
-    'lp_adult_classic_6' => 'Strong amateur: a high level without a professional contract. Consistent serve, reception and attack from different zones, reliable block and defence, good grasp of tactics and team roles. Usually players of strong amateur-league teams, often with a sports background (2nd–1st rank).',
-    'lp_adult_classic_7' => 'First-rank players and CMS, former pros, current pro beach players. 1st and Premier League teams.',
-    'lp_adult_classic_8' => 'Player on a pro team — their job is to train and play for the club.',
-    'lp_adult_classic_god' => '"God" — an over-confident average amateur, inadequately self-assessing their level.',
 
-    'lp_adult_beach_1' => 'Player is just learning the elements: overhead/bump, hit, serve, footwork, basic positions. Game is not formed yet, elements are unstable. Goal — proper technique in simple conditions.',
-    'lp_adult_beach_2' => 'Knows basic elements: serves consistently, knows jump-set and jump hit, sets to the attack zone, receives simple serves and soft hits. Goal — apply technique in difficult conditions (receiving hits/rebounds, accurate sets, stronger serve).',
-    'lp_adult_beach_3' => 'Can attack/defend/set/receive but has accuracy and quality errors + lacks physical (jump, hit power, "reach" in defense, jump serve). Knows zones and rotation; understands partner signs but can\'t always cue the attack zone for a partner.',
-    'lp_adult_beach_4' => 'Stable attack/defense, accurate sets and reception. Errors mostly come from a strong serve/attack from the opponent or risky serve/attack. Goal — tactics: defending hits/dinks, blocking around the block, "serve play".',
-    'lp_adult_beach_5' => 'Good technique, focus on tactics: cross-court serves, hits past the block, block-out, dinks, blocking (if height allows), good defensive positioning. Often a role specialist or universal. 1st–2nd rank; in leagues — above 2nd.',
-    'lp_adult_beach_6' => 'Strong amateur: consistent attack, defence and serve, confident blocking and reading of the opponent\'s game. Plays in strong amateur tournaments and often places among the winners, frequently with a sports background (2nd–1st rank), but not at CMS level.',
-    'lp_adult_beach_7' => '1st rank or CMS. Plays in major tournaments, high level of technique and tactics, but not on a permanent contract with a pro club.',
-    'lp_adult_beach_8' => 'Player on a pro team — their job is to train and play for the club.',
+
+
+
+
 
     'about_title'         => 'About — VolleyPlay.Club',
     'about_description'   => 'VolleyPlay.Club — a service for players, organizers, coaches and sports centers. Easy event sign-up, team management and notifications.',
@@ -584,9 +538,4 @@ Website: <a href="https://volleyplay.club">volleyplay.club</a>',
     ],
 
     // Descriptions for cities outside RU/KZ/UZ (scope intl): no Russian ranks or leagues; other levels use the standard texts
-    'lp_intl_classic_4' => 'Stable attack, double block. Usually a single setter (5-1) and first-tempo players. About the level of mid-table and leading teams in amateur leagues. Roles are present. Setter has good technique but can\'t always play first tempo and outside hitters. Libero: 70% reception with a normal pass to the setter.',
-    'lp_intl_classic_5' => 'Tempo and combination play (high sets, "wave" sets, quick crosses). 5-1 system, can deliver the ball to any zone and support any combination. Level of strong amateur-league teams or sports-school/academy graduates. Libero: 80% reception with pass to setter.',
-    'lp_intl_classic_7' => 'Semi-professional level: former pros, current pro beach players, players from top amateur and semi-pro league teams.',
-    'lp_intl_beach_5' => 'Good technique, focus on tactics: cross-court serves, hits past the block, block-out, dinks, blocking (if height allows), good defensive positioning. Often a role specialist or universal. Strong amateur level, regularly places in club tournaments.',
-    'lp_intl_beach_7' => 'Semi-professional level. Plays in major tournaments, high level of technique and tactics, but not on a permanent contract with a pro club.',
 ];
