@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\PlayerCareerStats;
 use App\Models\TournamentMatch;
+use App\Models\TournamentStage;
 use App\Models\TournamentSeasonStats;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -30,7 +32,10 @@ class TournamentOpenSkillService
         ?int $seasonId = null,
         ?int $leagueId = null,
         ?int $eventId  = null,
-        ?int $matchId  = null
+        ?int $matchId  = null,
+        float $weight = 1.0,
+        array $shiftIds = [],
+        ?string $at = null
     ): void {
         if (empty($winnerIds) || empty($loserIds)) return;
 
@@ -50,11 +55,20 @@ class TournamentOpenSkillService
             }
         }
 
+        // --- Старт игрока и точки отсчёта (заявленный рейтинг, правки организатора) на момент матча ---
+        if ($at !== null) {
+            foreach ($allIds as $uid) {
+                $this->applyAnchors((int) $uid, $direction, $careerMap->get($uid), $at);
+                $this->games[$direction][$uid] = ($this->games[$direction][$uid] ?? 0) + 1;
+                $this->gamesSinceAnchor[$direction][$uid] = ($this->gamesSinceAnchor[$direction][$uid] ?? 0) + 1;
+            }
+        }
+
         // --- Вычисляем новые рейтинги ---
         $winnerRatings = $this->getRatings($winnerIds, $careerMap, 'mu', 'sigma');
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
-        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings);
+        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds);
 
         // --- Записываем историю + обновляем пик (до save) ---
         $this->recordHistoryAndPeak($winnerIds, $winnerRatings, $newWinner, $careerMap, $eventId, $matchId);
@@ -100,7 +114,7 @@ class TournamentOpenSkillService
             $winnerSeason = $this->getRatings($winnerIds, $seasonMap, 'mu_season', 'sigma_season');
             $loserSeason  = $this->getRatings($loserIds,  $seasonMap, 'mu_season', 'sigma_season');
 
-            [$newWinnerSeason, $newLoserSeason] = $this->computeUpdate($winnerSeason, $loserSeason);
+            [$newWinnerSeason, $newLoserSeason] = $this->computeUpdate($winnerSeason, $loserSeason, $weight);
 
             $this->saveSeasonRatings($winnerIds, $newWinnerSeason, $seasonMap, $seasonId, $leagueId);
             $this->saveSeasonRatings($loserIds,  $newLoserSeason,  $seasonMap, $seasonId, $leagueId);
@@ -113,22 +127,42 @@ class TournamentOpenSkillService
     }
 
     /**
-     * Полный пересчёт с нуля по всей истории матчей.
+     * Полный пересчёт с нуля по всей истории матчей (этап 5).
+     *
+     * Правила: матчи по порядку дат; старт игрока — заявленный рейтинг (якорь; нет — 3.00 и σ 8.33), правки
+     * организатора — точки отсчёта на свою дату; учитываются только игроки на площадке (составы по сетам и
+     * заменам, нет данных — все подтверждённые игроки команды); рейтинговая игра весит friendly_weight;
+     * в смешанной команде (есть и мужчины, и женщины, женщин ≤ мужчин) вклад женщин в оценку силы — «минус уровень».
+     * В конце users.*_rating = перевод μ (source=games), кэш уровня, «предварительный», подтверждение подростков.
+     *
+     * Нагрузка: проигрываются ВСЕ ratable-матчи платформы после каждого результата. Сейчас ~70 матчей — доли секунды;
+     * при росте до нескольких тысяч матчей (порядка 3–5 тыс.) перейти на инкрементальный расчёт (docs/ratings-and-levels.md).
+     *
+     * @param bool $dryRun посчитать и откатить транзакцию (ничего не сохраняется); $inspect вызывается перед откатом
+     * @return array{matches:int, players:int}
      */
-    public function rebuildAll(): void
+    public function rebuildAll(bool $dryRun = false, ?callable $inspect = null): array
     {
-        DB::transaction(function () {
+        $result = ['matches' => 0, 'players' => 0];
+
+        DB::beginTransaction();
+        try {
             // Общий с TournamentEloService::LOCK_KEY ключ — Elo и OpenSkill full-rebuild
             // сериализуются друг с другом (и сами с собой при параллельном запуске),
             // тот же паттерн advisory lock, что в WaitlistService/EventRegistrationController.
             DB::select('SELECT pg_advisory_xact_lock(?)', [TournamentEloService::LOCK_KEY]);
 
-            Log::info('[OpenSkill] Starting full rebuild...');
+            Log::info('[OpenSkill] Starting full rebuild...', ['dry_run' => $dryRun]);
+
+            $this->games = $this->gamesSinceAnchor = $this->initDone = $this->appliedAt = [];
+            $this->loadAnchors();
+            $prevGames = DB::table('player_rating_recalc')->where('games_counted', '>', 0)
+                ->get(['user_id', 'direction'])->map(fn ($r) => $r->direction . ':' . $r->user_id)->flip()->all();
 
             // Сброс — все таблицы с нуля
-            DB::table('player_rating_history')->truncate();
-            DB::table('player_pair_stats')->truncate();
-            DB::table('player_opponent_stats')->truncate();
+            DB::table('player_rating_history')->delete();
+            DB::table('player_pair_stats')->delete();
+            DB::table('player_opponent_stats')->delete();
 
             PlayerCareerStats::query()->update([
                 'mu'                => self::INITIAL_MU,
@@ -155,7 +189,11 @@ class TournamentOpenSkillService
                 ->where('status', TournamentMatch::STATUS_COMPLETED)
                 ->whereNotNull('winner_team_id')
                 ->orderBy(DB::raw('COALESCE(scored_at, created_at)'))
+                ->orderBy('id')
                 ->get();
+
+            $onCourt = $this->loadOnCourt($matches->pluck('id')->all());
+            $genders = User::query()->pluck('gender', 'id')->all();
 
             $processed = 0;
 
@@ -169,8 +207,8 @@ class TournamentOpenSkillService
                 $winnerTeamId = $homeWon ? $match->team_home_id : $match->team_away_id;
                 $loserTeamId  = $homeWon ? $match->team_away_id : $match->team_home_id;
 
-                $winnerIds = $this->getTeamPlayerIds($winnerTeamId);
-                $loserIds  = $this->getTeamPlayerIds($loserTeamId);
+                $winnerIds = $this->teamIdsOnCourt($match->id, $winnerTeamId, $onCourt);
+                $loserIds  = $this->teamIdsOnCourt($match->id, $loserTeamId, $onCourt);
 
                 $seasonId = $event->season_id;
                 $leagueId = null;
@@ -185,26 +223,227 @@ class TournamentOpenSkillService
                     }
                 }
 
+                $weight = $match->stage?->type === TournamentStage::TYPE_FRIENDLY ? (float) config('rating.friendly_weight', 0.5) : 1.0;
+                $shift  = array_merge($this->womenToShift($winnerIds, $genders), $this->womenToShift($loserIds, $genders));
+                $at     = ($match->scored_at ?? $match->created_at)->format('Y-m-d H:i:s');
+
                 $this->processMatchByIds(
                     $winnerIds, $loserIds, $direction,
-                    $seasonId, $leagueId, $event->id, $match->id
+                    $seasonId, $leagueId, $event->id, $match->id,
+                    $weight, $shift, $at
                 );
                 $match->forceFill(['stats_processed_at' => now()])->saveQuietly();
                 $processed++;
             }
 
-            Log::info("[OpenSkill] Rebuilt {$processed} matches.");
-        });
+            $result = ['matches' => $processed, 'players' => $this->finalizeRatings($prevGames)];
+            Log::info("[OpenSkill] Rebuilt {$processed} matches.", ['dry_run' => $dryRun]);
+
+            if ($inspect) {
+                $inspect($result);
+            }
+            $dryRun ? DB::rollBack() : DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
+        return $result;
+    }
+
+    // ---------------------------------------------------------------
+    //  Этап 5: якоря, составы на площадке, итоговые рейтинги
+    // ---------------------------------------------------------------
+
+    /** @var array<string,array<int,int>> игры по [направление][игрок] */
+    private array $games = [];
+    private array $gamesSinceAnchor = [];
+    private array $initDone = [];
+    private array $appliedAt = [];
+    /** @var array<string,array<int,array<int,object>>> якоря по [направление][игрок], по возрастанию даты */
+    private array $anchors = [];
+
+    private function loadAnchors(): void
+    {
+        $this->anchors = [];
+        foreach (DB::table('player_rating_anchors')->orderBy('effective_from')->orderBy('id')->get() as $a) {
+            $a->effective_from = \Illuminate\Support\Carbon::parse($a->effective_from)->format('Y-m-d H:i:s');
+            $this->anchors[$a->direction][$a->user_id][] = $a;
+        }
+    }
+
+    /**
+     * Старт игрока при первой игре и ручные правки организатора, наступившие к моменту матча.
+     * Старт: самый надёжный заявленный рейтинг до матча (organizer > test > self > migration, при равенстве — свежий);
+     * нет — 3.00 и σ 8.33. Дальше сбрасывают μ только правки организатора (self/test после первой игры не якоря).
+     */
+    private function applyAnchors(int $uid, string $direction, PlayerCareerStats $cs, string $at): void
+    {
+        $list = $this->anchors[$direction][$uid] ?? [];
+
+        if (!isset($this->initDone[$direction][$uid])) {
+            $pick = null;
+            foreach ($list as $a) {
+                if ($a->effective_from > $at || $a->rating === null) continue;
+                if ($pick === null || PlayerRatingService::sourceRank($a->source) >= PlayerRatingService::sourceRank($pick->source)) {
+                    $pick = $a;
+                }
+            }
+            if ($pick) {
+                $mu = RatingScale::toMu((float) $pick->rating);
+                $sigma = $pick->source === 'organizer' ? (float) config('rating.sigma_manual') : (float) config('rating.sigma_declared');
+            } else {
+                $mu = RatingScale::toMu((float) config('rating.unknown_rating'));
+                $sigma = (float) config('rating.sigma_unknown');
+            }
+            $cs->mu = $mu; $cs->sigma = $sigma; $cs->mu_peak = $mu; $cs->mu_peak_date = null;
+            $this->initDone[$direction][$uid] = true;
+            $this->appliedAt[$direction][$uid] = $at;
+            return;
+        }
+
+        $from = $this->appliedAt[$direction][$uid];
+        $last = null;
+        foreach ($list as $a) {
+            if ($a->source === 'organizer' && $a->rating !== null && $a->effective_from > $from && $a->effective_from <= $at) {
+                $last = $a;
+            }
+        }
+        $this->appliedAt[$direction][$uid] = $at;
+        if ($last) {
+            $cs->mu = RatingScale::toMu((float) $last->rating);
+            $cs->sigma = (float) config('rating.sigma_manual');
+            $this->gamesSinceAnchor[$direction][$uid] = 0;
+        }
+    }
+
+    /** Составы на площадке: [match][team] => [user_id…] (по сетам и заменам); нет записей — ключа нет. */
+    private function loadOnCourt(array $matchIds): array
+    {
+        $out = [];
+        if (!$matchIds) return $out;
+        foreach (array_chunk($matchIds, 2000) as $chunk) {
+            foreach (DB::table('match_set_lineups')->whereIn('match_id', $chunk)->get(['match_id', 'team_id', 'user_id']) as $r) {
+                $out[$r->match_id][$r->team_id][$r->user_id] = true;
+            }
+            foreach (DB::table('match_lineup_events')->whereIn('match_id', $chunk)->whereNotNull('in_user_id')->get(['match_id', 'team_id', 'in_user_id']) as $r) {
+                if (isset($out[$r->match_id][$r->team_id])) {
+                    $out[$r->match_id][$r->team_id][$r->in_user_id] = true;
+                }
+            }
+        }
+        return $out;
+    }
+
+    private function teamIdsOnCourt(int $matchId, int $teamId, array $onCourt): array
+    {
+        if (!empty($onCourt[$matchId][$teamId])) {
+            return array_map('intval', array_keys($onCourt[$matchId][$teamId]));
+        }
+        return array_map('intval', $this->getTeamPlayerIds($teamId));
+    }
+
+    /** Женщины смешанной команды (есть и мужчины и женщины, женщин ≤ мужчин) — им «минус один уровень» в оценке силы. */
+    private function womenToShift(array $ids, array $genders): array
+    {
+        $women = array_values(array_filter($ids, fn ($id) => ($genders[$id] ?? null) === 'f'));
+        $men = count(array_filter($ids, fn ($id) => ($genders[$id] ?? null) === 'm'));
+        return ($men >= 1 && $women && count($women) <= $men) ? $women : [];
+    }
+
+    /** Записать итоговые рейтинги из μ в users (через PlayerRatingService) и итог пересчёта по игрокам. */
+    private function finalizeRatings(array $prevGames): int
+    {
+        $now = now();
+        $count = 0;
+        $seen = [];
+
+        foreach ($this->games as $direction => $byUser) {
+            // правки организатора после последнего матча игрока
+            foreach (array_keys($byUser) as $uid) {
+                $cs = PlayerCareerStats::where('user_id', $uid)->where('direction', $direction)->first();
+                if (!$cs) continue;
+                $before = [$cs->mu, $cs->sigma];
+                $this->applyAnchors((int) $uid, $direction, $cs, '9999-12-31 00:00:00');
+                if ([$cs->mu, $cs->sigma] !== $before) $cs->save();
+
+                $user = User::find($uid);
+                if (!$user) continue;
+                $seen[$direction . ':' . $uid] = true;
+                $sigma = (float) $cs->sigma;
+                $prov = RatingScale::isProvisional($sigma);
+                $rating = RatingScale::toRating((float) $cs->mu);
+                $oldRating = $user->{$direction . '_rating'} !== null ? round((float) $user->{$direction . '_rating'}, 2) : null;
+                $oldLevel = $user->{$direction . '_level'} !== null ? (int) $user->{$direction . '_level'} : null;
+
+                if (($this->gamesSinceAnchor[$direction][$uid] ?? 0) > 0) {
+                    $res = PlayerRatingService::applyFromGames($user, $direction, $rating, $prov);
+                } else {
+                    // последняя точка — правка организатора: рейтинг уже равен ей, меняем только признак
+                    $user->{$direction . '_rating_provisional'} = $prov;
+                    $user->save();
+                    $res = ['after' => $oldRating, 'level_after' => $oldLevel];
+                }
+
+                DB::table('player_rating_recalc')->upsert([[
+                    'user_id' => $uid, 'direction' => $direction,
+                    'level_before' => $oldLevel, 'level_after' => $res['level_after'],
+                    'rating_before' => $oldRating, 'rating_after' => $res['after'],
+                    'games_counted' => $byUser[$uid], 'sigma' => round($sigma, 3), 'provisional' => $prov,
+                    'calculated_at' => $now,
+                ]], ['user_id', 'direction'], ['level_before', 'level_after', 'rating_before', 'rating_after', 'games_counted', 'sigma', 'provisional', 'calculated_at']);
+                $count++;
+            }
+        }
+
+        // у игрока были игры, а теперь нет (матч удалён/отменён) — вернуть рейтинг по заявленному/правке
+        foreach (array_keys($prevGames) as $key) {
+            if (isset($seen[$key])) continue;
+            [$direction, $uid] = explode(':', $key);
+            $user = User::find((int) $uid);
+            if ($user) {
+                $best = null;
+                foreach ($this->anchors[$direction][(int) $uid] ?? [] as $a) {
+                    if ($a->rating !== null) $best = $a; // последняя по дате
+                }
+                if ($best) {
+                    $user->{$direction . '_rating'} = $best->rating;
+                    $user->{$direction . '_rating_source'} = $best->source;
+                    $user->{$direction . '_level'} = LevelScaleService::platformLevelForRating((float) $best->rating);
+                }
+                $user->{$direction . '_rating_provisional'} = false;
+                $user->save();
+            }
+            DB::table('player_rating_recalc')->where('user_id', (int) $uid)->where('direction', $direction)->update(['games_counted' => 0, 'provisional' => false, 'calculated_at' => $now]);
+        }
+
+        return $count;
     }
 
     // ---------------------------------------------------------------
     //  Core algorithm
     // ---------------------------------------------------------------
 
-    private function computeUpdate(array $winnerRatings, array $loserRatings): array
+    /**
+     * @param float $weight   множитель к Δμ и к уменьшению σ (рейтинговая игра — 0.5)
+     * @param int[] $shiftIds игроки, чей вклад в силу команды снижается на «минус один уровень» (смешанные игры);
+     *                        влияет только на оценку силы команд, собственный μ обновляется как обычно
+     */
+    private function computeUpdate(array $winnerRatings, array $loserRatings, float $weight = 1.0, array $shiftIds = [], array $winnerIds = [], array $loserIds = []): array
     {
-        $muW      = array_sum(array_column($winnerRatings, 'mu'));
-        $muL      = array_sum(array_column($loserRatings,  'mu'));
+        $eff = function (array $ratings, array $ids) use ($shiftIds): float {
+            $sum = 0.0;
+            foreach ($ratings as $i => $r) {
+                $mu = $r['mu'];
+                if ($shiftIds && isset($ids[$i]) && in_array($ids[$i], $shiftIds, true)) {
+                    $mu = RatingScale::toMu(LevelScaleService::shiftDownOneLevel(RatingScale::toRating($mu)));
+                }
+                $sum += $mu;
+            }
+            return $sum;
+        };
+        $muW      = $eff($winnerRatings, $winnerIds);
+        $muL      = $eff($loserRatings,  $loserIds);
         $sigmaWsq = array_sum(array_map(fn($r) => $r['sigma'] ** 2, $winnerRatings));
         $sigmaLsq = array_sum(array_map(fn($r) => $r['sigma'] ** 2, $loserRatings));
 
@@ -214,27 +453,20 @@ class TournamentOpenSkillService
         $v   = $this->vFunc($t);
         $w   = $this->wFunc($t, $v);
 
-        $newWinner = [];
-        foreach ($winnerRatings as $r) {
+        $upd = function (array $r, int $sign) use ($c, $cSq, $v, $w, $weight): array {
             $rf  = $r['sigma'] ** 2 / $c;
             $vf  = ($r['sigma'] ** 2 / $cSq) * $w;
-            $newWinner[] = [
-                'mu'    => round($r['mu'] + $rf * $v, 4),
-                'sigma' => round(sqrt(max(self::MIN_SIGMA ** 2, $r['sigma'] ** 2 * (1 - $vf) + self::TAU ** 2)), 4),
+            $newSigma = sqrt(max(self::MIN_SIGMA ** 2, $r['sigma'] ** 2 * (1 - $vf) + self::TAU ** 2));
+            return [
+                'mu'    => round($r['mu'] + $weight * $sign * $rf * $v, 4),
+                'sigma' => round($r['sigma'] - $weight * ($r['sigma'] - $newSigma), 4),
             ];
-        }
+        };
 
-        $newLoser = [];
-        foreach ($loserRatings as $r) {
-            $rf  = $r['sigma'] ** 2 / $c;
-            $vf  = ($r['sigma'] ** 2 / $cSq) * $w;
-            $newLoser[] = [
-                'mu'    => round($r['mu'] - $rf * $v, 4),
-                'sigma' => round(sqrt(max(self::MIN_SIGMA ** 2, $r['sigma'] ** 2 * (1 - $vf) + self::TAU ** 2)), 4),
-            ];
-        }
-
-        return [$newWinner, $newLoser];
+        return [
+            array_map(fn($r) => $upd($r, 1),  $winnerRatings),
+            array_map(fn($r) => $upd($r, -1), $loserRatings),
+        ];
     }
 
     private function vFunc(float $t): float

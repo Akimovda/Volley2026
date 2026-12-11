@@ -119,7 +119,7 @@ class UserMergeService
             $this->mergeLevelVotes($primary->id, $secondary->id);
 
             // 2d. История рейтинга OpenSkill (player_rating_history) — на primary.
-            // TODO этап 5: после объединения пересчитать рейтинг по ОБЩЕЙ истории игр обеих учёток (сейчас — только перенос строк).
+            // Рейтинг по ОБЩЕЙ истории игр обеих учёток — полный пересчёт в очереди после коммита (в конце merge(), этап 5).
             DB::table('player_rating_history')->where('user_id', $secondary->id)->update(['user_id' => $primary->id]);
             // 2e. Одобрения подростков организаторами — secondary → primary (при конфликте сильнее статус).
             \App\Services\MinorsAccessService::mergeUsers((int) $primary->id, (int) $secondary->id);
@@ -462,6 +462,13 @@ class UserMergeService
                 'cancelled_conflicts' => count($result['cancelled_conflicts']),
             ]);
         });
+
+        // Этап 5: рейтинг primary — по объединённой истории игр (полный пересчёт в очереди, после коммита).
+        try {
+            \App\Jobs\RecalculateTournamentRatingsJob::dispatch(null)->afterCommit();
+        } catch (\Throwable $e) {
+            \Log::warning('Merge: ratings recalculation dispatch failed: ' . $e->getMessage());
+        }
 
         return $result;
     }

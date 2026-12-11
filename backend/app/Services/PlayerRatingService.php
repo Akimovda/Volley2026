@@ -102,6 +102,11 @@ class PlayerRatingService
             }
             $rating = round($rating, 2);
         }
+        // Этап 5: после первой учтённой игры самоопределение и тест рейтинг не двигают — дальше его ведут игры
+        // и правки организатора (решение владельца 11.12).
+        if (in_array($source, ['self', 'test'], true) && self::hasGames($user, $d)) {
+            return null;
+        }
         $before = $user->{$d . '_rating'} !== null ? round((float) $user->{$d . '_rating'}, 2) : null;
         $byOther = self::canAdjust($actor, $user);
         $confBefore = [
@@ -297,16 +302,67 @@ class PlayerRatingService
     public static function transferJournal(User $primary, User $secondary): int
     {
         $n = DB::table('player_rating_adjustments')->where('user_id', $secondary->id)->update(['user_id' => $primary->id]);
+        DB::table('player_rating_anchors')->where('user_id', $secondary->id)->update(['user_id' => $primary->id]);
+        DB::table('player_rating_anchors')->where('set_by', $secondary->id)->update(['set_by' => $primary->id]);
+        DB::table('player_rating_recalc')->where('user_id', $secondary->id)->delete();
         DB::table('player_rating_adjustments')->where('set_by', $secondary->id)->update(['set_by' => $primary->id]);
         DB::table('player_rating_adjustments')->where('reverted_by', $secondary->id)->update(['reverted_by' => $primary->id]);
 
         return $n;
     }
 
+    // ───────────────────────── рейтинг из игр (этап 5) ─────────────────────────
+
+    /** Есть ли у игрока по направлению учтённые рейтинговые игры (по итогу последнего пересчёта). */
+    public static function hasGames(object $user, string $direction): bool
+    {
+        return DB::table('player_rating_recalc')->where('user_id', $user->id)
+            ->where('direction', self::dir($direction))->where('games_counted', '>', 0)->exists();
+    }
+
+    /**
+     * Записать рейтинг, посчитанный из игр (OpenSkill). Единственная точка, где source=games; в журнал ручных правок
+     * НЕ пишется. Кэш уровня обновляется. Подросток подтверждается играми, когда рейтинг перестал быть
+     * предварительным (σ ≤ порога); пока предварительный — подтверждение не трогаем (ручное — в любой момент).
+     *
+     * @return array{before:?float, after:?float, level_before:?int, level_after:?int}
+     */
+    public static function applyFromGames(User $user, string $direction, float $rating, bool $provisional): array
+    {
+        $d = self::dir($direction);
+        $rating = round(max(1.0, min(7.0, $rating)), 2);
+        $before = $user->{$d . '_rating'} !== null ? round((float) $user->{$d . '_rating'}, 2) : null;
+        $lvBefore = ($user->{$d . '_level'} ?? null) === null ? null : (int) $user->{$d . '_level'};
+        $lvAfter = LevelScaleService::platformLevelForRating($rating);
+
+        $user->{$d . '_rating'} = $rating;
+        $user->{$d . '_rating_source'} = 'games';
+        $user->{$d . '_level'} = $lvAfter;
+        $user->{$d . '_rating_provisional'} = $provisional;
+        if ($before === null || abs($before - $rating) > 1e-9) {
+            $user->{$d . '_rating_updated_at'} = now();
+        }
+        if (!$provisional && LevelScaleService::isMinor($user) && $user->{$d . '_rating_confirmed_at'} === null) {
+            $user->{$d . '_rating_confirmed_at'} = now();
+            $user->{$d . '_rating_confirmed_by'} = null; // системное подтверждение играми
+        }
+        $user->save();
+
+        return ['before' => $before, 'after' => $rating, 'level_before' => $lvBefore, 'level_after' => $lvAfter];
+    }
+
     // ───────────────────────── журнал и откат ─────────────────────────
 
     private static function log(User $user, string $d, ?float $before, ?float $after, string $source, string $action, ?int $by, array $meta = [], ?int $revertOf = null): int
     {
+        // Якорь для пересчёта истории игр: любая запись в журнал со сменой рейтинга, кроме игр
+        if (in_array($action, ['set', 'revert'], true) && $source !== 'games') {
+            DB::table('player_rating_anchors')->insert([
+                'user_id' => $user->id, 'direction' => $d, 'rating' => $after, 'source' => $source,
+                'effective_from' => now(), 'set_by' => $by, 'created_at' => now(),
+            ]);
+        }
+
         return (int) DB::table('player_rating_adjustments')->insertGetId([
             'user_id' => $user->id, 'direction' => $d, 'rating_before' => $before, 'rating_after' => $after,
             'source' => $source, 'action' => $action, 'set_by' => $by, 'created_at' => now(),
