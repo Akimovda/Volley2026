@@ -1335,4 +1335,5 @@ return [
     'err_rating_order' => 'Minimum rating is higher than maximum',
     'rating_from' => 'from',
     'rating_to' => 'to',
+    'show_desc_rating_label' => 'Rating',
 ];

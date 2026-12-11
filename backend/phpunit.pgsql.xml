@@ -22,6 +22,7 @@
             <file>tests/Feature/PlayerRatingTest.php</file>
             <file>tests/Feature/PlayerRatingGuardsTest.php</file>
             <file>tests/Feature/PlayerRatingMergeTest.php</file>
+            <file>tests/Feature/Stage3RatingAdmissionTest.php</file>
         </testsuite>
     </testsuites>
     <source>

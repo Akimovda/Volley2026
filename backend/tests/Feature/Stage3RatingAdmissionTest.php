@@ -222,4 +222,146 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $equal = implode('|', $this->pair(3.25, 3.25, 6.50));
         $this->assertStringNotContainsString('Сумма рейтингов', $equal);
     }
+
+    public function test_shift_down_one_level_examples(): void
+    {
+        $f = fn ($r) => \App\Services\LevelScaleService::shiftDownOneLevel($r);
+        $this->assertSame(3.75, $f(4.50));
+        $this->assertSame(2.25, $f(3.00));
+        $this->assertSame(1.75, $f(2.25));
+        $this->assertSame(1.00, $f(1.20));
+        $this->assertSame(1.00, $f(1.00));
+        $this->assertSame(1.25, $f(1.75)); // «Начальный+» → «Начальный»: 1.00 + 0.5*0.5
+    }
+
+    public function test_quality_factor_gender_correction_matches_old_logic_on_level_middles(): void
+    {
+        $q = new \App\Services\PlayerQualityService();
+        // середины уровней: 4 (3.00) и 5 (3.75) мужчины, женщина 4 (3.00): женщин <= мужчин → её вклад 2.25
+        $v = $q->compute([
+            ['rating' => 3.00, 'is_female' => false],
+            ['rating' => 3.75, 'is_female' => false],
+            ['rating' => 3.00, 'is_female' => true],
+        ]);
+        $this->assertSame(round((3.00 + 3.75 + 2.25) / 3, 2), $v);
+        // женщин больше мужчин — без понижения
+        $v2 = $q->compute([
+            ['rating' => 3.00, 'is_female' => false],
+            ['rating' => 3.00, 'is_female' => true],
+            ['rating' => 3.00, 'is_female' => true],
+        ]);
+        $this->assertSame(3.00, $v2);
+        // однополая игра (только женщины) — без поправки; без рейтингов — null
+        $this->assertSame(3.00, $q->compute([['rating' => 3.00, 'is_female' => true]]));
+        $this->assertNull($q->compute([['rating' => null, 'is_female' => false]]));
+    }
+
+    public function test_events_filter_intersects_range_and_includes_unlimited(): void
+    {
+        $a = $this->range($this->classic42(), 3.50, 4.99);        // пересекается с 4.00–4.50
+        $b = $this->range($this->classic42(), 1.00, 2.49);        // не пересекается
+        $c = $this->classic42();                                   // без ограничений — подходит всем
+        $q = \App\Models\Event::query()->whereIn('id', [$a->event_id, $b->event_id, $c->event_id]);
+        \App\Services\EventIndexService::applyRatingRangeFilter($q, 'classic', '4.00', '4.50');
+        $ids = $q->pluck('id')->all();
+        $this->assertContains($a->event_id, $ids);
+        $this->assertContains($c->event_id, $ids);
+        $this->assertNotContains($b->event_id, $ids);
+    }
+
+    public function test_fit_line_texts(): void
+    {
+        $occ = $this->range($this->classic42(), 3.50, 4.99);
+        $u = $this->rated(3.62);
+        [$mn, $mx] = \App\Services\RatingRangeService::bounds($occ, $occ->event, 'classic');
+        $fit = \App\Services\RatingRangeService::fitLine($u, 'classic', $mn, $mx);
+        $this->assertTrue($fit['ok']);
+        $this->assertSame('Ваш рейтинг 3.62 — подходит', $fit['text']);
+        $no = \App\Services\RatingRangeService::fitLine($this->rated(2.0), 'classic', $mn, $mx);
+        $this->assertFalse($no['ok']);
+        $this->assertSame('Ваш рейтинг 2.00 — не подходит', $no['text']);
+        $teen = $this->makeUser(['birth_date' => now()->subYears(16)->toDateString()]);
+        P::set($teen, 'classic', 4.5, 'self', $teen);
+        $pend = \App\Services\RatingRangeService::fitLine($teen->fresh(), 'classic', '4.00', '5.00');
+        $this->assertStringContainsString('ждёт подтверждения', $pend['text']);
+        $this->assertNull(\App\Services\RatingRangeService::fitLine($u, 'classic', null, null));
+    }
+
+    public function test_premium_two_pairs_saved_independently(): void
+    {
+        $u = $this->makeUser();
+        $this->makePremium($u);
+        $this->actingAs($u)->post(route('premium.settings.update'), [
+            'weekly_digest' => 1,
+            'notify_classic_rating_min' => '2,50', 'notify_classic_rating_max' => '3.49',
+            'notify_beach_rating_min' => '4.00', 'notify_beach_rating_max' => '',
+        ])->assertSessionHasNoErrors();
+        $sub = DB::table('premium_subscriptions')->where('user_id', $u->id)->first();
+        $this->assertSame('2.50', number_format((float) $sub->notify_classic_rating_min, 2, '.', ''));
+        $this->assertSame('3.49', number_format((float) $sub->notify_classic_rating_max, 2, '.', ''));
+        $this->assertSame('4.00', number_format((float) $sub->notify_beach_rating_min, 2, '.', ''));
+        $this->assertNull($sub->notify_beach_rating_max);
+    }
+
+    public function test_premium_digest_filters_per_direction_by_intersection(): void
+    {
+        $cityId = DB::table('cities')->value('id');
+        $this->assertNotNull($cityId);
+        DB::table('locations')->where('id', $this->locationId())->update(['city_id' => $cityId]);
+
+        $mk = function (string $dir, ?float $min, ?float $max) {
+            $occ = $dir === 'beach' ? $this->beach2x2() : $this->classic42();
+            $occ->event->forceFill([$dir . '_rating_min' => $min, $dir . '_rating_max' => $max])->save();
+            $occ->forceFill(['starts_at' => now('UTC')->addMinutes(5)])->save();
+
+            return $occ->event_id;
+        };
+        $cHit = $mk('classic', 3.50, 4.99);
+        $cMiss = $mk('classic', 5.00, 6.99);
+        $bHit = $mk('beach', 1.00, 2.49);
+        $bMiss = $mk('beach', 4.00, 5.99);
+        $open = $mk('classic', null, null);
+
+        $u = $this->makeUser(['city_id' => $cityId]);
+        $this->makePremium($u);
+        DB::table('premium_subscriptions')->where('user_id', $u->id)->update([
+            'weekly_digest' => true,
+            'notify_classic_rating_min' => 4.00, 'notify_classic_rating_max' => 4.50,   // пересекается с 3.50–4.99
+            'notify_beach_rating_min' => 1.00, 'notify_beach_rating_max' => 2.00,       // пересекается с 1.00–2.49
+        ]);
+
+        \Illuminate\Support\Facades\Artisan::call('premium:weekly-digest');
+        $n = DB::table('user_notifications')->where('user_id', $u->id)->where('type', 'weekly_digest')->first();
+        $this->assertNotNull($n, 'дайджест отправлен');
+        $ids = json_decode(is_string($n->payload) ? $n->payload : json_encode($n->payload), true)['event_ids'] ?? [];
+        foreach ([$cHit, $bHit, $open] as $id) { $this->assertContains($id, $ids); }
+        foreach ([$cMiss, $bMiss] as $id) { $this->assertNotContains($id, $ids); }
+    }
+
+    public function test_teen_level_pending_notifies_organizer_once_per_24h(): void
+    {
+        $occ = $this->range($this->classic42(), 4.00, 5.00);
+        $teen = $this->makeUser(['birth_date' => now()->subYears(16)->toDateString()]);
+        P::set($teen, 'classic', 4.5, 'self', $teen);
+        $teen = $teen->fresh();
+        $svc = app(MinorsAccessService::class);
+        $org = $this->organizer();
+
+        $this->assertTrue($svc->notifyLevelPending($teen, $occ->event, $occ));
+        $this->assertFalse($svc->notifyLevelPending($teen, $occ->event, $occ), 'повтор в пределах 24 ч — без уведомления');
+        $n = DB::table('user_notifications')->where('user_id', $org->id)->where('type', 'minor_level_pending')->get();
+        $this->assertCount(1, $n);
+        $this->assertStringContainsString('Сильный', $n[0]->body);
+
+        // попытка записи без самой записи: подросток виден в списке «Подростки» организатора
+        $rows = MinorsAccessService::unconfirmedLevels([$org->id]);
+        $this->assertTrue($rows->contains(fn ($r) => (int) $r->user->id === (int) $teen->id && $r->direction === 'classic'));
+
+        // подтверждён — больше не «ждёт»: уведомления нет
+        P::confirm($teen, 'classic', $org);
+        $this->assertFalse($svc->notifyLevelPending($teen->fresh(), $occ->event, $occ));
+        // взрослому — никогда
+        $adult = $this->rated(4.5);
+        $this->assertFalse($svc->notifyLevelPending($adult, $occ->event, $occ));
+    }
 }

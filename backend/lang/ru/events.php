@@ -1400,4 +1400,5 @@ return [
     'err_rating_order' => 'Минимальный рейтинг больше максимального',
     'rating_from' => 'от',
     'rating_to' => 'до',
+    'show_desc_rating_label' => 'Рейтинг',
 ];
