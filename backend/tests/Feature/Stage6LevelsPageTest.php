@@ -139,4 +139,31 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $this->assertNotSame('events.player_quality_tip', __('events.player_quality_tip'));
         app()->setLocale('ru');
     }
+
+    /** /players/rating: места — только у игроков с 5+ учтёнными матчами; 1–4 матча — отдельный блок без мест; 0 — не показываем. */
+    public function test_rating_table_splits_ranked_and_preliminary(): void
+    {
+        $mk = function (string $name, int $games, float $rating) {
+            $u = $this->makeUser(['first_name' => $name, 'last_name' => 'Тестов', 'profile_completed_at' => now()]);
+            DB::table('users')->where('id', $u->id)->update(['classic_rating' => $rating, 'classic_rating_games' => $games, 'classic_rating_provisional' => $games > 0 && $games < 5]);
+            DB::table('player_career_stats')->insert(['user_id' => $u->id, 'direction' => 'classic', 'total_matches' => max($games, 1), 'total_wins' => 0, 'mu' => 25, 'sigma' => 8]);
+            return $u;
+        };
+        $mk('Основной', 7, 4.50);
+        $mk('Пятый', 5, 4.00);
+        $mk('Новичокчетыре', 4, 5.10);
+        $mk('Новичокодин', 1, 3.30);
+        $mk('Безматчей', 0, 3.00);
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/players/rating?direction=classic')->assertOk()->getContent();
+        [$main, $prelim] = explode('rating-prelim-title', $html, 2);
+        $this->assertStringContainsString('Основной', $main);
+        $this->assertStringContainsString('Пятый', $main);
+        $this->assertStringNotContainsString('Новичокчетыре', $main);
+        $this->assertStringNotContainsString('Безматчей', $html);
+        $this->assertStringContainsString('Предварительный рейтинг — меньше 5 матчей', $html);
+        // в блоке предварительных: по рейтингу (5.10 выше 3.30), без колонки мест и медалей
+        $this->assertLessThan(strpos($prelim, 'Новичокодин'), strpos($prelim, 'Новичокчетыре'));
+        $this->assertStringNotContainsString('rank-medal', $prelim);
+        $this->assertStringNotContainsString('>#<', substr($prelim, 0, strpos($prelim, '</thead>')));
+    }
 }

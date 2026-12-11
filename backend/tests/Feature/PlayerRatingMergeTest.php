@@ -236,6 +236,8 @@ class PlayerRatingMergeTest extends PgsqlTestCase
                 'user_id' => $u->id, 'direction' => 'beach', 'total_matches' => 3, 'total_wins' => 2,
                 'mu' => 25.0, 'sigma' => 8.0,
             ]);
+            // в таблицу попадают игроки с 5+ учтёнными матчами (этап 5 доработка: остальные — отдельный блок «предварительный»)
+            DB::table('users')->where('id', $u->id)->update(['beach_rating_games' => 6]);
         }
         $html = $this->get('/players/rating?direction=beach')->assertOk()->getContent();
         $this->assertStringContainsString('Настоящий', $html);

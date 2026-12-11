@@ -2,6 +2,8 @@
 return [
     'rating'               => 'Rating',
     'rating_title'         => 'Player Rating',
+    'rating_prelim_title'  => 'Provisional rating — fewer than :n matches',
+    'rating_prelim_hint'   => 'Places and medals appear after :n counted matches. Sorted by rating.',
     'how_rating_works'     => 'How rating works?',
     'conservative_rating'  => 'Rating',
     'mu'                   => 'Skill (μ)',

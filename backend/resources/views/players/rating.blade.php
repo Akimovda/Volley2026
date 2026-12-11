@@ -85,14 +85,26 @@
     </div>
 
     {{-- Таблица --}}
-    @if($players->isEmpty())
+    @php
+        // основная таблица (с местами) + блок «Предварительный рейтинг» (1–4 учтённых матча, без мест и медалей)
+        $__sections = [];
+        if ($players->isNotEmpty()) { $__sections[] = ['rows' => $players, 'ranked' => true]; }
+        if (!$isSeasonMode && ($prelim ?? null) && $prelim->isNotEmpty()) { $__sections[] = ['rows' => $prelim, 'ranked' => false]; }
+    @endphp
+    @if(empty($__sections))
         <div class="alert alert-info">{{ __('players.no_data') }}</div>
     @else
+    @foreach($__sections as $__sec)
+    @php $__rows = $__sec['rows']; $__ranked = $__sec['ranked']; @endphp
+    @if(!$__ranked)
+        <h3 class="mt-3 mb-1 rating-prelim-title">{{ __('players.rating_prelim_title', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}</h3>
+        <p class="f-13 mb-2" style="opacity:.7">{{ __('players.rating_prelim_hint', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}</p>
+    @endif
     <div class="table-scrollable">
         <table class="table f-14">
             <thead>
                 <tr>
-                    <th style="width:32px">{{ __('players.rank') }}</th>
+                    @if($__ranked)<th style="width:32px">{{ __('players.rank') }}</th>@endif
                     <th class="rating-player-cell">{{ __('players.player') }}</th>
                     @if($isSeasonMode)
                         <th>Дивизион</th>
@@ -107,9 +119,9 @@
                 </tr>
             </thead>
             <tbody>
-            @foreach($players as $i => $stat)
+            @foreach($__rows as $i => $stat)
                 @php
-                    $rank = $players->firstItem() + $i;
+                    $rank = $__rows->firstItem() + $i;
                     // публично — рейтинг игрока 1.00–7.00 (из игр), не CR и не Эло
                     $__rd = $isSeasonMode ? ($seasonDirection ?? 'classic') : $direction;
                     $__ru = $isSeasonMode ? ($stat->user ?? null) : null;
@@ -129,6 +141,7 @@
                     $ratio = $conceded > 0 ? round($scored / $conceded, 2) : 1.0;
                 @endphp
                 <tr>
+                    @if($__ranked)
                     <td>
                         @if($rank <= 3)
                             <x-rank-medal :rank="$rank" size="3.2rem" />
@@ -136,6 +149,7 @@
                             <span style="opacity:.5">{{ $rank }}</span>
                         @endif
                     </td>
+                    @endif
                     <td class="rating-player-cell">
                         <a href="{{ route('users.show', $uid) }}" class="blink b-600">
                             {{ trim($lname . ' ' . $fname) ?: '#'.$uid }}
@@ -163,7 +177,8 @@
             </tbody>
         </table>
     </div>
-    {{ $players->links() }}
+    {{ $__rows->links() }}
+    @endforeach
     @endif
 
 </div>
