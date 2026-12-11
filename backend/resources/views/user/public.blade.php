@@ -379,12 +379,7 @@ body.dark .gradient-marker-line,
 										<div class="f-22 l-13">{{ $user->classic_level ?? '—' }}</div>
 										<div class="f-11">{{ level_name($user->classic_level, $levelScope) ?? '—' }}@if($__rt = level_rating_text($user, 'classic')) · {{ $__rt }}@endif</div>
 									</div>
-									@if($__pend = level_pending_text($user, 'classic'))
-									<div class="f-12 text-muted">{{ $__pend }}</div>
-									@can('edit-player-levels')
-									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="classic"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
-									@endcan
-									@endif	
+										
 									<div class="level-level">	
 										<ul class="list">
 											<li>
@@ -402,6 +397,12 @@ body.dark .gradient-marker-line,
 										</ul>
 									</div>
 								</div>
+								<div class="vp-lvl-pend">@if($__pend = level_pending_text($user, 'classic'))
+									<span class="f-12 text-muted">{{ $__pend }}</span>
+									@can('edit-player-levels')
+									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="classic"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
+									@endcan
+									@endif</div>
 							</div>
 						</div>
 						<div class="col-md-6 col-lg-12 col-xl-6">
@@ -415,12 +416,7 @@ body.dark .gradient-marker-line,
 										<div class="f-22 l-13">{{ $user->beach_level ?? '—' }}</div>
 										<div class="f-11">{{ level_name($user->beach_level, $levelScope) ?? '—' }}@if($__rt = level_rating_text($user, 'beach')) · {{ $__rt }}@endif</div>
 									</div>
-									@if($__pend = level_pending_text($user, 'beach'))
-									<div class="f-12 text-muted">{{ $__pend }}</div>
-									@can('edit-player-levels')
-									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="beach"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
-									@endcan
-									@endif	
+										
 									<div class="level-level">	
 										<ul class="list">
 											<li>
@@ -441,7 +437,13 @@ body.dark .gradient-marker-line,
 											</li>
 										</ul>
 									</div>
-								</div>								
+								</div>
+								<div class="vp-lvl-pend">@if($__pend = level_pending_text($user, 'beach'))
+									<span class="f-12 text-muted">{{ $__pend }}</span>
+									@can('edit-player-levels')
+									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="beach"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
+									@endcan
+									@endif</div>								
 							</div>
 						</div>
 					</div>

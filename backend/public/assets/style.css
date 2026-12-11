@@ -5134,6 +5134,15 @@ body.dark .info-tip-content .level-tip-row + .level-tip-row {
 .level-wrap {
 	display: flex;
 }
+.vp-lvl-pend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .8rem 1.2rem;
+}
+.vp-lvl-pend > * {
+	margin-top: 1rem;
+}
 .level-levelmark {
 	height: 12rem;
 	width: 12rem;
