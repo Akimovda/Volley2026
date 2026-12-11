@@ -52,33 +52,23 @@
 
                 {{-- Фильтр по уровню --}}
                 <div class="ramka" style="margin-bottom:2rem;">
-                    <h2 class="-mt-05">🎯 Фильтр по уровню игры</h2>
+                    <h2 class="-mt-05">🎯 Фильтр по рейтингу игры</h2>
                     <div class="f-15 mb-2" style="opacity:.6;">
-                        Получайте уведомления только об играх вашего уровня
+                        Получайте уведомления только об играх с подходящим рейтингом (например, 2.50–3.49)
                     </div>
 
                     <div class="row row2">
                         <div class="col-6">
-                            <label class="f-15 mb-05">Уровень от</label>
-                            <select name="notify_level_min">
-                                <option value="">Любой</option>
-                                @for($i = 1; $i <= 10; $i++)
-                                <option value="{{ $i }}" {{ $sub->notify_level_min == $i ? 'selected' : '' }}>
-                                    {{ $i }}
-                                </option>
-                                @endfor
-                            </select>
+                            <label class="f-15 mb-05">Рейтинг от</label>
+                            <input type="text" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="1.00" class="vp-rr-input"
+                                   name="notify_rating_min" value="{{ old('notify_rating_min', $sub->notify_rating_min !== null ? number_format((float) $sub->notify_rating_min, 2, '.', '') : '') }}">
+                            @error('notify_rating_min')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-6">
-                            <label class="f-15 mb-05">Уровень до</label>
-                            <select name="notify_level_max">
-                                <option value="">Любой</option>
-                                @for($i = 1; $i <= 10; $i++)
-                                <option value="{{ $i }}" {{ $sub->notify_level_max == $i ? 'selected' : '' }}>
-                                    {{ $i }}
-                                </option>
-                                @endfor
-                            </select>
+                            <label class="f-15 mb-05">Рейтинг до</label>
+                            <input type="text" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="7.00" class="vp-rr-input"
+                                   name="notify_rating_max" value="{{ old('notify_rating_max', $sub->notify_rating_max !== null ? number_format((float) $sub->notify_rating_max, 2, '.', '') : '') }}">
+                            @error('notify_rating_max')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
                         </div>
                     </div>
                 </div>

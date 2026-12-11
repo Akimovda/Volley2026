@@ -362,6 +362,14 @@
 				<a href="{{ $_profileUrl }}" class="btn btn-small btn-primary">{{ __('events.sp_btn_complete_profile') }}</a>
 			</div>
 		</div>
+		@elseif (($join->meta['minor_gate'] ?? null) === 'request_needed')
+		<div class="alert alert-info mt-1">
+			{{ $join->errors[0] ?? __('levelscheme.minor_need_approval') }}
+			<form method="POST" action="{{ $joinAction ?? route('occurrences.join', $occurrence) }}" data-ajax-join class="mt-1">
+				@csrf
+				<button type="submit" class="btn btn-small btn-primary">{{ __('levelscheme.minor_send_request_btn') }}</button>
+			</form>
+		</div>
 		@elseif (!empty($join->errors))
 		<div class="alert alert-info mt-1">
 			{{ $join->errors[0] }}

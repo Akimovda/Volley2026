@@ -685,11 +685,10 @@
                                                 >
                                                     <label>{{ __('events.tournament_rating_sum') }}</label>
                                                     <input
-													type="number"
+													type="text"
+													inputmode="decimal"
 													name="tournament_max_rating_sum"
 													id="tournament_max_rating_sum"
-													min="0"
-													max="100000"
 													value="{{ $tournamentMaxRatingSum }}"
 													class="w-full rounded-lg border-gray-200"
 													placeholder="{{ __('events.tournament_rating_ph') }}"
@@ -852,7 +851,7 @@
 													<div class="custom-radio"></div>
 													<span>{{ __('events.age_policy_any') }}</span>
 												</label>
-												
+												@include('events._partials.minors_policy', ['minorsPolicy' => old('minors_policy', $prefill['minors_policy'] ?? 'approval')])
 											</div>	
 										</div>
 										
@@ -981,10 +980,10 @@
 										
 										{{-- Levels --}}
 										@php
-										$classicMin = old('classic_level_min', $prefill['classic_level_min'] ?? null);
-										$classicMax = old('classic_level_max', $prefill['classic_level_max'] ?? null);
-										$beachMin   = old('beach_level_min',   $prefill['beach_level_min'] ?? null);
-										$beachMax   = old('beach_level_max',   $prefill['beach_level_max'] ?? null);
+										$classicMin = $prefill['classic_rating_min'] ?? null;
+										$classicMax = $prefill['classic_rating_max'] ?? null;
+										$beachMin   = $prefill['beach_rating_min'] ?? null;
+										$beachMax   = $prefill['beach_rating_max'] ?? null;
 										@endphp
 										
 										<div class="col-md-6">
@@ -993,56 +992,14 @@
 												<div id="levels_classic" data-show-if="direction=classic">
 													<label>{{ __('events.level_classic_title') }}</label>
 													<hr class="mb-1">
-													<div class="row">
-														<div class="col-6">
-															<label>{{ __('events.level_from') }} </label>
-															<select name="classic_level_min" id="classic_level_min" class="w-full rounded-lg border-gray-200">
-																<option value="">—</option>
-																@foreach (level_numbers() as $i)
-																<option value="{{ $i }}" @selected((string)$classicMin === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endforeach
-															</select>
-														</div>
-														
-														<div class="col-6">
-															<label>{{ __('events.level_to') }} </label>
-															<select name="classic_level_max" id="classic_level_max" class="w-full rounded-lg border-gray-200">
-																<option value="">—</option>
-																@foreach (level_numbers() as $i)
-																<option value="{{ $i }}" @selected((string)$classicMax === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endforeach
-															</select>
-														</div>
-													</div>
+													@include('events._partials.rating_range_fields', ['dir' => 'classic', 'min' => $classicMin, 'max' => $classicMax])
 												</div>
 												
 												
 												<div id="levels_beach" data-show-if="direction=beach">
 													<label>{{ __('events.level_beach_title') }}</label>
 													<hr class="mb-1">
-													<div class="row">
-														<div class="col-6">
-															<label>{{ __('events.level_from') }} </label>
-															<select name="beach_level_min" id="beach_level_min" class="w-full rounded-lg border-gray-200">
-																<option value="">-</option>
-																@foreach (level_numbers() as $i)
-																<option value="{{ $i }}" @selected((string)$beachMin === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endforeach
-															</select>
-															@error('beach_level_min')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
-														</div>
-														
-														<div class="col-6">
-															<label>{{ __('events.level_to') }} </label>
-															<select name="beach_level_max" id="beach_level_max" class="w-full rounded-lg border-gray-200">
-																<option value="">-</option>
-																@foreach (level_numbers() as $i)
-																<option value="{{ $i }}" @selected((string)$beachMax === (string)$i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-																@endforeach
-															</select>
-															@error('beach_level_max')<div class="text-xs text-red-600 mt-1">{{ $message }}</div>@enderror
-														</div>
-													</div>
+													@include('events._partials.rating_range_fields', ['dir' => 'beach', 'min' => $beachMin, 'max' => $beachMax])
 												</div>
 												@error('direction')
 												<div class="text-xs text-red-600 mt-1">{{ $message }}</div>
@@ -1055,17 +1012,6 @@
 											</div>
 										</div>
 
-										<script>
-										// Терминология уровней (питерская/стандартная) для 4 select'ов выше.
-										// $levelScope здесь — по городу организатора (до выбора локации);
-										// смена города на step2 (events-create.js, applySelected()) может
-										// перерисовать эти названия под выбранный город без перезагрузки.
-										window.__levelTerminologyNames = {
-											standard: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
-											spb: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
-											intl: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
-										};
-										</script>
 
 										{{-- allow_registration --}}
 										<div class="col-md-6">

@@ -1093,6 +1093,61 @@ final class UserNotificationService
             ->first();
     }
 
+    /** Подросток хочет записаться на ВЗРОСЛОЕ мероприятие — организатору и помощникам (кнопка «Открыть список»). */
+    public function createMinorAccessRequestedNotification(int $deciderId, User $teen, Event $event, string $direction): UserNotification
+    {
+        $age = \App\Services\MinorsAccessService::ageAt($teen, $event->starts_at ? \Illuminate\Support\Carbon::parse($event->starts_at, 'UTC') : null) ?? 0;
+        $name = trim(($teen->first_name ?? '') . ' ' . ($teen->last_name ?? '')) ?: ($teen->name ?? ('#' . $teen->id));
+        $lvl = (int) ($teen->{($direction === 'beach' ? 'beach' : 'classic') . '_level'} ?? 0);
+        $levelText = $lvl ? level_name($lvl, level_terminology_scope_for_user($teen)) : '—';
+        $levelRating = level_rating_text($teen, $direction === 'beach' ? 'beach' : 'classic');
+        if ($levelRating !== '') {
+            $levelText .= ' · ' . $levelRating;
+        }
+
+        return $this->create(
+            userId: $deciderId,
+            type: 'minor_access_requested',
+            title: __('levelscheme.minor_notify_title', [], 'ru'),
+            body: __('levelscheme.minor_notify_body', [
+                'name' => $name,
+                'age' => trans_choice('levelscheme.minor_age', $age, ['n' => $age], 'ru'),
+                'title' => (string) $event->title,
+                'level' => $levelText,
+                'dir' => __('levelscheme.dir_' . ($direction === 'beach' ? 'beach' : 'classic') . '_short', [], 'ru'),
+            ], 'ru'),
+            payload: [
+                'event_id' => (int) $event->id,
+                'user_id' => (int) $teen->id,
+                'button_text' => __('levelscheme.minor_notify_button', [], 'ru'),
+                'button_url' => route('org.minors'),
+            ],
+            channels: ['in_app', 'telegram', 'vk', 'max']
+        );
+    }
+
+    /** Решение организатора — подростку: «одобрил — можете записываться» / «не одобрил». */
+    public function createMinorAccessDecisionNotification(\App\Models\OrganizerMinorApproval $approval, bool $approved): UserNotification
+    {
+        $org = User::query()->find($approval->organizer_id);
+        $orgName = trim(($org->first_name ?? '') . ' ' . ($org->last_name ?? '')) ?: ($org->name ?? 'Организатор');
+        $event = $approval->requested_event_id ? Event::query()->find($approval->requested_event_id) : null;
+        $key = $approved ? 'ok' : 'no';
+
+        return $this->create(
+            userId: (int) $approval->user_id,
+            type: 'minor_access_decision',
+            title: __('levelscheme.minor_decision_' . $key . '_title', [], 'ru'),
+            body: __('levelscheme.minor_decision_' . $key . '_body', ['org' => $orgName], 'ru'),
+            payload: array_filter([
+                'event_id' => $event?->id,
+                'button_text' => $approved && $event ? 'К мероприятию' : null,
+                'button_url' => $approved && $event ? url('/events/' . $event->id) : null,
+            ]),
+            channels: ['in_app', 'telegram', 'vk', 'max']
+        );
+    }
+
     /** Каналы доставки уведомлений организатору о записях: канал/группа вместо личных (или вместе с ними). */
     public function organizerRegistrationChannels(int $userId): array
     {

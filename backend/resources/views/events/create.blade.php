@@ -80,8 +80,8 @@ $step1Fields = [
 'game_subtype','game_min_players','game_max_players',
 'game_libero_mode','game_registration_by_positions',
 'game_gender_policy','game_gender_limited_side','game_gender_limited_max','game_gender_limited_positions',
-'classic_level_min','classic_level_max',
-'beach_level_min','beach_level_max',
+'classic_rating_min','classic_rating_max',
+'beach_rating_min','beach_rating_max',
 'allow_registration',
 'age_policy','is_snow','is_outdoor','collect_stats','stats_rated','track_lineup',
 ];
@@ -507,7 +507,6 @@ if ($initialStep < 1 || $initialStep > 3) {
 	<script src="/assets/org.js"></script>
 	<script>
 		window.volleyballConfig = @json($volleyballConfig);
-		window.VP_CHILD_LEVELS = @json(array_map('strval', child_event_levels()));
 	</script>
 	{{-- Page JS --}}
 	<script src="/js/config/volleyball-config.js"></script>

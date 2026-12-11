@@ -446,30 +446,33 @@ class TournamentLeagueService
         $agePolicy = $event->age_policy ?? 'any';
         $gender    = strtolower((string)($user->gender ?? ''));
 
-        // ── Уровень ──────────────────────────────────────────────────────────
-        if ($direction === 'beach') {
-            $lvMin = $event->beach_level_min;
-            $lvMax = $event->beach_level_max;
-            $level = \App\Services\LevelScaleService::effectiveLevel($user, 'beach');
-        } else {
-            $lvMin = $event->classic_level_min;
-            $lvMax = $event->classic_level_max;
-            $level = \App\Services\LevelScaleService::effectiveLevel($user, 'classic');
+        // ── Уровень (рейтинг по диапазону мероприятия) ───────────────────────
+        $rrDir = $direction === 'beach' ? 'beach' : 'classic';
+        [$lvMin, $lvMax] = \App\Services\RatingRangeService::bounds(null, $event, $rrDir);
+        $rrSt = \App\Services\RatingRangeService::check($user, $rrDir, $lvMin, $lvMax);
+        $rrNow = \App\Services\PlayerRatingService::effectiveRating($user, $rrDir);
+        $rrNowTxt = $rrNow === null ? '' : number_format($rrNow, 2, '.', '');
+        if ($rrSt === \App\Services\RatingRangeService::TOO_LOW) {
+            return "рейтинг ({$rrNowTxt}) ниже минимального ({$lvMin})";
         }
-        if (!is_null($level)) {
-            if (!is_null($lvMin) && $level < $lvMin) {
-                return "уровень ({$level}) ниже минимального ({$lvMin})";
-            }
-            if (!is_null($lvMax) && $level > $lvMax) {
-                return "уровень ({$level}) выше максимального ({$lvMax})";
-            }
+        if ($rrSt === \App\Services\RatingRangeService::TOO_HIGH) {
+            return "рейтинг ({$rrNowTxt}) выше максимального ({$lvMax})";
+        }
+        if ($rrSt === \App\Services\RatingRangeService::PENDING) {
+            return __('levelscheme.err_level_pending');
         }
 
         // ── Возраст ───────────────────────────────────────────────────────────
         if (in_array($agePolicy, ['adult', 'child'], true) && $user->birth_date) {
             $age = Carbon::parse($user->birth_date)->diffInYears(now());
             if ($agePolicy === 'adult' && $age < 18) {
-                return 'только для совершеннолетних (18+)';
+                $minor = app(\App\Services\MinorsAccessService::class)->evaluate($user, $event, null, false);
+                if ($minor['status'] === \App\Services\MinorsAccessService::STRICT) {
+                    return 'только для совершеннолетних (18+)';
+                }
+                if ($minor['status'] !== \App\Services\MinorsAccessService::PASS) {
+                    return __('levelscheme.minor_team_wait');
+                }
             }
             if ($agePolicy === 'child' && $age >= 18) {
                 return 'только для несовершеннолетних';

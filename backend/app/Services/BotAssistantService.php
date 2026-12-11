@@ -303,21 +303,9 @@ final class BotAssistantService
         // Уровень: occurrence переопределяет event (как в Guard)
         $direction = $event->direction ?? 'classic';
 
-        if ($direction === 'beach') {
-            $levelMin = $occurrence->beach_level_min ?? $event->beach_level_min;
-            $levelMax = $occurrence->beach_level_max ?? $event->beach_level_max;
-        } else {
-            $levelMin = $occurrence->classic_level_min ?? $event->classic_level_min;
-            $levelMax = $occurrence->classic_level_max ?? $event->classic_level_max;
-        }
-
-        $levelExpr = \App\Services\LevelScaleService::effectiveLevelSql($direction === 'beach' ? 'beach' : 'classic', 'users');
-        if ($levelMin) {
-            $query->whereRaw("$levelExpr >= ?", [(int) $levelMin]);
-        }
-        if ($levelMax) {
-            $query->whereRaw("$levelExpr <= ?", [(int) $levelMax]);
-        }
+        [$ratingMin, $ratingMax] = \App\Services\RatingRangeService::bounds($occurrence, $event, $direction === 'beach' ? 'beach' : 'classic');
+        [$ratingSql, $ratingBind] = \App\Services\RatingRangeService::sqlCondition($direction === 'beach' ? 'beach' : 'classic', $ratingMin, $ratingMax, 'users');
+        $query->whereRaw($ratingSql, $ratingBind);
 
         return $query->inRandomOrder()->limit($count)->get();
     }

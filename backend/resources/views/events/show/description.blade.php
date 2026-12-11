@@ -160,8 +160,11 @@
 						
 						{{-- УРОВЕНЬ --}}
 						@php
-						$levelMin = $event->classic_level_min ?? $event->beach_level_min;
-						$levelMax = $event->classic_level_max ?? $event->beach_level_max;
+						$__rrD = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
+						$__rrMin = $event->{$__rrD . '_rating_min'};
+						$__rrMax = $event->{$__rrD . '_rating_max'};
+						$levelMin = rating_bound_level($__rrMin);
+						$levelMax = rating_bound_level($__rrMax);
 						$levelScope = level_terminology_scope_for_event($event);
 						@endphp
 						<div class="event-row between" style="flex-wrap: wrap;gap:.5rem;">
@@ -175,6 +178,7 @@
 									<span style="opacity:.5;"> – </span>
 									<span class="level-color-badge" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
 									@endif
+								<span class="f-13 text-muted"> · {{ rating_range_text($__rrMin, $__rrMax) }}</span>
 								@else
 									<span class="level-color-badge" style="color:#888;font-weight:700;">{{ __('events.show_desc_level_any') }}</span>
 								@endif
@@ -258,8 +262,11 @@
 					@endif
 
 					@php
-					$levelMin = $event->classic_level_min ?? $event->beach_level_min;
-					$levelMax = $event->classic_level_max ?? $event->beach_level_max;
+					$__rrD = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
+					$__rrMin = $event->{$__rrD . '_rating_min'};
+					$__rrMax = $event->{$__rrD . '_rating_max'};
+					$levelMin = rating_bound_level($__rrMin);
+					$levelMax = rating_bound_level($__rrMax);
 					$levelScope = level_terminology_scope_for_event($event);
 					@endphp
 					<div class="event-row" style="flex-direction:column;gap:.5rem;">
@@ -273,6 +280,7 @@
 					<span style="opacity:.5;"> – </span>
 					<span class="level-color-badge" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
 					@endif
+					<span class="f-13 text-muted"> · {{ rating_range_text($__rrMin, $__rrMax) }}</span>
 					@else
 					<span class="level-color-badge" style="color:#888;font-weight:700;">{{ __('events.show_desc_level_any') }}</span>
 					@endif

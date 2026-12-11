@@ -462,7 +462,22 @@
                 $age = \Illuminate\Support\Carbon::parse($birthDate)
                          ->diffInYears(\Illuminate\Support\Carbon::parse($occurrence->starts_at, 'UTC'));
                 if ($agePolicy === 'adult') {
-                    if ($age < 18) {
+                    if ($age < 18 && $event) {
+                        // подросток на взрослом мероприятии: строго 18+ / по одобрению организатора (MinorsAccessService)
+                        $minor = app(\App\Services\MinorsAccessService::class)->evaluate($user, $event, $occurrence, false);
+                        switch ($minor['status']) {
+                            case \App\Services\MinorsAccessService::STRICT:
+                                return (object)['allowed' => false, 'code' => 'age_blocked',
+                                    'message' => __('🔞 Это мероприятие только для взрослых (18+)')];
+                            case \App\Services\MinorsAccessService::REQUEST_NEEDED:
+                                // кнопка «Записаться» активна: нажатие создаёт запрос организатору; уровень проверит организатор
+                                return (object)['allowed' => true, 'code' => 'minor_request', 'message' => $minor['message']];
+                            case \App\Services\MinorsAccessService::PASS:
+                                break; // одобрен — дальше обычная проверка диапазона
+                            default:
+                                return (object)['allowed' => false, 'code' => 'minor_' . $minor['status'], 'message' => $minor['message']];
+                        }
+                    } elseif ($age < 18) {
                         return (object)['allowed' => false, 'code' => 'age_blocked',
                             'message' => __('🔞 Это мероприятие только для взрослых (18+)')];
                     }
@@ -480,29 +495,22 @@
                 }
             }
         
-            // --- Уровень ---
-            if ($dir === 'beach') {
-                $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'beach'); // подросток без подтверждения — потолок
-                $lvMin = $occurrence->effectiveBeachLevelMin();
-                $lvMax = $occurrence->effectiveBeachLevelMax();
-            } else {
-                $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'classic');
-                $lvMin = $occurrence->effectiveClassicLevelMin();
-                $lvMax = $occurrence->effectiveClassicLevelMax();
+            // --- Рейтинг (диапазон мероприятия; подросток без подтверждения — потолок 3.49) ---
+            $rrDir = $dir === 'beach' ? 'beach' : 'classic';
+            [$rMin, $rMax] = $occurrence->ratingBounds($rrDir);
+            $rrStatus = \App\Services\RatingRangeService::check($user, $rrDir, $rMin, $rMax);
+            if ($rrStatus === \App\Services\RatingRangeService::TOO_HIGH) {
+                return (object)['allowed' => false, 'code' => 'level_too_high',
+                    'message' => __('😎 Вы слишком крут(а) для этого мероприятия!')];
             }
-        
-            $hasRestriction = !is_null($lvMin) || !is_null($lvMax);
-        
-            if ($hasRestriction && !is_null($userLevel)) {
-                if (!is_null($lvMax) && $userLevel > $lvMax) {
-                    return (object)['allowed' => false, 'code' => 'level_too_high',
-                        'message' => __('😎 Вы слишком крут(а) для этого мероприятия!')];
-                }
-               if (!is_null($lvMin) && $userLevel < $lvMin) {
+            if ($rrStatus === \App\Services\RatingRangeService::TOO_LOW) {
                 return (object)['allowed' => false, 'code' => 'level_too_low',
                     'message' => __('😥 Вы ещё не готовы для этого мероприятия!')];
             }
-        }
+            if ($rrStatus === \App\Services\RatingRangeService::PENDING) {
+                return (object)['allowed' => false, 'code' => 'level_pending',
+                    'message' => __('levelscheme.err_level_pending')];
+            }
 
         // --- Гендерное окно регистрации ---
         $gs = $event?->gameSettings ?? null;
@@ -906,7 +914,12 @@
 
 			if ($policy === 'adult') {
 				if ($age < 18) {
-					$result->errors[] = 'Это мероприятие только для взрослых (18+).';
+					// подросток: строго 18+ / по одобрению организатора; побочных эффектов нет — запрос создаёт EventRegistrationController
+					$minor = app(\App\Services\MinorsAccessService::class)->evaluate($user, $event, $occurrence, false);
+					if ($minor['status'] !== \App\Services\MinorsAccessService::PASS) {
+						$result->errors[] = (string) $minor['message'];
+						$result->meta['minor_gate'] = $minor['status'];
+					}
 				}
 				return;
 			}
@@ -1179,28 +1192,22 @@
 			
 			$direction = (string) ($event->direction ?? 'classic');
 			
-			if ($direction === 'beach') {
-				$userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'beach'); // подросток без подтверждения — потолок
-				$min = $occurrence->effectiveBeachLevelMin();
-				$max = $occurrence->effectiveBeachLevelMax();
-			} else {
-				$userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'classic');
-				$min = $occurrence->effectiveClassicLevelMin();
-				$max = $occurrence->effectiveClassicLevelMax();
-			}
-			
-			$hasRestriction = !is_null($min) || !is_null($max);
-			
-			if ($hasRestriction && is_null($userLevel)) {
+			$rrDir = $direction === 'beach' ? 'beach' : 'classic';
+			[$min, $max] = $occurrence->ratingBounds($rrDir);
+			$status = \App\Services\RatingRangeService::check($user, $rrDir, $min, $max);
+
+			if ($status === \App\Services\RatingRangeService::NO_RATING) {
 				$result->errors[] = 'Для записи необходимо указать игровой уровень.';
 				return;
 			}
-			
-			if (!is_null($min) && $userLevel < $min) {
+			if ($status === \App\Services\RatingRangeService::PENDING) {
+				$result->errors[] = __('levelscheme.err_level_pending');
+				return;
+			}
+			if ($status === \App\Services\RatingRangeService::TOO_LOW) {
 				$result->errors[] = 'Ваш уровень ниже допустимого для этого мероприятия.';
 			}
-			
-			if (!is_null($max) && $userLevel > $max) {
+			if ($status === \App\Services\RatingRangeService::TOO_HIGH) {
 				$result->errors[] = 'Ваш уровень выше допустимого для этого мероприятия.';
 			}
 		}

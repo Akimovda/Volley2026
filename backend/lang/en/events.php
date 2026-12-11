@@ -656,8 +656,8 @@ return [
     'tournament_total_max'   => 'Max total players',
     'tournament_total_hint'  => 'Main squad + max reserves.',
     'tournament_rating_sum'  => 'Rating sum cap',
-    'tournament_rating_ph'   => 'e.g. 12',
-    'tournament_rating_hint' => 'Max sum of player ratings on a team. Limits strong rosters for fair play. Leave empty if not needed.',
+    'tournament_rating_ph'   => 'e.g. 7.00',
+    'tournament_rating_hint' => 'Max sum of both players\' ratings in a pair (e.g. two players at 3.50 = 7.00). Limits strong pairs for fair play. Leave empty if not needed.',
     'tournament_notifs'      => 'Notifications',
     'tournament_captain_confirms' => 'Captain confirms members',
     'tournament_auto_submit' => 'Auto-submit application when roster is ready',
@@ -1332,4 +1332,7 @@ return [
     'auto_quorum_notify_body' => '“:title”: was :from :from_unit, now :to. Moved from the waitlist to the main roster: :promoted :players.',
     'auto_quorum_notify_button' => 'Open registrations',
     'auto_quorum_expanded_badge' => 'Expanded to :teams :unit (:datetime)',
+    'err_rating_order' => 'Minimum rating is higher than maximum',
+    'rating_from' => 'from',
+    'rating_to' => 'to',
 ];

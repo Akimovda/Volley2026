@@ -89,13 +89,13 @@ class TournamentTeamDistributionService
 
         // Уровень игрока для режима 'level' (неизвестный — средний по выборке).
         $levelDir = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
-        $knownLevels = $usersById->map(fn ($u) => \App\Services\LevelScaleService::effectiveLevel($u, $levelDir))
+        $knownLevels = $usersById->map(fn ($u) => \App\Services\PlayerRatingService::effectiveRating($u, $levelDir))
             ->filter(fn ($l) => $l !== null && $l !== '')
             ->map(fn ($l) => (float) $l);
         $avgLevel = $knownLevels->isNotEmpty() ? (float) $knownLevels->avg() : 0.0;
         $levelOf = function (int $id) use ($usersById, $levelDir, $avgLevel): float {
             $u = $usersById->get($id);
-            $l = $u ? \App\Services\LevelScaleService::effectiveLevel($u, $levelDir) : null;
+            $l = $u ? \App\Services\PlayerRatingService::effectiveRating($u, $levelDir) : null;
             return ($l === null || $l === '') ? $avgLevel : (float) $l;
         };
         // По убыванию уровня, равные — в случайном порядке.

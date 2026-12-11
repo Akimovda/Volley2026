@@ -662,8 +662,8 @@ return [
     'tournament_total_max'   => 'Макс. всего игроков',
     'tournament_total_hint'  => 'Основной состав + максимум запасных.',
     'tournament_rating_sum'  => 'Лимит суммы рейтинга',
-    'tournament_rating_ph'   => 'Например 12',
-    'tournament_rating_hint' => 'Максимальная сумма рейтингов всех игроков команды. Ограничивает сильные составы для честной игры. Оставьте пустым если не нужно.',
+    'tournament_rating_ph'   => 'Например 7.00',
+    'tournament_rating_hint' => 'Максимальная сумма рейтингов обоих игроков пары (например, два игрока по 3.50 — 7.00). Ограничивает сильные составы для честной игры. Оставьте пустым, если не нужно.',
     'tournament_notifs'      => 'Уведомления',
     'tournament_captain_confirms' => 'Капитан подтверждает участников',
     'tournament_auto_submit' => 'Автоматически подавать заявку, когда состав готов',
@@ -1397,4 +1397,7 @@ return [
     'auto_quorum_notify_body' => '«:title»: было :from :from_unit, стало :to. Из листа ожидания в основной состав переведено :promoted :players.',
     'auto_quorum_notify_button' => 'Открыть записи',
     'auto_quorum_expanded_badge' => 'Расширено до :teams :unit (:datetime)',
+    'err_rating_order' => 'Минимальный рейтинг больше максимального',
+    'rating_from' => 'от',
+    'rating_to' => 'до',
 ];

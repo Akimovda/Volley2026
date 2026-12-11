@@ -79,10 +79,10 @@ class WidgetEventsService
                     'events.price_minor',
                     'events.price_currency',
                     'events.price_text',
-                    'events.classic_level_min',
-                    'events.classic_level_max',
-                    'events.beach_level_min',
-                    'events.beach_level_max',
+                    'events.classic_rating_min',
+                    'events.classic_rating_max',
+                    'events.beach_rating_min',
+                    'events.beach_rating_max',
                     'locations.name as location_name',
                     'locations.address as location_address',
                     'cities.name as city_name',
@@ -121,8 +121,10 @@ class WidgetEventsService
 
                 // Уровень
                 $dir = $occ->direction ?? 'classic';
-                $lvMin = $dir === 'beach' ? $occ->beach_level_min : $occ->classic_level_min;
-                $lvMax = $dir === 'beach' ? $occ->beach_level_max : $occ->classic_level_max;
+                $rMin = $dir === 'beach' ? $occ->beach_rating_min : $occ->classic_rating_min;
+                $rMax = $dir === 'beach' ? $occ->beach_rating_max : $occ->classic_rating_max;
+                $lvMin = rating_bound_level($rMin);
+                $lvMax = rating_bound_level($rMax);
                 $levelScope = level_terminology_scope_for_region($occ->city_region ?? null, $occ->city_country ?? null);
 
                 // Цена
@@ -144,6 +146,7 @@ class WidgetEventsService
                     'slots_info' => $slotsInfo,
                     'organizer_id' => (int) $userId ?: null,
                     'level_min'  => $lvMin,
+                    'rating_text' => rating_range_text($rMin, $rMax),
                     'level_max'  => $lvMax,
                     'level_scope' => $levelScope,
                     'price'      => $priceLabel,

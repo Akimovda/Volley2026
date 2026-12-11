@@ -35,57 +35,18 @@ class EventRulesService
         }
     }
 
-    /**
-     * Проверка уровней пляжного волейбола
-     */
-    public function assertBeachLevelsIfNeeded(array $data, string $direction): void
-    {
-        if ($direction !== 'beach') {
-            return;
-        }
-
-        $withMinors = (bool)($data['with_minors'] ?? false);
-
-        $allowedLevels = $withMinors
-            ? child_event_levels()
-            : level_numbers();
-
-        foreach (['beach_level_min', 'beach_level_max'] as $field) {
-
-            if (!array_key_exists($field, $data)) {
-                continue;
-            }
-
-            $value = $data[$field];
-
-            if ($value === null || $value === '') {
-                continue;
-            }
-
-            if (!in_array((int)$value, $allowedLevels, true)) {
-
-                throw ValidationException::withMessages([
-                    $field => [
-                        $withMinors
-                            ? 'Для пляжа "с несовершеннолетними" допустимы уровни только 1, 2 или 4.'
-                            : 'Для пляжа без несовершеннолетних допустимы уровни 1–7.'
-                    ]
-                ]);
-            }
-        }
-    }
     public function normalizeLevelsByDirection(array $data): array
         {
             $direction = $data['direction'] ?? null;
         
             if ($direction === 'classic') {
-                $data['beach_level_min'] = null;
-                $data['beach_level_max'] = null;
+                $data['beach_rating_min'] = null;
+                $data['beach_rating_max'] = null;
             }
         
             if ($direction === 'beach') {
-                $data['classic_level_min'] = null;
-                $data['classic_level_max'] = null;
+                $data['classic_rating_min'] = null;
+                $data['classic_rating_max'] = null;
             }
         
             return $data;

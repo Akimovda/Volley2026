@@ -126,7 +126,7 @@ class NotifyCityAboutNewEventJob implements ShouldQueue
     }
 
     /**
-     * Ограничивает получателей диапазоном уровней мероприятия: classic_level для классики, beach_level для пляжки
+     * Ограничивает получателей диапазоном РЕЙТИНГА мероприятия: classic_rating для классики, beach_rating для пляжки
      * (уровни тура приоритетнее уровней серии). У игрока уровень должен быть заполнен и лежать в [min; max];
      * если задана только одна граница — вторая открыта. Диапазон не задан — фильтра нет.
      *
@@ -135,8 +135,7 @@ class NotifyCityAboutNewEventJob implements ShouldQueue
     public static function applyLevelFilter($users, Event $event, EventOccurrence $occurrence): void
     {
         $isBeach = (string) ($event->direction ?? 'classic') === 'beach';
-        $min = $isBeach ? $occurrence->effectiveBeachLevelMin() : $occurrence->effectiveClassicLevelMin();
-        $max = $isBeach ? $occurrence->effectiveBeachLevelMax() : $occurrence->effectiveClassicLevelMax();
+        [$min, $max] = $occurrence->ratingBounds($isBeach ? 'beach' : 'classic');
 
         self::applyLevelRange($users, (string) ($event->direction ?? 'classic'), $min, $max, !empty($event->notify_unrated_players));
     }
@@ -156,19 +155,21 @@ class NotifyCityAboutNewEventJob implements ShouldQueue
     }
 
     /** Диапазон уровней (по направлению); $includeUnrated — добавить игроков, у которых уровень не указан. */
-    public static function applyLevelRange($users, string $direction, ?int $min, ?int $max, bool $includeUnrated): void
+    public static function applyLevelRange($users, string $direction, $min, $max, bool $includeUnrated): void
     {
         if ($min === null && $max === null) {
             return;
         }
 
-        $column = $direction === 'beach' ? 'beach_level' : 'classic_level';
-        // уровень для рассылки: подросток без подтверждения — потолок (LevelScaleService::effectiveLevelSql)
-        $expr = \App\Services\LevelScaleService::effectiveLevelSql($direction === 'beach' ? 'beach' : 'classic', 'users');
+        $column = $direction === 'beach' ? 'beach_rating' : 'classic_rating';
+        // рейтинг для рассылки: подросток без подтверждения — потолок 3.49 (RatingRangeService::effectiveRatingSql)
+        $expr = \App\Services\RatingRangeService::effectiveRatingSql($direction === 'beach' ? 'beach' : 'classic', 'users');
+        $min = ($min === null || $min === '') ? null : number_format((float) $min, 2, '.', '');
+        $max = ($max === null || $max === '') ? null : number_format((float) $max, 2, '.', '');
         $inRange = function ($q) use ($column, $expr, $min, $max) {
             $q->whereNotNull($column)
-                ->when($min !== null, fn ($q2) => $q2->whereRaw("$expr >= ?", [(int) $min]))
-                ->when($max !== null, fn ($q2) => $q2->whereRaw("$expr <= ?", [(int) $max]));
+                ->when($min !== null, fn ($q2) => $q2->whereRaw("$expr >= ?", [$min]))
+                ->when($max !== null, fn ($q2) => $q2->whereRaw("$expr <= ?", [$max]));
         };
 
         if ($includeUnrated) {

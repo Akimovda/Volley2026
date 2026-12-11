@@ -96,9 +96,9 @@ class EventShowService
         // 1. Скалярные поля occurrence → event
         foreach ([
             'title', 'description_html',
-            'classic_level_min', 'classic_level_max',
-            'beach_level_min', 'beach_level_max',
-            'age_policy', 'child_age_min', 'child_age_max',
+            'classic_rating_min', 'classic_rating_max',
+            'beach_rating_min', 'beach_rating_max',
+            'age_policy', 'minors_policy', 'child_age_min', 'child_age_max',
             'is_paid', 'price_minor', 'price_currency', 'price_text',
             'payment_method', 'payment_link',
             'trainer_user_id',

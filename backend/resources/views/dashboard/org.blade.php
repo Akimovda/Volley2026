@@ -28,6 +28,7 @@
         <div class="org-nav-grid">
             <a href="{{ route('events.create.event_management') }}" class="btn btn-secondary"><x-ico name="clipboard" /> {{ __('profile.dash_org_btn_my_events') }}</a>
             <a href="{{ route('org.players') }}" class="btn btn-secondary">@unless($proAnalytics)<x-ico name="lock" /> @endunless<x-ico name="users" /> Аналитика игроков</a>
+            <a href="{{ route('org.minors') }}" class="btn btn-secondary"><x-ico name="users" /> {{ __('levelscheme.minors_menu') }}</a>
             <a href="{{ route('profile.payment_settings') }}" class="btn btn-secondary"><x-ico name="card" /> {{ __('profile.dash_org_btn_pay_settings') }}</a>
             <a href="{{ route('profile.transactions') }}" class="btn btn-secondary"><x-ico name="wallet" /> {{ __('profile.dash_org_btn_transactions') }}</a>
             @if(auth()->user()?->is_club_manager && auth()->user()->ownedLocations()->exists())

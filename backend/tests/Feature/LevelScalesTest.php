@@ -115,23 +115,36 @@ class LevelScalesTest extends PgsqlTestCase
         $this->assertArrayHasKey('text_color', $p['levels'][0]);
     }
 
-    public function test_minors_can_pick_only_levels_one_to_four(): void
+    public function test_platform_has_eight_levels_and_no_child_event_restriction(): void
     {
-        $this->assertSame([1, 2, 3, 4], child_event_levels());
         $this->assertSame(range(1, 8), level_numbers());
+        $this->assertFalse(function_exists('child_event_levels'));
     }
 
     // ── Подтверждение уровня подростка (решение 11.12, вариант Б) ──────────────
 
     private function teen(int $level, array $extra = []): \App\Models\User
     {
-        return $this->makeUser(array_merge(['birth_date' => now()->subYears(15)->toDateString(), 'classic_level' => $level], $extra));
+        $u = $this->makeUser(array_merge(['birth_date' => now()->subYears(15)->toDateString(), 'classic_level' => $level], $extra));
+        if (!array_key_exists('classic_rating', $extra)) {
+            \App\Services\PlayerRatingService::setFromLevel($u, 'classic', $level, 'self', $u);
+        }
+
+        return $u->fresh();
+    }
+
+    private function adult(int $level): \App\Models\User
+    {
+        $u = $this->makeUser(['birth_date' => now()->subYears(30)->toDateString(), 'classic_level' => $level]);
+        \App\Services\PlayerRatingService::setFromLevel($u, 'classic', $level, 'self', $u);
+
+        return $u->fresh();
     }
 
     private function minClassic(int $min): \App\Models\EventOccurrence
     {
         $occ = $this->classic42();
-        $occ->event->forceFill(['classic_level_min' => $min])->save();
+        $occ->event->forceFill(['classic_rating_min' => \App\Services\LevelScaleService::platformRange($min)['from'] ?? null])->save();
 
         return $occ->fresh(['event.gameSettings']);
     }
@@ -167,7 +180,7 @@ class LevelScalesTest extends PgsqlTestCase
     public function test_adult_with_same_level_passes_immediately(): void
     {
         $occ = $this->minClassic(5);
-        $adult = $this->makeUser(['birth_date' => now()->subYears(30)->toDateString(), 'classic_level' => 6]);
+        $adult = $this->adult(6);
         $this->assertFalse(S::needsConfirmation($adult, 'classic'));
         $this->joinHttp($adult, $occ, 'outside')->assertSuccessful();
         $this->assertTrue($this->isActive($occ, $adult));
@@ -222,7 +235,7 @@ class LevelScalesTest extends PgsqlTestCase
     public function test_effective_level_sql_matches_php(): void
     {
         $teen = $this->teen(6);
-        $adult = $this->makeUser(['birth_date' => now()->subYears(30)->toDateString(), 'classic_level' => 6]);
+        $adult = $this->adult(6);
         $expr = S::effectiveLevelSql('classic', 'users');
         $rows = \DB::table('users')->whereIn('id', [$teen->id, $adult->id])->selectRaw("id, {$expr} as lvl")->pluck('lvl', 'id');
         $this->assertSame(4, (int) $rows[$teen->id]);
@@ -232,18 +245,18 @@ class LevelScalesTest extends PgsqlTestCase
     public function test_city_notification_filter_uses_effective_level(): void
     {
         $teen = $this->teen(6, ['city_id' => null]);
-        $adult = $this->makeUser(['birth_date' => now()->subYears(30)->toDateString(), 'classic_level' => 6]);
+        $adult = $this->adult(6);
         $q = \App\Models\User::query()->whereIn('id', [$teen->id, $adult->id]);
-        \App\Jobs\NotifyCityAboutNewEventJob::applyLevelRange($q, 'classic', 5, null, false);
+        \App\Jobs\NotifyCityAboutNewEventJob::applyLevelRange($q, 'classic', '3.50', null, false);
         $this->assertSame([$adult->id], $q->pluck('id')->all(), 'подросток без подтверждения не получает рассылку «от Средний+»');
     }
 
-    public function test_event_forms_offer_all_eight_levels(): void
+    public function test_event_forms_have_rating_range_fields(): void
     {
         $res = $this->actingAs($this->organizer())->get('/events/create');
         $res->assertOk();
-        foreach (['classic_level_min', 'classic_level_max', 'beach_level_min', 'beach_level_max'] as $name) {
-            $this->assertMatchesRegularExpression('~<select[^>]*name="' . $name . '"[^>]*>(?:(?!</select>).)*<option value="8"~s', $res->getContent(), "$name без уровня 8");
+        foreach (['classic_rating_min', 'classic_rating_max', 'beach_rating_min', 'beach_rating_max'] as $name) {
+            $this->assertStringContainsString('name="' . $name . '"', $res->getContent(), "$name нет в форме");
         }
     }
 }

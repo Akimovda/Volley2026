@@ -141,6 +141,20 @@ class EventRegistrationController extends Controller
         );
 
         if (!$result->allowed) {
+            // Подросток на взрослом мероприятии (minors_policy='approval'): создаём/обновляем запрос организатору
+            // (повторное уведомление — не чаще раза в 24 ч) и отвечаем подростку без «ошибки записи».
+            $minorGate = $result->meta['minor_gate'] ?? null;
+            if ($user && in_array($minorGate, [\App\Services\MinorsAccessService::REQUEST_NEEDED, \App\Services\MinorsAccessService::PENDING], true)) {
+                $minor = app(\App\Services\MinorsAccessService::class)->evaluate($user, $event, $occurrence, true);
+                $minorMsg = (string) ($minor['message'] ?? implode(' ', $result->errors));
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['ok' => false, 'message' => $minorMsg, 'minor_gate' => $minor['status']], 422);
+                }
+                return redirect()
+                    ->route('events.show', ['event' => (int) $event->id, 'occurrence' => (int) $occurrence->id])
+                    ->with('status', $minorMsg);
+            }
+
             // Незаполненный профиль — редирект на страницу заполнения
             if ($result->meta['profile_required'] ?? false) {
                 if ($request->ajax() || $request->wantsJson()) {

@@ -121,6 +121,8 @@ class UserMergeService
             // 2d. История рейтинга OpenSkill (player_rating_history) — на primary.
             // TODO этап 5: после объединения пересчитать рейтинг по ОБЩЕЙ истории игр обеих учёток (сейчас — только перенос строк).
             DB::table('player_rating_history')->where('user_id', $secondary->id)->update(['user_id' => $primary->id]);
+            // 2e. Одобрения подростков организаторами — secondary → primary (при конфликте сильнее статус).
+            \App\Services\MinorsAccessService::mergeUsers((int) $primary->id, (int) $secondary->id);
             // level_test_results к пользователю не привязана (только source/nickname) — переносить нечего.
 
             // 3. Регистрации — без дублей по occurrence

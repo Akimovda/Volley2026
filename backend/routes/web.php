@@ -1790,6 +1790,12 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
 Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified'])->group(function () {
     Route::get('/org/dashboard', [\App\Http\Controllers\OrgDashboardController::class, 'index'])
         ->name('org.dashboard');
+    // Подростки: одобрение на взрослые мероприятия и подтверждение уровня (не за Organizer Pro)
+    Route::get('/org/minors', [\App\Http\Controllers\OrgMinorsController::class, 'index'])->name('org.minors');
+    Route::post('/org/minors/confirm-level', [\App\Http\Controllers\OrgMinorsController::class, 'confirmLevel'])->name('org.minors.confirm_level');
+    Route::post('/org/minors/{approval}/approve', [\App\Http\Controllers\OrgMinorsController::class, 'approve'])->name('org.minors.approve');
+    Route::post('/org/minors/{approval}/reject', [\App\Http\Controllers\OrgMinorsController::class, 'reject'])->name('org.minors.reject');
+    Route::post('/org/minors/{approval}/revoke', [\App\Http\Controllers\OrgMinorsController::class, 'revoke'])->name('org.minors.revoke');
     Route::get('/org/players', [\App\Http\Controllers\OrgPlayersController::class, 'index'])
         ->middleware('organizer.pro')
         ->name('org.players');

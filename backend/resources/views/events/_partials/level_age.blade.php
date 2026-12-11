@@ -25,53 +25,16 @@
 <div class="ramka">
     <h2 class="-mt-05">{{ __('events.occ_level_age_title') }}</h2>
     <div class="row">
-        @if($event->direction === 'beach')
-        <div class="col-md-3">
+        <div class="col-md-6">
             <div class="card">
-                <label>{{ __('events.level_min_beach') }}</label>
-                <select name="beach_level_min" id="beach_level_min">
-                    <option value="">—</option>
-                    @foreach(level_numbers() as $l)
-                        <option value="{{ $l }}" @selected(old('beach_level_min', $beachLevelMin) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endforeach
-                </select>
+                <label>{{ $event->direction === 'beach' ? __('events.level_beach_short') : __('events.level_classic_short') }}</label>
+                @if($event->direction === 'beach')
+                    @include('events._partials.rating_range_fields', ['dir' => 'beach', 'min' => $beachLevelMin, 'max' => $beachLevelMax])
+                @else
+                    @include('events._partials.rating_range_fields', ['dir' => 'classic', 'min' => $classicLevelMin, 'max' => $classicLevelMax])
+                @endif
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card">
-                <label>{{ __('events.level_max_beach') }}</label>
-                <select name="beach_level_max" id="beach_level_max">
-                    <option value="">—</option>
-                    @foreach(level_numbers() as $l)
-                        <option value="{{ $l }}" @selected(old('beach_level_max', $beachLevelMax) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        @else
-        <div class="col-md-3">
-            <div class="card">
-                <label>{{ __('events.level_min_classic') }}</label>
-                <select name="classic_level_min" id="classic_level_min">
-                    <option value="">—</option>
-                    @foreach(level_numbers() as $l)
-                        <option value="{{ $l }}" @selected(old('classic_level_min', $classicLevelMin) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card">
-                <label>{{ __('events.level_max_classic') }}</label>
-                <select name="classic_level_max" id="classic_level_max">
-                    <option value="">—</option>
-                    @foreach(level_numbers() as $l)
-                        <option value="{{ $l }}" @selected(old('classic_level_max', $classicLevelMax) == $l)>{{ $l }} - {{ level_name($l, $levelScope ?? 'standard') }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        @endif
 
         <div class="col-md-6">
             <div class="card">

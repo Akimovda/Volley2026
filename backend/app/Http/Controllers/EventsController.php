@@ -96,75 +96,6 @@
 			return $dtUtc->copy()->utc()->format('d.m.Y H:i') . ' UTC';
 		}
 		
-		private function applyLevelFilterVariantB($q, string $direction, ?int $level): void
-		{
-			if (is_null($level)) return;
-			
-			// защитимся, если колонок уровней нет (иначе SQL упадёт)
-			$hasClassicMin = \App\Support\SchemaCache::hasColumn('events', 'classic_level_min');
-			$hasClassicMax = \App\Support\SchemaCache::hasColumn('events', 'classic_level_max');
-			$hasBeachMin   = \App\Support\SchemaCache::hasColumn('events', 'beach_level_min');
-			$hasBeachMax   = \App\Support\SchemaCache::hasColumn('events', 'beach_level_max');
-			
-			// если вообще ничего нет — не фильтруем
-			if (!$hasClassicMin && !$hasClassicMax && !$hasBeachMin && !$hasBeachMax) {
-				return;
-			}
-			
-			$applyClassic = function ($qq) use ($level, $hasClassicMin, $hasClassicMax) {
-				$qq->where(function ($w) use ($level, $hasClassicMin, $hasClassicMax) {
-					if ($hasClassicMin) {
-						$w->where(function ($x) use ($level) {
-							$x->whereNull('classic_level_min')
-                            ->orWhere('classic_level_min', '<=', $level);
-						});
-					}
-					if ($hasClassicMax) {
-						$w->where(function ($x) use ($level) {
-							$x->whereNull('classic_level_max')
-                            ->orWhere('classic_level_max', '>=', $level);
-						});
-					}
-				});
-			};
-			
-			$applyBeach = function ($qq) use ($level, $hasBeachMin, $hasBeachMax) {
-				$qq->where(function ($w) use ($level, $hasBeachMin, $hasBeachMax) {
-					if ($hasBeachMin) {
-						$w->where(function ($x) use ($level) {
-							$x->whereNull('beach_level_min')
-                            ->orWhere('beach_level_min', '<=', $level);
-						});
-					}
-					if ($hasBeachMax) {
-						$w->where(function ($x) use ($level) {
-							$x->whereNull('beach_level_max')
-                            ->orWhere('beach_level_max', '>=', $level);
-						});
-					}
-				});
-			};
-			
-			// если direction выбран явно — фильтруем только по нему
-			if ($direction === 'beach') {
-				$applyBeach($q);
-				return;
-			}
-			if ($direction === 'classic') {
-				$applyClassic($q);
-				return;
-			}
-			
-			// ✅ ВАРИАНТ B: direction = '' (Все) => classic подходит ИЛИ beach подходит
-			$q->where(function ($outer) use ($applyClassic, $applyBeach) {
-				$outer->where(function ($classic) use ($applyClassic) {
-					$applyClassic($classic);
-					})->orWhere(function ($beach) use ($applyBeach) {
-					$applyBeach($beach);
-				});
-			});
-		}
-		
 		private function applyActiveScope($q, bool $hasCancelledAt, bool $hasIsCancelled, bool $hasStatus, string $prefix = ''): void
 		{
 			if ($hasIsCancelled) {
@@ -311,10 +242,10 @@
 			'collect_stats'       => (bool) ($event->collect_stats ?? false),
 			'stats_rated'         => (bool) ($event->stats_rated ?? false),
 			
-			'classic_level_min'   => $event->classic_level_min ?? null,
-			'classic_level_max'   => $event->classic_level_max ?? null,
-			'beach_level_min'     => $event->beach_level_min ?? null,
-			'beach_level_max'     => $event->beach_level_max ?? null,
+			'classic_rating_min'   => $event->classic_rating_min ?? null,
+			'classic_rating_max'   => $event->classic_rating_max ?? null,
+			'beach_rating_min'     => $event->beach_rating_min ?? null,
+			'beach_rating_max'     => $event->beach_rating_max ?? null,
 			
 			// ✅ рег-окно для этого occurrence (если у event уже посчитано — ок как fallback)
 			'registration_starts_at' => $event->registration_starts_at ?? null,

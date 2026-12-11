@@ -191,6 +191,10 @@
                     @endif
                 </a>
                 @endif
+                @php $__mp = \App\Services\MinorsAccessService::pendingCountCached($menuUser); @endphp
+                <a href="{{ route('org.minors') }}" class="menu-item {{ $activeMenu === 'org_minors' ? 'active' : '' }}">
+                    <span class="menu-text"><x-ico name="users" /> {{ __('levelscheme.minors_menu') }}@if($__mp > 0) <span class="badge badge-sm">{{ $__mp }}</span>@endif</span>
+                </a>
                 {{-- 2. Панель арендатора — только для арендодателей кортов --}}
                 @if($menuUser->is_club_manager && $menuUser->ownedLocations()->exists())
                 <a href="{{ route('club.analytics.index') }}"

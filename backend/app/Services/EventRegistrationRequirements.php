@@ -15,11 +15,11 @@ class EventRegistrationRequirements
             $missing = array_merge($missing, $this->missingPersonalData($user));
         }
 
-        if (!is_null($event->classic_level_min) && is_null($user->classic_level)) {
+        if (RatingRangeService::hasLimit($event->classic_rating_min, $event->classic_rating_max) && is_null($user->classic_level)) {
             $missing[] = 'classic_level';
         }
 
-        if (!is_null($event->beach_level_min) && is_null($user->beach_level)) {
+        if (RatingRangeService::hasLimit($event->beach_rating_min, $event->beach_rating_max) && is_null($user->beach_level)) {
             $missing[] = 'beach_level';
         }
 
@@ -28,15 +28,17 @@ class EventRegistrationRequirements
 
     public function ensureEligible(User $user, Event $event): void
     {
-        if (!is_null($event->classic_level_min) && !is_null($user->classic_level)) {
-            if ($user->classic_level < $event->classic_level_min) {
-                abort(403, __('Ваш уровень в классике ниже требуемого.'));
+        foreach (['classic' => 'классике', 'beach' => 'пляже'] as $d => $title) {
+            [$min, $max] = RatingRangeService::bounds(null, $event, $d);
+            $st = RatingRangeService::check($user, $d, $min, $max);
+            if ($st === RatingRangeService::TOO_LOW) {
+                abort(403, __("Ваш рейтинг в {$title} ниже требуемого."));
             }
-        }
-
-        if (!is_null($event->beach_level_min) && !is_null($user->beach_level)) {
-            if ($user->beach_level < $event->beach_level_min) {
-                abort(403, __('Ваш уровень в пляже ниже требуемого.'));
+            if ($st === RatingRangeService::TOO_HIGH) {
+                abort(403, __("Ваш рейтинг в {$title} выше допустимого."));
+            }
+            if ($st === RatingRangeService::PENDING) {
+                abort(403, __('levelscheme.err_level_pending'));
             }
         }
     }

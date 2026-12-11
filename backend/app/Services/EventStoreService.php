@@ -195,15 +195,6 @@ class EventStoreService
 
         $data = $this->rulesService->normalizeLevelsByDirection($data);
 
-        $beachErrors = $this->rulesService->assertBeachLevelsIfNeeded(
-            $data,
-            $data['direction']
-        );
-
-        if (!empty($beachErrors)) {
-            throw ValidationException::withMessages($beachErrors);
-        }
-
 
         /*
             |--------------------------------------------------------------------------
@@ -380,13 +371,14 @@ class EventStoreService
             $event->cancel_self_until = $data['cancel_self_until'] ?? null;
             $event->cancel_self_until_waitlist = $data['cancel_self_until_waitlist'] ?? null;
 
-            $event->classic_level_min = $data['classic_level_min'] ?? null;
-            $event->classic_level_max = $data['classic_level_max'] ?? null;
-            $event->beach_level_min = $data['beach_level_min'] ?? null;
-            $event->beach_level_max = $data['beach_level_max'] ?? null;
+            $event->classic_rating_min = $data['classic_rating_min'] ?? null;
+            $event->classic_rating_max = $data['classic_rating_max'] ?? null;
+            $event->beach_rating_min = $data['beach_rating_min'] ?? null;
+            $event->beach_rating_max = $data['beach_rating_max'] ?? null;
             // приватное мероприятие не рассылается — флаг не сохраняем
             $event->notify_unrated_players = !empty($data['notify_unrated_players']) && empty($data['is_private']);
             $event->age_policy = $data['age_policy'] ?? 'any';
+            $event->minors_policy = ($data['minors_policy'] ?? 'approval') === 'strict' ? 'strict' : 'approval';
             $event->child_age_min = ($data['age_policy'] ?? 'any') === 'child'
                 ? (isset($data['child_age_min']) ? (int)$data['child_age_min'] : null)
                 : null;

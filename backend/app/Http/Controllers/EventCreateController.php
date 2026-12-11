@@ -82,13 +82,13 @@ use App\Services\StaffLogService;
             
                     if (($data['direction'] ?? null) === 'classic') {
             
-                        $data['beach_level_min'] = null;
-                        $data['beach_level_max'] = null;
+                        $data['beach_rating_min'] = null;
+                        $data['beach_rating_max'] = null;
             
                     } elseif (($data['direction'] ?? null) === 'beach') {
             
-                        $data['classic_level_min'] = null;
-                        $data['classic_level_max'] = null;
+                        $data['classic_rating_min'] = null;
+                        $data['classic_rating_max'] = null;
             
                     }
                     
@@ -637,10 +637,12 @@ use App\Services\StaffLogService;
 				}
 			}
 
-			$minKey = $direction . '_level_min';
-			$maxKey = $direction . '_level_max';
-			$min = $request->filled($minKey) ? (int) $request->query($minKey) : null;
-			$max = $request->filled($maxKey) ? (int) $request->query($maxKey) : null;
+			$minKey = $direction . '_rating_min';
+			$maxKey = $direction . '_rating_max';
+			$min = $request->filled($minKey) ? \App\Services\RatingRangeService::parseInput($request->query($minKey)) : null;
+			$max = $request->filled($maxKey) ? \App\Services\RatingRangeService::parseInput($request->query($maxKey)) : null;
+			if ($min === false) $min = null;
+			if ($max === false) $max = null;
 
 			$count = function (bool $includeUnrated) use ($isBroadcast, $cityId, $direction, $min, $max) {
 				$q = \App\Jobs\NotifyCityAboutNewEventJob::recipientsQuery($isBroadcast, $cityId ? (int) $cityId : null, (int) auth()->id());
@@ -666,10 +668,10 @@ use App\Services\StaffLogService;
             'location_id',
             'timezone',
             'requires_personal_data',
-            'classic_level_min',
-            'classic_level_max',
-            'beach_level_min',
-            'beach_level_max',
+            'classic_rating_min',
+            'classic_rating_max',
+            'beach_rating_min',
+            'beach_rating_max',
             'notify_unrated_players',
             'is_paid',
             'price_amount',
@@ -795,6 +797,7 @@ use App\Services\StaffLogService;
             'direction',
             'format',
             'age_policy',
+            'minors_policy',
             'trainer_user_ids',
             'trainer_user_id',
             'game_subtype',
@@ -808,10 +811,10 @@ use App\Services\StaffLogService;
             'game_gender_limited_max',
             'game_gender_limited_positions',
             'game_gender_limited_reg_starts_days_before',
-            'classic_level_min',
-            'classic_level_max',
-            'beach_level_min',
-            'beach_level_max',
+            'classic_rating_min',
+            'classic_rating_max',
+            'beach_rating_min',
+            'beach_rating_max',
             'allow_registration',
 			];
 			

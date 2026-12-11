@@ -305,8 +305,7 @@
 
 			// 2. Ограничение по уровню классики → нужен classic_level
 			if ($direction === 'classic') {
-				$lvMin = $occurrence ? $occurrence->effectiveClassicLevelMin() : $event->classic_level_min;
-				$lvMax = $occurrence ? $occurrence->effectiveClassicLevelMax() : $event->classic_level_max;
+				[$lvMin, $lvMax] = \App\Services\RatingRangeService::bounds($occurrence, $event, 'classic');
 				if ((!is_null($lvMin) || !is_null($lvMax)) && is_null($this->classic_level)) {
 					$missing[] = 'classic_level';
 				}
@@ -314,8 +313,7 @@
 
 			// 3. Ограничение по уровню пляжки → нужен beach_level
 			if ($direction === 'beach') {
-				$lvMin = $occurrence ? $occurrence->effectiveBeachLevelMin() : $event->beach_level_min;
-				$lvMax = $occurrence ? $occurrence->effectiveBeachLevelMax() : $event->beach_level_max;
+				[$lvMin, $lvMax] = \App\Services\RatingRangeService::bounds($occurrence, $event, 'beach');
 				if ((!is_null($lvMin) || !is_null($lvMax)) && is_null($this->beach_level)) {
 					$missing[] = 'beach_level';
 				}

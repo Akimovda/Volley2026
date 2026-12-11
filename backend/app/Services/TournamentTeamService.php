@@ -21,8 +21,8 @@ use Illuminate\Support\Str;
 
 final class TournamentTeamService
 {
-    /** Лимит суммы рейтингов пары (tournament_max_rating_sum): выключен до этапа 3, см. checkRequirements(). */
-    private const MAX_RATING_SUM_ENABLED = false;
+    /** Лимит суммы рейтингов пары (tournament_max_rating_sum): включён на этапе 3, см. checkRequirements(). */
+    private const MAX_RATING_SUM_ENABLED = true;
 
     public function createTeam(
         Event $event,
@@ -1407,15 +1407,16 @@ final class TournamentTeamService
             $issues[] = 'В команде должен быть капитан';
         }
     
-        // Лимит суммы рейтингов пары ВЫКЛЮЧЕН: у User нет поля `rating` (ни колонки, ни accessor) — сумма всегда была 0 и
-        // проверка никогда не срабатывала. Рейтинг теперь есть как users.classic_rating/beach_rating (этап 2), поэтому
-        // лимит выключен явно, чтобы он не «заработал» сам. Включается на этапе 3 (сумма рейтингов по направлению);
-        // перед включением владельцу показывают турниры с лимитом и как он сработает на записанных командах.
-        if (self::MAX_RATING_SUM_ENABLED && $team->team_kind === 'beach_pair' && $settings?->max_rating_sum) {
-            $totalRating = $confirmed->sum(fn ($m) => (int) ($m->user->rating ?? 0));
-    
-            if ($totalRating > (int) $settings->max_rating_sum) {
-                $issues[] = "Сумма рейтингов ({$totalRating}) превышает лимит ({$settings->max_rating_sum})";
+        // Лимит суммы рейтингов пары (этап 3): сумма effectiveRating подтверждённых игроков по направлению мероприятия
+        // (подросток без подтверждения — 3.49). Игрок без рейтинга в сумму не входит.
+        if (self::MAX_RATING_SUM_ENABLED && $team->team_kind === 'beach_pair' && $settings?->max_rating_sum !== null && $settings?->max_rating_sum !== '') {
+            $totalRating = round($confirmed->sum(fn ($m) => $m->user
+                ? (float) (\App\Services\PlayerRatingService::effectiveRating($m->user, 'beach') ?? 0)
+                : 0.0), 2);
+            $limitRating = round((float) $settings->max_rating_sum, 2);
+
+            if ($totalRating > $limitRating) {
+                $issues[] = 'Сумма рейтингов (' . number_format($totalRating, 2, '.', '') . ') превышает лимит (' . number_format($limitRating, 2, '.', '') . ')';
             }
         }
     
@@ -1544,16 +1545,10 @@ final class TournamentTeamService
 
         $direction = $event->direction ?? 'classic';
 
-        if ($direction === 'beach') {
-            $lvMin = $event->beach_level_min;
-            $lvMax = $event->beach_level_max;
-        } else {
-            $lvMin = $event->classic_level_min;
-            $lvMax = $event->classic_level_max;
-        }
+        [$lvMin, $lvMax] = \App\Services\RatingRangeService::bounds(null, $event, $direction === 'beach' ? 'beach' : 'classic');
 
         // Если ограничений нет — пропускаем
-        if (is_null($lvMin) && is_null($lvMax)) return;
+        if (!\App\Services\RatingRangeService::hasLimit($lvMin, $lvMax)) return;
 
         $members = $team->members()
             ->whereIn('confirmation_status', ['confirmed', 'self'])
@@ -1566,13 +1561,11 @@ final class TournamentTeamService
             $user = $member->user;
             if (!$user) continue;
 
-            $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, $direction);
+            $rrSt = \App\Services\RatingRangeService::check($user, $direction === 'beach' ? 'beach' : 'classic', $lvMin, $lvMax);
 
-            // Если у игрока не указан уровень — пропускаем (или можно блокировать)
-            if (is_null($userLevel)) continue;
-
-            $tooLow  = !is_null($lvMin) && $userLevel < $lvMin;
-            $tooHigh = !is_null($lvMax) && $userLevel > $lvMax;
+            // Если у игрока нет рейтинга — пропускаем (как раньше для «нет уровня»)
+            $tooLow  = in_array($rrSt, [\App\Services\RatingRangeService::TOO_LOW, \App\Services\RatingRangeService::PENDING], true);
+            $tooHigh = $rrSt === \App\Services\RatingRangeService::TOO_HIGH;
 
             if ($tooLow || $tooHigh) {
                 $name = trim(($user->last_name ?? '') . ' ' . ($user->first_name ?? ''));

@@ -981,8 +981,8 @@ document.addEventListener("trix-file-accept", function (event) {
 			
 			if (!has(minEl) || !has(maxEl)) return true;
 			
-			var a = Number(val(minEl));
-			var b = Number(val(maxEl));
+			var a = Number(String(val(minEl)).replace(',', '.'));
+			var b = Number(String(val(maxEl)).replace(',', '.'));
 			
 			if (!isNaN(a) && !isNaN(b) && b < a) {
 				alert(label + ': "До (max)" не может быть меньше "От (min)".');
@@ -1178,8 +1178,8 @@ document.addEventListener("trix-file-accept", function (event) {
 					focusEl(mMaxEl);
 					return false;
 				}
-				if (!checkMinMaxPair('classic_level_min', 'classic_level_max', 'Уровень Classic')) return false;
-				if (!checkMinMaxPair('beach_level_min', 'beach_level_max', 'Уровень Beach')) return false;
+				if (!checkMinMaxPair('classic_rating_min', 'classic_rating_max', 'Рейтинг (классика)')) return false;
+				if (!checkMinMaxPair('beach_rating_min', 'beach_rating_max', 'Рейтинг (пляж)')) return false;
 				return true;
 			}
 			
@@ -1189,8 +1189,8 @@ document.addEventListener("trix-file-accept", function (event) {
 				if (!validateGameBeach()) return false;
 			}
 			
-			if (!checkMinMaxPair('classic_level_min', 'classic_level_max', 'Уровень Classic')) return false;
-			if (!checkMinMaxPair('beach_level_min', 'beach_level_max', 'Уровень Beach')) return false;
+			if (!checkMinMaxPair('classic_rating_min', 'classic_rating_max', 'Рейтинг (классика)')) return false;
+			if (!checkMinMaxPair('beach_rating_min', 'beach_rating_max', 'Рейтинг (пляж)')) return false;
 			
 			return true;
 		}
@@ -2627,17 +2627,7 @@ function recalcPlayers() {
     var childAgeWrap = document.getElementById('child_age_wrap');
     var childAgeMinEl = document.querySelector('input[name="child_age_min"]');
     var childAgeMaxEl = document.querySelector('input[name="child_age_max"]');
-    var classicLevelMin = document.querySelector('select[name="classic_level_min"]');
-    var classicLevelMax = document.querySelector('select[name="classic_level_max"]');
-    var beachLevelMin = document.querySelector('select[name="beach_level_min"]');
-    var beachLevelMax = document.querySelector('select[name="beach_level_max"]');
-    
-    // Допустимые уровни для детей
-    var CHILD_LEVELS = window.VP_CHILD_LEVELS || ['1', '2', '3', '4'];
-    
-    // Сохраняем оригинальные опции при загрузке
-    var originalOptions = {};
-    
+
     // ✅ ИСПРАВЛЕНО: функция toggleChildAgeWrap использует getAgePolicyValue()
     function toggleChildAgeWrap() {
         if (!childAgeWrap) return;
@@ -2651,122 +2641,6 @@ function recalcPlayers() {
         }
     }
 
-    function saveOriginalOptions() {
-        var selects = [classicLevelMin, classicLevelMax, beachLevelMin, beachLevelMax];
-        for (var i = 0; i < selects.length; i++) {
-            var select = selects[i];
-            if (!select) continue;
-            
-            var key = select.name;
-            if (!originalOptions[key]) {
-                var options = [];
-                for (var j = 0; j < select.options.length; j++) {
-                    options.push({
-                        value: select.options[j].value,
-                        text: select.options[j].textContent,
-                        disabled: select.options[j].disabled
-                    });
-                }
-                originalOptions[key] = options;
-            }
-        }
-    }
-    
-    function restoreOriginalOptions(selectEl) {
-        if (!selectEl) return;
-        var key = selectEl.name;
-        var saved = originalOptions[key];
-        if (!saved) return;
-        
-        // Восстанавливаем оригинальные опции
-        for (var i = 0; i < saved.length; i++) {
-            var opt = selectEl.options[i];
-            if (opt) {
-                opt.value = saved[i].value;
-                opt.textContent = saved[i].text;
-                opt.disabled = saved[i].disabled;
-                opt.hidden = false;
-            }
-        }
-    }
-    
-    function filterLevelOptions(selectEl, allowedLevels) {
-        if (!selectEl) return;
-        
-        var currentValue = selectEl.value;
-        var needsReset = false;
-        
-        for (var i = 0; i < selectEl.options.length; i++) {
-            var opt = selectEl.options[i];
-            var val = opt.value;
-            
-            if (val === '') continue; // Пустой option не трогаем
-            
-            if (allowedLevels.indexOf(val) !== -1) {
-                opt.disabled = false;
-                opt.hidden = false;
-            } else {
-                opt.disabled = true;
-                opt.hidden = true;
-                
-                if (currentValue === val) {
-                    needsReset = true;
-                }
-            }
-        }
-        
-        // Сброс на первое допустимое значение или пустое
-        if (needsReset) {
-            var firstAllowed = selectEl.querySelector('option:not([disabled])');
-            if (firstAllowed && firstAllowed.value !== '') {
-                selectEl.value = firstAllowed.value;
-            } else {
-                selectEl.value = '';
-            }
-        }
-    }
-    
-    function resetAllLevels() {
-        if (classicLevelMin) classicLevelMin.value = '';
-        if (classicLevelMax) classicLevelMax.value = '';
-        if (beachLevelMin) beachLevelMin.value = '';
-        if (beachLevelMax) beachLevelMax.value = '';
-    }
-    
-    function rerenderLevelSelects() {
-        setTimeout(function() {
-            if (typeof safeRerenderEl === 'function') {
-                safeRerenderEl('select[name="classic_level_min"]');
-                safeRerenderEl('select[name="classic_level_max"]');
-                safeRerenderEl('select[name="beach_level_min"]');
-                safeRerenderEl('select[name="beach_level_max"]');
-            }
-        }, 50);
-    }
-    
-    function applyAgePolicy() {
-        var selectedPolicy = null;
-        
-        for (var i = 0; i < agePolicyRadios.length; i++) {
-            if (agePolicyRadios[i].checked) {
-                selectedPolicy = agePolicyRadios[i].value;
-                break;
-            }
-        }
-        
-        // Только если выбрали "Для детей" - фильтруем
-        if (selectedPolicy === 'child') {
-            filterLevelOptions(classicLevelMin, CHILD_LEVELS);
-            filterLevelOptions(classicLevelMax, CHILD_LEVELS);
-            filterLevelOptions(beachLevelMin, CHILD_LEVELS);
-            filterLevelOptions(beachLevelMax, CHILD_LEVELS);
-            rerenderLevelSelects();
-        }
-    }
-    
-    // Сохраняем оригинальные опции при загрузке
-    saveOriginalOptions();
-    
     // ✅ ИСПРАВЛЕНО: Добавляем обработчики на radio кнопки
     for (var i = 0; i < agePolicyRadios.length; i++) {
         agePolicyRadios[i].addEventListener('change', function() {
@@ -2778,28 +2652,9 @@ function recalcPlayers() {
                 }
             }
             
-            if (selectedPolicy === 'child') {
-                // Для детей - сбрасываем и фильтруем
-                resetAllLevels();
-                applyAgePolicy();
-            } else {
-                // Для взрослых/без ограничений - восстанавливаем все опции
-                restoreOriginalOptions(classicLevelMin);
-                restoreOriginalOptions(classicLevelMax);
-                restoreOriginalOptions(beachLevelMin);
-                restoreOriginalOptions(beachLevelMax);
-                rerenderLevelSelects();
-            }
-            
             // ✅ ВАЖНО: вызываем toggleChildAgeWrap при каждом изменении
             toggleChildAgeWrap();
         });
-    }
-    
-    // Применяем при загрузке, если по умолчанию выбран "child"
-    var defaultChecked = document.querySelector('input[name="age_policy"]:checked');
-    if (defaultChecked && defaultChecked.value === 'child') {
-        applyAgePolicy();
     }
     
     // ✅ ВАЖНО: вызываем toggleChildAgeWrap при инициализации

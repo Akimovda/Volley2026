@@ -702,38 +702,30 @@ class EventIndexService
     {
         if (is_null($level)) return;
 
-        $hasClassicMin = \App\Support\SchemaCache::hasColumn('events','classic_level_min');
-        $hasClassicMax = \App\Support\SchemaCache::hasColumn('events','classic_level_max');
-        $hasBeachMin   = \App\Support\SchemaCache::hasColumn('events','beach_level_min');
-        $hasBeachMax   = \App\Support\SchemaCache::hasColumn('events','beach_level_max');
+        // Уровень платформы → диапазон рейтинга; в выдачу попадают мероприятия, чей диапазон ПЕРЕСЕКАЕТСЯ с ним (этап 3)
+        $range = \App\Services\LevelScaleService::platformRange($level);
 
-        if (!$hasClassicMin && !$hasClassicMax && !$hasBeachMin && !$hasBeachMax) {
-            return;
-        }
+        self::applyRatingRangeFilter($q, $direction, $range['from'], $range['to']);
+    }
 
-        $applyClassic = function ($qq) use ($level,$hasClassicMin,$hasClassicMax) {
-            if ($hasClassicMin) $qq->where('classic_level_min','<=',$level);
-            if ($hasClassicMax) $qq->where('classic_level_max','>=',$level);
+    /** Фильтр по диапазону рейтинга [from; to] (пересечение с диапазоном мероприятия; у мероприятия обе границы заданы). */
+    public static function applyRatingRangeFilter($q,string $direction,?string $from,?string $to): void
+    {
+        if ($from === null && $to === null) return;
+        $from = $from ?? '1.00';
+        $to   = $to   ?? '7.00';
+
+        $apply = function ($qq, string $d) use ($from,$to) {
+            if (!\App\Support\SchemaCache::hasColumn('events', $d.'_rating_min')) return;
+            $qq->where($d.'_rating_min','<=',$to)->where($d.'_rating_max','>=',$from);
         };
 
-        $applyBeach = function ($qq) use ($level,$hasBeachMin,$hasBeachMax) {
-            if ($hasBeachMin) $qq->where('beach_level_min','<=',$level);
-            if ($hasBeachMax) $qq->where('beach_level_max','>=',$level);
-        };
+        if ($direction === 'beach')   { $apply($q,'beach');   return; }
+        if ($direction === 'classic') { $apply($q,'classic'); return; }
 
-        if ($direction === 'beach') {
-            $applyBeach($q);
-            return;
-        }
-
-        if ($direction === 'classic') {
-            $applyClassic($q);
-            return;
-        }
-
-        $q->where(function ($outer) use ($applyClassic,$applyBeach){
-            $outer->where(fn($c)=>$applyClassic($c))
-                  ->orWhere(fn($b)=>$applyBeach($b));
+        $q->where(function ($outer) use ($apply){
+            $outer->where(fn($c)=>$apply($c,'classic'))
+                  ->orWhere(fn($b)=>$apply($b,'beach'));
         });
     }
 

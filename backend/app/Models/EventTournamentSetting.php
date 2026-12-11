@@ -52,7 +52,7 @@ class EventTournamentSetting extends Model
 
         'team_size_min' => 'integer',
         'team_size_max' => 'integer',
-        'max_rating_sum' => 'integer',
+        'max_rating_sum' => 'decimal:2',
 
         'min_teams' => 'integer',
         'min_players' => 'integer',

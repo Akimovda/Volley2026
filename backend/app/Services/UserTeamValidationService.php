@@ -26,10 +26,8 @@ class UserTeamValidationService
         $agePolicy = (string)($occurrence?->age_policy ?? $event->age_policy ?? 'adult');
 
         // Level requirements
-        $levelMin = (int)($occurrence?->classic_level_min ?? $event->classic_level_min ?? 0);
-        $levelMax = (int)($occurrence?->classic_level_max ?? $event->classic_level_max ?? 0);
-        $beachMin = (int)($occurrence?->beach_level_min ?? $event->beach_level_min ?? 0);
-        $beachMax = (int)($occurrence?->beach_level_max ?? $event->beach_level_max ?? 0);
+        [$levelMin, $levelMax] = \App\Services\RatingRangeService::bounds($occurrence, $event, 'classic');
+        [$beachMin, $beachMax] = \App\Services\RatingRangeService::bounds($occurrence, $event, 'beach');
 
         // Gender policy
         $genderPolicy = (string)($gs?->gender_policy ?? 'mixed_open');
@@ -52,28 +50,30 @@ class UserTeamValidationService
                 if ($age >= 18) $issues[] = 'возраст не соответствует (мероприятие для детей)';
             } elseif ($agePolicy === 'adult' && $user->birth_date) {
                 $age = Carbon::parse($user->birth_date)->age;
-                if ($age < 18) $issues[] = 'возраст не соответствует (мероприятие для взрослых, нужно 18+)';
-            }
-
-            // Level check (classic)
-            if ($direction === 'classic' && ($levelMin > 0 || $levelMax > 0)) {
-                $ul = (int) (\App\Services\LevelScaleService::effectiveLevel($user, 'classic') ?? 0);
-                if ($levelMin > 0 && $ul > 0 && $ul < $levelMin) {
-                    $issues[] = "уровень классики ({$ul}) ниже минимума ({$levelMin})";
-                }
-                if ($levelMax > 0 && $ul > 0 && $ul > $levelMax) {
-                    $issues[] = "уровень классики ({$ul}) выше максимума ({$levelMax})";
+                if ($age < 18) {
+                    $minor = app(\App\Services\MinorsAccessService::class)->evaluate($user, $event, $occurrence, false);
+                    if ($minor['status'] === \App\Services\MinorsAccessService::STRICT) {
+                        $issues[] = 'возраст не соответствует (мероприятие для взрослых, нужно 18+)';
+                    } elseif ($minor['status'] !== \App\Services\MinorsAccessService::PASS) {
+                        $issues[] = __('levelscheme.minor_team_wait');
+                    }
                 }
             }
 
-            // Level check (beach)
-            if ($direction === 'beach' && ($beachMin > 0 || $beachMax > 0)) {
-                $ul = (int) (\App\Services\LevelScaleService::effectiveLevel($user, 'beach') ?? 0);
-                if ($beachMin > 0 && $ul > 0 && $ul < $beachMin) {
-                    $issues[] = "уровень пляжа ({$ul}) ниже минимума ({$beachMin})";
+            // Level check (рейтинг по диапазону мероприятия)
+            foreach (['classic' => [$levelMin, $levelMax, 'классики'], 'beach' => [$beachMin, $beachMax, 'пляжа']] as $dirKey => [$rMin, $rMax, $rTitle]) {
+                if ($direction !== $dirKey) {
+                    continue;
                 }
-                if ($beachMax > 0 && $ul > 0 && $ul > $beachMax) {
-                    $issues[] = "уровень пляжа ({$ul}) выше максимума ({$beachMax})";
+                $st = \App\Services\RatingRangeService::check($user, $dirKey, $rMin, $rMax);
+                $now = \App\Services\PlayerRatingService::effectiveRating($user, $dirKey);
+                $nowTxt = $now === null ? '' : number_format($now, 2, '.', '');
+                if ($st === \App\Services\RatingRangeService::TOO_LOW) {
+                    $issues[] = "рейтинг {$rTitle} ({$nowTxt}) ниже минимума ({$rMin})";
+                } elseif ($st === \App\Services\RatingRangeService::TOO_HIGH) {
+                    $issues[] = "рейтинг {$rTitle} ({$nowTxt}) выше максимума ({$rMax})";
+                } elseif ($st === \App\Services\RatingRangeService::PENDING) {
+                    $issues[] = __('levelscheme.err_level_pending');
                 }
             }
 

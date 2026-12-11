@@ -39,15 +39,16 @@ class MemberEligibilityService
 
         // 1. Уровень — от direction (classic / beach)
         $direction = (string) ($event->direction ?? 'classic');
-        $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, $direction);
-        $lvMin = $direction === 'beach' ? $event->beach_level_min : $event->classic_level_min;
-        $lvMax = $direction === 'beach' ? $event->beach_level_max : $event->classic_level_max;
-
-        if (!is_null($userLevel) && !is_null($lvMin) && (int) $userLevel < (int) $lvMin) {
-            $issues[] = "{$userLabel}: уровень ниже минимального ({$userLevel} < {$lvMin})";
-        }
-        if (!is_null($userLevel) && !is_null($lvMax) && (int) $userLevel > (int) $lvMax) {
-            $issues[] = "{$userLabel}: уровень выше максимального ({$userLevel} > {$lvMax})";
+        [$lvMin, $lvMax] = RatingRangeService::bounds(null, $event, $direction);
+        $rrStatus = RatingRangeService::check($user, $direction, $lvMin, $lvMax);
+        $rrNow = PlayerRatingService::effectiveRating($user, $direction);
+        $rrNowTxt = $rrNow === null ? '' : number_format($rrNow, 2, '.', '');
+        if ($rrStatus === RatingRangeService::TOO_LOW) {
+            $issues[] = "{$userLabel}: рейтинг ниже минимального ({$rrNowTxt} < {$lvMin})";
+        } elseif ($rrStatus === RatingRangeService::TOO_HIGH) {
+            $issues[] = "{$userLabel}: рейтинг выше максимального ({$rrNowTxt} > {$lvMax})";
+        } elseif ($rrStatus === RatingRangeService::PENDING) {
+            $issues[] = "{$userLabel}: " . __('levelscheme.err_level_pending');
         }
 
         // 2. Возраст
@@ -57,7 +58,15 @@ class MemberEligibilityService
             $age = $birth ? $birth->diffInYears(now()) : null;
 
             if ($agePolicy === 'adult' && (!is_null($age) && $age < 18)) {
-                $issues[] = "{$userLabel}: только для взрослых (18+)";
+                // подросток на взрослом мероприятии: строго 18+ / по одобрению организатора (запрос создаётся по нему)
+                $minor = app(MinorsAccessService::class)->evaluate($user, $event, null, true);
+                if ($minor['status'] === MinorsAccessService::STRICT) {
+                    $issues[] = "{$userLabel}: только для взрослых (18+)";
+                } elseif ($minor['status'] !== MinorsAccessService::PASS) {
+                    $issues[] = "{$userLabel}: " . ($minor['status'] === MinorsAccessService::REQUEST_NEEDED
+                        ? __('levelscheme.minor_team_wait') . ' — ' . __('levelscheme.minor_request_sent')
+                        : $minor['message']);
+                }
             }
             if ($agePolicy === 'child') {
                 $minAge = (int) ($event->child_age_min ?? 0);

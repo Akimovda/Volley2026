@@ -823,24 +823,21 @@ class OccurrenceAnnouncementMessageBuilder
      */
     private function buildLevelLine(object $event, string $direction): string
     {
-        $minField = $direction === 'beach' ? 'beach_level_min' : 'classic_level_min';
-        $maxField = $direction === 'beach' ? 'beach_level_max' : 'classic_level_max';
+        $d = $direction === 'beach' ? 'beach' : 'classic';
+        $min = $event->{$d . '_rating_min'} ?? null;
+        $max = $event->{$d . '_rating_max'} ?? null;
 
-        $min = $event->$minField ?? null;
-        $max = $event->$maxField ?? null;
-
-        if ($min === null && $max === null) {
+        if (($min === null || $min === '') && ($max === null || $max === '')) {
             return '🔘 ' . __('events.channel_announcement_level_any', [], 'ru');
         }
 
+        // «🟣 Средний+ · 3.50–3.99», несколько уровней — «🟣 Средний+ — 🟤 Сильный · 3.50–4.99»; названия по шкале контекста
         $scope = level_terminology_scope_for_event($event);
-        $fmt = fn ($v) => $this->levelEmoji((int) $v) . ' ' . level_name_short((int) $v, $scope);
+        $emoji = fn ($r) => $this->levelEmoji(\App\Services\LevelScaleService::platformLevelForRating((string) $r));
+        $label = \App\Services\RatingRangeService::label($min, $max, ['scope' => $scope, 'organizer_id' => (int) ($event->organizer_id ?? 0) ?: null]);
+        $e = $emoji($min ?? $max);
 
-        if ($min !== null && $max !== null) {
-            return $fmt($min) . ' – ' . $fmt($max);
-        }
-
-        return $fmt($min ?? $max);
+        return trim($e . ' ' . $label);
     }
 
     private function levelEmoji(int $level): string

@@ -95,16 +95,16 @@ class EventPersistenceService
 
             $event->requires_personal_data = (bool)($data['requires_personal_data'] ?? false);
 
-            $event->classic_level_min = $data['classic_level_min'] ?? null;
+            $event->classic_rating_min = $data['classic_rating_min'] ?? null;
 
-            if (\App\Support\SchemaCache::hasColumn('events', 'classic_level_max')) {
-                $event->classic_level_max = $data['classic_level_max'] ?? null;
+            if (\App\Support\SchemaCache::hasColumn('events', 'classic_rating_max')) {
+                $event->classic_rating_max = $data['classic_rating_max'] ?? null;
             }
 
-            $event->beach_level_min = $data['beach_level_min'] ?? null;
+            $event->beach_rating_min = $data['beach_rating_min'] ?? null;
 
-            if (\App\Support\SchemaCache::hasColumn('events', 'beach_level_max')) {
-                $event->beach_level_max = $data['beach_level_max'] ?? null;
+            if (\App\Support\SchemaCache::hasColumn('events', 'beach_rating_max')) {
+                $event->beach_rating_max = $data['beach_rating_max'] ?? null;
             }
 
             if (\App\Support\SchemaCache::hasColumn('events', 'age_policy')) {

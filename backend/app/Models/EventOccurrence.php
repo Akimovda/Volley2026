@@ -33,6 +33,10 @@ class EventOccurrence extends Model
         'classic_level_max',
         'beach_level_min',
         'beach_level_max',
+        'classic_rating_min',
+        'classic_rating_max',
+        'beach_rating_min',
+        'beach_rating_max',
 
         'registration_starts_at',
         'subscription_registration_starts_at',
@@ -92,6 +96,10 @@ class EventOccurrence extends Model
         'classic_level_max' => 'integer',
         'beach_level_min' => 'integer',
         'beach_level_max' => 'integer',
+        'classic_rating_min' => 'decimal:2',
+        'classic_rating_max' => 'decimal:2',
+        'beach_rating_min' => 'decimal:2',
+        'beach_rating_max' => 'decimal:2',
 
         // registration windows (UTC)
         'registration_starts_at' => 'datetime',
@@ -255,24 +263,10 @@ class EventOccurrence extends Model
         return app(\App\Services\OccurrenceLimitService::class)->maxPlayers($this);
     }
 
-    public function effectiveClassicLevelMin(): ?int
+    /** Диапазон рейтинга направления: occurrence ?? event (по каждой границе). @return array{0:?string,1:?string} */
+    public function ratingBounds(string $direction): array
     {
-        return $this->classic_level_min ?? $this->event?->classic_level_min;
-    }
-
-    public function effectiveClassicLevelMax(): ?int
-    {
-        return $this->classic_level_max ?? $this->event?->classic_level_max;
-    }
-
-    public function effectiveBeachLevelMin(): ?int
-    {
-        return $this->beach_level_min ?? $this->event?->beach_level_min;
-    }
-
-    public function effectiveBeachLevelMax(): ?int
-    {
-        return $this->beach_level_max ?? $this->event?->beach_level_max;
+        return \App\Services\RatingRangeService::bounds($this, $this->event, $direction);
     }
 
     /* ===================== Registration windows ===================== */

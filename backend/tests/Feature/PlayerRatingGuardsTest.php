@@ -41,14 +41,14 @@ class PlayerRatingGuardsTest extends PgsqlTestCase
         $this->assertSame('6.00', number_format((float) $u->fresh()->classic_rating, 2, '.', ''));
     }
 
-    public function test_user_has_no_rating_attribute_and_tournament_rating_sum_limit_does_not_block(): void
+    public function test_user_has_no_rating_attribute_and_tournament_rating_sum_limit_blocks(): void
     {
         $this->assertNull($this->makeUser()->rating, 'у User нет поля rating (колонки и accessor)');
 
         $occ = $this->makeGame('beach', ['format' => 'tournament']);
         $event = $occ->event;
         \DB::table('event_tournament_settings')->updateOrInsert(['event_id' => $event->id], [
-            'max_rating_sum' => 1, 'created_at' => now(), 'updated_at' => now(),
+            'max_rating_sum' => 1.00, 'created_at' => now(), 'updated_at' => now(),
         ]);
         $cap = $this->makeUser(['beach_level' => 8]);
         $mate = $this->makeUser(['beach_level' => 8]);
@@ -67,8 +67,6 @@ class PlayerRatingGuardsTest extends PgsqlTestCase
         }
 
         $res = app(TournamentTeamService::class)->checkRequirements($team->fresh());
-        foreach ($res['issues'] as $issue) {
-            $this->assertStringNotContainsString('Сумма рейтингов', $issue, 'лимит суммы рейтинга выключен до этапа 3');
-        }
+        $this->assertStringContainsString('Сумма рейтингов', implode('|', $res['issues']), 'лимит суммы рейтинга включён (этап 3): 6.5+6.5 > 1');
     }
 }

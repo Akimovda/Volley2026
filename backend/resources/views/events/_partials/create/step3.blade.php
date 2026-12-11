@@ -615,8 +615,8 @@
 													'location_id=' + encodeURIComponent(val('location_id')),
 													'is_private=' + (form.querySelector('[name="is_private"]:checked') || form.querySelector('input[type="checkbox"][name="is_private"]:checked') ? 1 : 0),
 													'allow_registration=' + (checkedVal('allow_registration') || '1'),
-													dir + '_level_min=' + encodeURIComponent(val(dir + '_level_min')),
-													dir + '_level_max=' + encodeURIComponent(val(dir + '_level_max'))
+													dir + '_rating_min=' + encodeURIComponent(val(dir + '_rating_min')),
+													dir + '_rating_max=' + encodeURIComponent(val(dir + '_rating_max'))
 												].join('&');
 												if (req) req.abort();
 												req = new XMLHttpRequest();
@@ -630,7 +630,7 @@
 											form.addEventListener('change', function (e) {
 												var n = e.target && e.target.name;
 												if (n === 'notify_unrated_players') { if (last) render(last); return; }
-												if (['format','direction','location_id','is_private','allow_registration','classic_level_min','classic_level_max','beach_level_min','beach_level_max'].indexOf(n) !== -1) schedule();
+												if (['format','direction','location_id','is_private','allow_registration','classic_rating_min','classic_rating_max','beach_rating_min','beach_rating_max'].indexOf(n) !== -1) schedule();
 											});
 											document.addEventListener('DOMContentLoaded', schedule);
 											if (document.readyState !== 'loading') schedule();

@@ -24,24 +24,18 @@ $userLevel = auth()->user()?->beach_level;
 $userLevel = auth()->user()?->classic_level;
 }
 
-$hasLevelRestriction =
-!is_null($event?->beach_level_min) || !is_null($event?->beach_level_max)
-|| !is_null($event?->classic_level_min) || !is_null($event?->classic_level_max);
+[$__rMin, $__rMax] = \App\Services\RatingRangeService::bounds($occ ?? null, $event, $dir === 'beach' ? 'beach' : 'classic');
+$hasLevelRestriction = \App\Services\RatingRangeService::hasLimit($__rMin, $__rMax);
 
 $levelRestrictionActive = false;
-if ($userLevel !== null) {
-if ($dir === 'beach') {
-if (!is_null($event?->beach_level_min) && $userLevel < (int)$event->beach_level_min) $levelRestrictionActive = true;
-	if (!is_null($event?->beach_level_max) && $userLevel > (int)$event->beach_level_max) $levelRestrictionActive = true;
-    } else {
-	if (!is_null($event?->classic_level_min) && $userLevel < (int)$event->classic_level_min) $levelRestrictionActive = true;
-        if (!is_null($event?->classic_level_max) && $userLevel > (int)$event->classic_level_max) $levelRestrictionActive = true;
-		}
-		} else {
-		$levelRestrictionActive = $hasLevelRestriction;
-		}
-		
-		$dt = $fmtDate($occ);
+$__authUser = auth()->user();
+if ($__authUser && \App\Services\PlayerRatingService::rating($__authUser, $dir === 'beach' ? 'beach' : 'classic') !== null) {
+$levelRestrictionActive = !in_array(\App\Services\RatingRangeService::check($__authUser, $dir === 'beach' ? 'beach' : 'classic', $__rMin, $__rMax), [\App\Services\RatingRangeService::OK, \App\Services\RatingRangeService::NO_RATING], true);
+} else {
+$levelRestrictionActive = $hasLevelRestriction;
+}
+
+$dt = $fmtDate($occ);
 		
 		$addressParts = array_filter([
 		$event?->location?->name,
@@ -135,10 +129,10 @@ if (!is_null($event?->beach_level_min) && $userLevel < (int)$event->beach_level_
 				}
 			}
 
-			$clMin = is_null($event?->classic_level_min) ? '' : (int)$event->classic_level_min;
-			$clMax = is_null($event?->classic_level_max) ? '' : (int)$event->classic_level_max;
-			$bMin  = is_null($event?->beach_level_min) ? '' : (int)$event->beach_level_min;
-			$bMax  = is_null($event?->beach_level_max) ? '' : (int)$event->beach_level_max;
+			$clMin = (string)($event?->classic_rating_min ?? '');
+			$clMax = (string)($event?->classic_rating_max ?? '');
+			$bMin  = (string)($event?->beach_rating_min ?? '');
+			$bMax  = (string)($event?->beach_rating_max ?? '');
 			
 			$tzEvent = (string)($occ->timezone ?: ($event?->timezone ?: 'UTC'));
 			
@@ -248,13 +242,9 @@ if (!is_null($event?->beach_level_min) && $userLevel < (int)$event->beach_level_
 			$durLabel = $mins >= 1440 ? event_duration_label((int)$occ->duration_sec, 'compact') : sprintf('%d:%02d', $h, $m);
 			}
 			
-			if ($dir === 'beach') {
-			$lvMin = is_null($event?->beach_level_min) ? null : (int)$event->beach_level_min;
-			$lvMax = is_null($event?->beach_level_max) ? null : (int)$event->beach_level_max;
-			} else {
-			$lvMin = is_null($event?->classic_level_min) ? null : (int)$event->classic_level_min;
-			$lvMax = is_null($event?->classic_level_max) ? null : (int)$event->classic_level_max;
-			}
+			[$__rMinC, $__rMaxC] = \App\Services\RatingRangeService::bounds($occ ?? null, $event, $dir === 'beach' ? 'beach' : 'classic');
+			$lvMin = rating_bound_level($__rMinC);
+			$lvMax = rating_bound_level($__rMaxC);
 			
 			
 			$levelScope = level_terminology_scope_for_event($event);
@@ -272,7 +262,7 @@ if (!is_null($event?->beach_level_min) && $userLevel < (int)$event->beach_level_
 			? "<span class=\"levelmark levelmark--event level-{$lvMax}\" style=\"" . e(level_pill_style($lvMax, (int)$event->organizer_id)) . "\">" . e($maxText) . "</span>"
 			: '<span class="levelmark levelmark--event level-minus">—</span>';
 
-			$levelLabel = '<div class="level-range">' . $minSpan . '<span class="level-range-sep">—</span>' . $maxSpan . '</div>';
+			$levelLabel = '<div class="level-range">' . $minSpan . '<span class="level-range-sep">—</span>' . $maxSpan . '</div><div class="f-11 text-muted" style="text-align:center">' . e(rating_range_text($__rMinC, $__rMaxC)) . '</div>';
 
 			// Тултип: ВСЕ уровни диапазона (включая промежуточные, не только края!),
 			// полное название на бейдже .levelmark.level-N (та же плашка, что на

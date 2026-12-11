@@ -50,12 +50,16 @@ class PremiumWeeklyDigest extends Command
                 ->where('e.visibility', 'public')
                 ->select('e.id', 'e.title', 'eo.starts_at', 'l.name as location_name');
 
-            // Фильтр по уровню
-            if ($sub->notify_level_min !== null) {
-                $query->where('e.classic_level_min', '>=', $sub->notify_level_min);
-            }
-            if ($sub->notify_level_max !== null) {
-                $query->where('e.classic_level_max', '<=', $sub->notify_level_max);
+            // Фильтр по рейтингу: диапазон мероприятия (по его направлению) пересекается с диапазоном подписки;
+            // мероприятие без ограничений подходит всем
+            if ($sub->notify_rating_min !== null || $sub->notify_rating_max !== null) {
+                $lo = $sub->notify_rating_min !== null ? number_format((float) $sub->notify_rating_min, 2, '.', '') : '1.00';
+                $hi = $sub->notify_rating_max !== null ? number_format((float) $sub->notify_rating_max, 2, '.', '') : '7.00';
+                $query->whereRaw(
+                    "(CASE WHEN e.direction = 'beach' THEN COALESCE(e.beach_rating_min, 1) <= ? AND COALESCE(e.beach_rating_max, 7) >= ? "
+                    . "ELSE COALESCE(e.classic_rating_min, 1) <= ? AND COALESCE(e.classic_rating_max, 7) >= ? END)",
+                    [$hi, $lo, $hi, $lo]
+                );
             }
 
             $events = $query->orderBy('eo.starts_at')->limit(10)->get();

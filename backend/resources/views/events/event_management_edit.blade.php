@@ -1042,26 +1042,7 @@
                         <div class="col-md-6">
                             <div class="card" style="overflow:visible">
                                 <label>{{ __('events.level_classic_short') }}</label>
-                                <div class="row row2">
-                                    <div class="col-6">
-                                        <label>{{ __('events.level_from') }}</label>
-                                        <select name="classic_level_min" id="classic_level_min">
-                                            <option value="">—</option>
-                                            @foreach (level_numbers() as $i)
-                                            <option value="{{ $i }}" @selected(old('classic_level_min', $event->classic_level_min) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="col-6">
-                                        <label>{{ __('events.level_to') }}</label>
-                                        <select name="classic_level_max" id="classic_level_max">
-                                            <option value="">—</option>
-                                            @foreach (level_numbers() as $i)
-                                            <option value="{{ $i }}" @selected(old('classic_level_max', $event->classic_level_max) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </div>
+                                @include('events._partials.rating_range_fields', ['dir' => 'classic', 'min' => $event->classic_rating_min, 'max' => $event->classic_rating_max])
                             </div>
                         </div>
                         @endif
@@ -1070,26 +1051,7 @@
                         <div class="col-md-6">
                             <div class="card" style="overflow:visible">
                                 <label>{{ __('events.level_beach_short') }}</label>
-                                <div class="row row2">
-                                    <div class="col-6">
-                                        <label>{{ __('events.level_from') }}</label>
-                                        <select name="beach_level_min" id="beach_level_min">
-                                            <option value="">—</option>
-                                            @foreach (level_numbers() as $i)
-                                            <option value="{{ $i }}" @selected(old('beach_level_min', $event->beach_level_min) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="col-6">
-                                        <label>{{ __('events.level_to') }}</label>
-                                        <select name="beach_level_max" id="beach_level_max">
-                                            <option value="">—</option>
-                                            @foreach (level_numbers() as $i)
-                                            <option value="{{ $i }}" @selected(old('beach_level_max', $event->beach_level_max) == $i)>{{ $i }} - {{ level_name($i, $levelScope ?? 'standard') }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </div>
+                                @include('events._partials.rating_range_fields', ['dir' => 'beach', 'min' => $event->beach_rating_min, 'max' => $event->beach_rating_max])
                             </div>
                         </div>
                         @endif
@@ -1138,6 +1100,7 @@
                                     <div class="custom-radio"></div>
                                     <span>{{ __('events.age_policy_any') }}</span>
                                 </label>
+                                @include('events._partials.minors_policy', ['minorsPolicy' => old('minors_policy', $event->minors_policy ?? 'approval')])
                             </div>
                             <script>
                             (function () {

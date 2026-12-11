@@ -23,12 +23,6 @@ class LevelScaleService
     /** Число уровней шкалы платформы (номера уровней в БД: 1..8). */
     public const PLATFORM_LEVELS = 8;
 
-    /**
-     * ВРЕМЕННО. Уровни 1..4 для ДЕТСКИХ МЕРОПРИЯТИЙ (EventRulesService, VP_CHILD_LEVELS в events-create.js; точка — childEventLevels()).
-     * Снимается на этапе 3. Самоопределение подростка в профиле этим НЕ ограничено (решение 11.12, вариант Б).
-     */
-    public const CHILD_EVENT_MAX_LEVEL = 4;
-
     public const RATING_MIN = 1.00;
     public const RATING_MAX = 7.00;
 
@@ -54,12 +48,6 @@ class LevelScaleService
     public static function levelNumbers(): array
     {
         return range(1, self::PLATFORM_LEVELS);
-    }
-
-    /** ВРЕМЕННО, см. CHILD_EVENT_MAX_LEVEL. @return int[] уровни детских мероприятий */
-    public static function childEventLevels(): array
-    {
-        return range(1, self::CHILD_EVENT_MAX_LEVEL);
     }
 
     // ───────────────────────── подтверждение уровня подростка (вариант Б) ─────────────────────────

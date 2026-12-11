@@ -81,14 +81,6 @@ if (! function_exists('level_numbers')) {
     }
 }
 
-if (! function_exists('child_event_levels')) {
-    /** Уровни, доступные при самоопределении младше 18 (1..4). */
-    function child_event_levels(): array
-    {
-        return \App\Services\LevelScaleService::childEventLevels();
-    }
-}
-
 if (! function_exists('level_pending_text')) {
     /** «ждёт подтверждения» для уровня подростка (показ — настоящий уровень; допуск — до подтверждения потолок), иначе ''. */
     function level_pending_text($user, string $direction = 'classic'): string
@@ -104,6 +96,36 @@ if (! function_exists('level_range_text')) {
         $r = \App\Services\LevelScaleService::platformRange((int) $level);
 
         return $r['from'] . '–' . $r['to'];
+    }
+}
+
+if (! function_exists('rating_bound_level')) {
+    /** Уровень платформы (1..8), в который попадает граница диапазона; null — границы нет. */
+    function rating_bound_level($rating): ?int
+    {
+        if ($rating === null || $rating === '') {
+            return null;
+        }
+
+        return \App\Services\LevelScaleService::platformLevelForRating((string) $rating);
+    }
+}
+
+if (! function_exists('rating_range_text')) {
+    /** Числа диапазона допуска: «3.50–4.99», «от 3.50», «до 4.99»; '' — без ограничений. */
+    function rating_range_text($min, $max): string
+    {
+        $f = fn ($v) => ($v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
+        $a = $f($min);
+        $b = $f($max);
+        if ($a !== null && $b !== null) {
+            return $a . '–' . $b;
+        }
+        if ($a !== null) {
+            return __('events.rating_from') . ' ' . $a;
+        }
+
+        return $b !== null ? __('events.rating_to') . ' ' . $b : '';
     }
 }
 

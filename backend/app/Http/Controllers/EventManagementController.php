@@ -510,10 +510,10 @@ if ($role === 'admin') {
         $occurrence->allow_registration  = null;
         $occurrence->max_players         = null;
         $occurrence->duration_sec        = $event->duration_sec;
-        $occurrence->classic_level_min   = null;
-        $occurrence->classic_level_max   = null;
-        $occurrence->beach_level_min     = null;
-        $occurrence->beach_level_max     = null;
+        $occurrence->classic_rating_min   = null;
+        $occurrence->classic_rating_max   = null;
+        $occurrence->beach_rating_min     = null;
+        $occurrence->beach_rating_max     = null;
         $occurrence->show_participants   = $event->show_participants ?? true;
         $occurrence->age_policy          = null;
         $occurrence->child_age_min       = null;
@@ -618,10 +618,10 @@ if ($role === 'admin') {
         $title          = $eff($occurrence->title, $event->title);
         $descriptionHtml= $eff($occurrence->description_html, $event->description_html);
 
-        $classicLevelMin= $eff($occurrence->classic_level_min, $event->classic_level_min);
-        $classicLevelMax= $eff($occurrence->classic_level_max, $event->classic_level_max);
-        $beachLevelMin  = $eff($occurrence->beach_level_min, $event->beach_level_min);
-        $beachLevelMax  = $eff($occurrence->beach_level_max, $event->beach_level_max);
+        $classicLevelMin= $eff($occurrence->classic_rating_min, $event->classic_rating_min);
+        $classicLevelMax= $eff($occurrence->classic_rating_max, $event->classic_rating_max);
+        $beachLevelMin  = $eff($occurrence->beach_rating_min, $event->beach_rating_min);
+        $beachLevelMax  = $eff($occurrence->beach_rating_max, $event->beach_rating_max);
         $agePolicy      = $eff($occurrence->age_policy, $event->age_policy ?? 'adult');
         $childAgeMin    = $eff($occurrence->child_age_min, $event->child_age_min);
         $childAgeMax    = $eff($occurrence->child_age_max, $event->child_age_max);
@@ -675,6 +675,8 @@ if ($role === 'admin') {
             abort(404);
         }
 
+        \App\Services\RatingRangeService::normalizeRequest($request);
+
         $data = $request->validate([
             'title'                            => 'nullable|string|max:255',
             'description_html'                 => 'nullable|string|max:65535',
@@ -696,10 +698,10 @@ if ($role === 'admin') {
             'remind_registration_enabled'      => 'sometimes|boolean',
             'remind_registration_minutes_before' => 'nullable|integer|min:0|max:10080',
 
-            'classic_level_min'                => 'nullable|integer|min:1|max:10',
-            'classic_level_max'                => 'nullable|integer|min:1|max:10',
-            'beach_level_min'                  => 'nullable|integer|min:1|max:10',
-            'beach_level_max'                  => 'nullable|integer|min:1|max:10',
+            'classic_rating_min'                => 'nullable|numeric|between:1,7',
+            'classic_rating_max'                => 'nullable|numeric|between:1,7',
+            'beach_rating_min'                  => 'nullable|numeric|between:1,7',
+            'beach_rating_max'                  => 'nullable|numeric|between:1,7',
             'age_policy'                       => 'nullable|string|in:adult,child,any',
             'child_age_min'                    => 'nullable|integer|min:3|max:18',
             'child_age_max'                    => 'nullable|integer|min:3|max:18',
@@ -780,10 +782,10 @@ if ($role === 'admin') {
         }
 
         // ===== Уровни и возраст (override) =====
-        $occurrence->classic_level_min = $override($data['classic_level_min'] ?? null, $event->classic_level_min);
-        $occurrence->classic_level_max = $override($data['classic_level_max'] ?? null, $event->classic_level_max);
-        $occurrence->beach_level_min = $override($data['beach_level_min'] ?? null, $event->beach_level_min);
-        $occurrence->beach_level_max = $override($data['beach_level_max'] ?? null, $event->beach_level_max);
+        $occurrence->classic_rating_min = $override($data['classic_rating_min'] ?? null, $event->classic_rating_min);
+        $occurrence->classic_rating_max = $override($data['classic_rating_max'] ?? null, $event->classic_rating_max);
+        $occurrence->beach_rating_min = $override($data['beach_rating_min'] ?? null, $event->beach_rating_min);
+        $occurrence->beach_rating_max = $override($data['beach_rating_max'] ?? null, $event->beach_rating_max);
         $occurrence->age_policy = $override($data['age_policy'] ?? null, $event->age_policy ?? 'adult');
         $occurrence->child_age_min = $override($data['child_age_min'] ?? null, $event->child_age_min ?? null);
         $occurrence->child_age_max = $override($data['child_age_max'] ?? null, $event->child_age_max ?? null);
@@ -949,6 +951,8 @@ if ($role === 'admin') {
             $payMethodAllowed[] = $event->payment_method;
         }
 
+        \App\Services\RatingRangeService::normalizeRequest($request);
+
         $data = $request->validate([
             'title'       => ['required', 'string', 'max:255'],
             'direction'   => ['nullable', 'string', 'in:classic,beach'],
@@ -961,11 +965,12 @@ if ($role === 'admin') {
             'duration_hours'   => ['nullable', 'integer', 'min:0', 'max:23'],
             'duration_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
             'allow_registration'       => ['sometimes', 'boolean'],
-            'classic_level_min'        => ['nullable', 'integer', 'min:0', 'max:10'],
-            'classic_level_max'        => ['nullable', 'integer', 'min:0', 'max:10'],
-            'beach_level_min'          => ['nullable', 'integer', 'min:0', 'max:10'],
-            'beach_level_max'          => ['nullable', 'integer', 'min:0', 'max:10'],
+            'classic_rating_min'        => ['nullable', 'numeric', 'between:1,7'],
+            'classic_rating_max'        => ['nullable', 'numeric', 'between:1,7'],
+            'beach_rating_min'          => ['nullable', 'numeric', 'between:1,7'],
+            'beach_rating_max'          => ['nullable', 'numeric', 'between:1,7'],
             'age_policy'               => ['nullable', 'string', 'in:adult,child,any'],
+            'minors_policy'            => ['nullable', 'string', 'in:approval,strict'],
             'child_age_min'            => ['nullable', 'integer', 'min:6', 'max:17'],
             'child_age_max'            => ['nullable', 'integer', 'min:6', 'max:17', 'gte:child_age_min'],
             'reg_starts_days_before'   => ['nullable', 'integer', 'min:0', 'max:365'],
@@ -1358,10 +1363,10 @@ if ($role === 'admin') {
             $event->starts_at = $startsUtc;
             $event->duration_sec = $durationSec;
             $event->allow_registration = $allowReg;
-            $event->classic_level_min = $data['classic_level_min'] ?? null;
-            $event->classic_level_max = $data['classic_level_max'] ?? null;
-            $event->beach_level_min = $data['beach_level_min'] ?? null;
-            $event->beach_level_max = $data['beach_level_max'] ?? null;
+            $event->classic_rating_min = $data['classic_rating_min'] ?? null;
+            $event->classic_rating_max = $data['classic_rating_max'] ?? null;
+            $event->beach_rating_min = $data['beach_rating_min'] ?? null;
+            $event->beach_rating_max = $data['beach_rating_max'] ?? null;
             $event->bot_assistant_enabled      = in_array($data['bot_assistant_enabled'] ?? '0', [1, '1', true, 'true', 'on'], true);
             $event->bot_assistant_threshold    = max(5, min(30, (int) ($data['bot_assistant_threshold'] ?? 10)));
             $event->bot_assistant_max_fill_pct = max(10, min(60, (int) ($data['bot_assistant_max_fill_pct'] ?? 40)));
@@ -1375,6 +1380,9 @@ if ($role === 'admin') {
             }
             if (isset($data['teams_count'])) {
                 $event->tournament_teams_count = (int) $data['teams_count'];
+            }
+            if (array_key_exists('minors_policy', $data)) {
+                $event->minors_policy = $data['minors_policy'] ?: 'approval';
             }
             if (array_key_exists('age_policy', $data)) {
                 $event->age_policy = $data['age_policy'] ?? 'adult';

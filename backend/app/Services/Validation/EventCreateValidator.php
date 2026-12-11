@@ -15,6 +15,7 @@
 		*/
 		public function make(Request $request): ValidatorContract
 		{
+			\App\Services\RatingRangeService::normalizeRequest($request);
 			$validator = Validator::make(
             $request->all() + $request->files->all(),
             [
@@ -54,6 +55,7 @@
 			'nullable',
 			'in:adult,child,any'
             ],
+            'minors_policy' => ['nullable', 'in:approval,strict'],
 			
             /*
 				|--------------------------------------------------------------------------
@@ -156,11 +158,11 @@
 				|--------------------------------------------------------------------------
 			*/
 			
-            'classic_level_min' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
-            'classic_level_max' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
+            'classic_rating_min' => ['nullable','numeric','between:1,7','regex:/^\d(\.\d{1,2})?$/'],
+            'classic_rating_max' => ['nullable','numeric','between:1,7','regex:/^\d(\.\d{1,2})?$/'],
 			
-            'beach_level_min' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
-            'beach_level_max' => ['nullable','integer','min:0','max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS],
+            'beach_rating_min' => ['nullable','numeric','between:1,7','regex:/^\d(\.\d{1,2})?$/'],
+            'beach_rating_max' => ['nullable','numeric','between:1,7','regex:/^\d(\.\d{1,2})?$/'],
 			
             /*
 				|--------------------------------------------------------------------------
@@ -261,9 +263,9 @@
 
             'tournament_max_rating_sum' => [
                 'nullable',
-                'integer',
+                'numeric',
                 'min:0',
-                'max:100000'
+                'max:99.99'
             ],
             
             'tournament_teams_count' => [

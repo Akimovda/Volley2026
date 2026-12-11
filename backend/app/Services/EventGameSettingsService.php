@@ -136,7 +136,7 @@ class EventGameSettingsService
         $data['tournament_require_libero'] = (bool)$defaults['require_libero'];
     
         $data['tournament_max_rating_sum'] = isset($data['tournament_max_rating_sum']) && $data['tournament_max_rating_sum'] !== ''
-            ? (int)$data['tournament_max_rating_sum']
+            ? number_format((float) str_replace(',', '.', (string) $data['tournament_max_rating_sum']), 2, '.', '')
             : null;
     
         return [
