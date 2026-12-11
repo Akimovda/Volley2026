@@ -2,6 +2,10 @@
 return [
     'rating'               => 'Rating',
     'rating_title'         => 'Player Rating',
+    'rating_empty_beach'   => 'The beach rating will appear after the first tournaments with results. Play tournaments and rated games — the rating is calculated from their results.',
+    'rating_empty_classic' => 'The indoor rating will appear after the first tournaments with results. Play tournaments and rated games — the rating is calculated from their results.',
+    'rating_empty_cta_beach'   => 'Upcoming beach tournaments',
+    'rating_empty_cta_classic' => 'Upcoming indoor tournaments',
     'rating_prelim_title'  => 'Provisional rating — fewer than :n matches',
     'rating_prelim_hint'   => 'Places and medals appear after :n counted matches. Sorted by rating.',
     'how_rating_works'     => 'How rating works?',

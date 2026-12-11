@@ -91,14 +91,24 @@
         if ($players->isNotEmpty()) { $__sections[] = ['rows' => $players, 'ranked' => true]; }
         if (!$isSeasonMode && ($prelim ?? null) && $prelim->isNotEmpty()) { $__sections[] = ['rows' => $prelim, 'ranked' => false]; }
     @endphp
-    @if(empty($__sections))
+    @if(empty($__sections) && !$isSeasonMode && !$search)
+        {{-- пустое состояние вкладки: пока нет ни одного игрока с учтёнными матчами в этом направлении --}}
+        <div class="rating-empty">
+            <p class="rating-empty-text">{{ __('players.rating_empty_' . $direction) }}</p>
+            <div class="d-flex gap-1 flex-wrap">
+                <a href="{{ route('events.index', ['direction' => $direction, 'format' => 'tournament']) }}" class="btn btn-secondary">{{ __('players.rating_empty_cta_' . $direction) }}</a>
+                <x-rating-info-button :label="true" :plain="true" class="btn btn-outline" />
+            </div>
+        </div>
+    @elseif(empty($__sections))
         <div class="alert alert-info">{{ __('players.no_data') }}</div>
     @else
     @foreach($__sections as $__sec)
     @php $__rows = $__sec['rows']; $__ranked = $__sec['ranked']; @endphp
     @if(!$__ranked)
         <h3 class="mt-3 mb-1 rating-prelim-title">{{ __('players.rating_prelim_title', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}</h3>
-        <p class="f-13 mb-2" style="opacity:.7">{{ __('players.rating_prelim_hint', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}</p>
+        <p class="f-13 mb-2" style="opacity:.7">{{ __('players.rating_prelim_hint', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}
+            <a href="{{ route('pages.rating_info') }}" class="blink b-600 js-open-level-info" data-target="rating-rules-modal">{{ __('levelinfo.how_link') }}</a></p>
     @endif
     <div class="table-scrollable">
         <table class="table f-14">

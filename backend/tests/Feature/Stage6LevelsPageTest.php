@@ -166,4 +166,17 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $this->assertStringNotContainsString('rank-medal', $prelim);
         $this->assertStringNotContainsString('>#<', substr($prelim, 0, strpos($prelim, '</thead>')));
     }
+
+    public function test_empty_direction_shows_empty_state_with_cta(): void
+    {
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/players/rating?direction=beach')->assertOk()->getContent();
+        $this->assertStringContainsString('Рейтинг по пляжу появится после первых турниров с результатами', $html);
+        $this->assertStringContainsString('Ближайшие пляжные турниры', $html);
+        $this->assertStringContainsString('direction=beach&amp;format=tournament', $html);
+        $this->assertStringContainsString('data-target="rating-rules-modal"', $html);
+        $this->assertStringNotContainsString('<table', explode('rating-empty', $html, 2)[1] ?? '');
+        // у классики тот же шаблон с текстом «по классике» (на тестовой БД классика может быть непустой — проверяем ключи)
+        $this->assertStringContainsString('Рейтинг по классике появится', __('players.rating_empty_classic'));
+        $this->assertStringContainsString('Ближайшие турниры по классике', __('players.rating_empty_cta_classic'));
+    }
 }
