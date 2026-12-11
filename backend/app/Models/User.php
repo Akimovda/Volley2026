@@ -50,8 +50,6 @@
         'timezone',
         'gender',
         'height_cm',
-        'classic_level',
-        'beach_level',
         'beach_universal',
         'allow_user_contact',
         'notify_player_registrations',

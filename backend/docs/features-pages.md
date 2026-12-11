@@ -86,3 +86,11 @@ _Вынесено из CLAUDE.md 2026-10-23 без изменения содер
 - Калории — формула Keytel 2005 (`ActivityCalorieService`); **gender** значения `'m'`/`'f'`, не `'male'/'female'`
 - **`load_score` (decimal:2 cast) — отдаётся строкой, `"0.00"` truthy в PHP** — всегда `(float)$val > 0`, не голая truthy-проверка
 - `sync_status` — вычисляемый accessor (`ActivitySession::getSyncStatusAttribute()`), НЕ колонка в БД
+
+## Рейтинг игрока (этап 2, 11.12.2026) — см. `docs/adr/005-player-rating.md`
+- `users.{classic,beach}_rating` (1.00–7.00) + `*_rating_source/_updated_at/_confirmed_at/_confirmed_by`; `*_level` — кэш. Запись ТОЛЬКО через `PlayerRatingService` (`set/setFromLevel/applyInput/confirm/revert`), прямой записи `classic_level/beach_level` нет (убраны из `$fillable`).
+- `PlayerRatingService::effectiveRating` — для допуска/рассылок (подросток без подтверждения = 3.49); `LevelScaleService::effectiveLevel/effectiveLevelSql` — тот же смысл по кэшу уровня.
+- Журнал `player_rating_adjustments` (`/user/{id}/rating-history`, откат админом `rating-adjustments.revert`) — только `edit-player-levels`/админ. Форма `profile/complete` у организатора/админа: поле рейтинга + клик по плитке = середина диапазона.
+- Тест на уровень — подсказка: результат кладётся в сессию `level_test.{classic|beach}`, форма предвыбирает уровень, при сохранении того же — source=test.
+- Временная константа `LevelScaleService::CHILD_EVENT_MAX_LEVEL` (детские мероприятия 1–4) — снимается на этапе 3.
+

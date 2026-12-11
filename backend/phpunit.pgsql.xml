@@ -19,6 +19,7 @@
             <file>tests/Feature/AutoQuorumTest.php</file>
             <file>tests/Feature/MatchStartTest.php</file>
             <file>tests/Feature/LevelScalesTest.php</file>
+            <file>tests/Feature/PlayerRatingTest.php</file>
         </testsuite>
     </testsuites>
     <source>

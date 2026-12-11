@@ -101,12 +101,24 @@ class UserMergeService
             }
 
             // 2. Профиль — заполняем пустые поля из вторичного
-            foreach (['phone', 'first_name', 'last_name', 'patronymic', 'birth_date', 'city_id', 'gender', 'height_cm', 'classic_level', 'beach_level'] as $f) {
+            foreach (['phone', 'first_name', 'last_name', 'patronymic', 'birth_date', 'city_id', 'gender', 'height_cm'] as $f) {
                 if (empty($primary->$f) && !empty($secondary->$f)) {
                     $primary->$f = $secondary->$f;
                 }
             }
             $primary->save();
+
+            // 2b. Рейтинг/уровень — только в пустое направление, через PlayerRatingService (кэш уровня, журнал)
+            foreach (['classic', 'beach'] as $d) {
+                if ($primary->{$d . '_level'} === null && $secondary->{$d . '_level'} !== null) {
+                    $r = \App\Services\PlayerRatingService::rating($secondary, $d);
+                    \App\Services\PlayerRatingService::set($primary, $d, $r, (string) ($secondary->{$d . '_rating_source'} ?: 'migration'), null);
+                    // подтверждение переносится как есть
+                    $primary->{$d . '_rating_confirmed_at'} = $secondary->{$d . '_rating_confirmed_at'};
+                    $primary->{$d . '_rating_confirmed_by'} = $secondary->{$d . '_rating_confirmed_by'};
+                    $primary->save();
+                }
+            }
 
             // 3. Регистрации — без дублей по occurrence
             $primaryOccurrences = DB::table('event_registrations')

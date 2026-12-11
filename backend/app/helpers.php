@@ -81,11 +81,11 @@ if (! function_exists('level_numbers')) {
     }
 }
 
-if (! function_exists('child_levels')) {
+if (! function_exists('child_event_levels')) {
     /** Уровни, доступные при самоопределении младше 18 (1..4). */
-    function child_levels(): array
+    function child_event_levels(): array
     {
-        return \App\Services\LevelScaleService::childLevels();
+        return \App\Services\LevelScaleService::childEventLevels();
     }
 }
 
@@ -94,6 +94,16 @@ if (! function_exists('level_pending_text')) {
     function level_pending_text($user, string $direction = 'classic'): string
     {
         return ($user && \App\Services\LevelScaleService::needsConfirmation($user, $direction)) ? __('levelscheme.pending') : '';
+    }
+}
+
+if (! function_exists('level_rating_text')) {
+    /** Рейтинг игрока числом («3.12») для показа рядом с названием уровня; '' если рейтинга/уровня нет. */
+    function level_rating_text($user, string $direction = 'classic'): string
+    {
+        $r = $user ? \App\Services\PlayerRatingService::rating($user, $direction) : null;
+
+        return $r === null ? '' : number_format($r, 2, '.', '');
     }
 }
 
