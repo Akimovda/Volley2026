@@ -24,13 +24,17 @@ class LevelScaleService
     public const PLATFORM_LEVELS = 8;
 
     /**
-     * ВРЕМЕННО. Максимальный уровень самоопределения для младше 18 (уровни 1..4).
-     * Удаляется на этапе 2 (решение 11.12 — вариант Б): подросток выбирает любой уровень, выше «Средний» (> 3.49)
-     * ждёт подтверждения и до него считается как 3.49; после 18 ограничение просто не действует.
-     * Единственная точка: childLevels() и child_levels() (профиль, ProfileUpdateGuard, EventRulesService, events-create.js
-     * через window.VP_CHILD_LEVELS). Ограничение уровней детских мероприятий снимается на этапе 3.
+     * ВРЕМЕННО. Уровни 1..4 для ДЕТСКИХ МЕРОПРИЯТИЙ (EventRulesService, CHILD_LEVELS в events-create.js; точка — childLevels()).
+     * Снимается на этапе 3. Самоопределение подростка в профиле этим больше НЕ ограничено (решение 11.12):
+     * выбирать можно любой уровень, подтверждение — см. needsConfirmation().
      */
     public const CHILD_MAX_LEVEL = 4;
+
+    /**
+     * ВРЕМЕННО (на этапе 2 переезжает на рейтинг: порог 3.49 вместо уровня 4).
+     * Подросток (< 18) с уровнем выше этого и без подтверждения для допуска и рассылок считается игроком этого уровня.
+     */
+    public const UNCONFIRMED_CAP_LEVEL = 4;
 
     public const RATING_MIN = 1.00;
     public const RATING_MAX = 7.00;
@@ -59,10 +63,90 @@ class LevelScaleService
         return range(1, self::PLATFORM_LEVELS);
     }
 
-    /** ВРЕМЕННО, см. CHILD_MAX_LEVEL. @return int[] уровни, доступные при самоопределении младше 18 */
+    /** ВРЕМЕННО, см. CHILD_MAX_LEVEL. @return int[] уровни детских мероприятий */
     public static function childLevels(): array
     {
         return range(1, self::CHILD_MAX_LEVEL);
+    }
+
+    // ───────────────────────── подтверждение уровня подростка (вариант Б) ─────────────────────────
+
+    private static function dir(string $direction): string
+    {
+        return $direction === 'beach' ? 'beach' : 'classic';
+    }
+
+    /** Младше 18 (возраст считается на лету; без даты рождения — не подросток). */
+    public static function isMinor(object $user): bool
+    {
+        $b = $user->birth_date ?? null;
+
+        return $b ? \Carbon\Carbon::parse($b)->age < 18 : false;
+    }
+
+    /** Уровень показывается настоящий, но «ждёт подтверждения»: возраст < 18 И уровень выше потолка И нет confirmed_at. */
+    public static function needsConfirmation(object $user, string $direction): bool
+    {
+        $d = self::dir($direction);
+        $level = $user->{$d . '_level'} ?? null;
+        if ($level === null || (int) $level <= self::UNCONFIRMED_CAP_LEVEL) {
+            return false;
+        }
+        if (($user->{$d . '_level_confirmed_at'} ?? null) !== null) {
+            return false;
+        }
+
+        return self::isMinor($user);
+    }
+
+    /** Уровень для ДОПУСКА и РАССЫЛОК: до подтверждения — потолок, иначе настоящий. Показ — всегда настоящий уровень. */
+    public static function effectiveLevel(object $user, string $direction): ?int
+    {
+        $level = $user->{self::dir($direction) . '_level'} ?? null;
+        if ($level === null || $level === '') {
+            return null;
+        }
+
+        return self::needsConfirmation($user, $direction) ? self::UNCONFIRMED_CAP_LEVEL : (int) $level;
+    }
+
+    /** То же для SQL: выражение «уровень для допуска» по колонкам таблицы пользователей. */
+    public static function effectiveLevelSql(string $direction, string $table = 'users'): string
+    {
+        $d = self::dir($direction);
+        $c = "{$table}.{$d}_level";
+        $cap = self::UNCONFIRMED_CAP_LEVEL;
+
+        return "(CASE WHEN {$c} > {$cap} AND {$table}.birth_date IS NOT NULL AND {$table}.birth_date > (CURRENT_DATE - INTERVAL '18 years') "
+            . "AND {$c}_confirmed_at IS NULL THEN {$cap} ELSE {$c} END)";
+    }
+
+    /**
+     * Обновить confirmed_at/by по итогам правки уровней: вызывать ПОСЛЕ fill()/forceFill() и ДО save().
+     * Правка организатором/админом (edit-player-levels) подтверждает; самоопределение подростка выше потолка сбрасывает подтверждение.
+     */
+    public static function syncConfirmation(\App\Models\User $target, ?\App\Models\User $actor): void
+    {
+        foreach (['classic', 'beach'] as $d) {
+            $col = $d . '_level';
+            if (!$target->isDirty($col)) {
+                continue;
+            }
+            if ($target->{$col} === null) {
+                $target->{$col . '_confirmed_at'} = null;
+                $target->{$col . '_confirmed_by'} = null;
+                continue;
+            }
+            $byOther = $actor && (int) $actor->id !== (int) $target->id
+                && \Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels');
+            if ($byOther) {
+                $target->{$col . '_confirmed_at'} = now();
+                $target->{$col . '_confirmed_by'} = $actor->id;
+            } elseif (self::isMinor($target) && (int) $target->{$col} > self::UNCONFIRMED_CAP_LEVEL) {
+                $target->{$col . '_confirmed_at'} = null;
+                $target->{$col . '_confirmed_by'} = null;
+            }
+        }
     }
 
     // ───────────────────────── загрузка и кэш ─────────────────────────

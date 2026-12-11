@@ -88,13 +88,14 @@ class TournamentTeamDistributionService
         $byPosition = $registrations->groupBy('position')->map(fn($group) => $group->pluck('user_id')->values());
 
         // Уровень игрока для режима 'level' (неизвестный — средний по выборке).
-        $levelField = ($event->direction ?? 'classic') === 'beach' ? 'beach_level' : 'classic_level';
-        $knownLevels = $usersById->map(fn ($u) => $u->{$levelField})
+        $levelDir = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
+        $knownLevels = $usersById->map(fn ($u) => \App\Services\LevelScaleService::effectiveLevel($u, $levelDir))
             ->filter(fn ($l) => $l !== null && $l !== '')
             ->map(fn ($l) => (float) $l);
         $avgLevel = $knownLevels->isNotEmpty() ? (float) $knownLevels->avg() : 0.0;
-        $levelOf = function (int $id) use ($usersById, $levelField, $avgLevel): float {
-            $l = $usersById->get($id)?->{$levelField};
+        $levelOf = function (int $id) use ($usersById, $levelDir, $avgLevel): float {
+            $u = $usersById->get($id);
+            $l = $u ? \App\Services\LevelScaleService::effectiveLevel($u, $levelDir) : null;
             return ($l === null || $l === '') ? $avgLevel : (float) $l;
         };
         // По убыванию уровня, равные — в случайном порядке.

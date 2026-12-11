@@ -194,6 +194,7 @@
 			$wasComplete = !is_null($target->profile_completed_at);
 
 			$target->fill($result->data);
+			\App\Services\LevelScaleService::syncConfirmation($target, $actor);
 
 			if ($target->isProfileComplete()) {
 				if (is_null($target->profile_completed_at)) {

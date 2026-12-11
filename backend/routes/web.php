@@ -933,6 +933,7 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
 	    'verified',
 	])->group(function () {
 	    Route::post('/profile/levels', [\App\Http\Controllers\LevelSchemeController::class, 'updateOrganizer'])->name('profile.levels.update');
+	    Route::post('/users/{user}/confirm-level', \App\Http\Controllers\PlayerLevelConfirmController::class)->name('users.confirm-level');
 	    Route::get('/profile/widget',
 	        [\App\Http\Controllers\OrganizerWidgetController::class, 'index'])
 	        ->name('profile.widget');

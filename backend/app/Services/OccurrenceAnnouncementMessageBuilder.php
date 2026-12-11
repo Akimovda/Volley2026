@@ -731,7 +731,7 @@ class OccurrenceAnnouncementMessageBuilder
                 $q->whereNull('er.status')->orWhere('er.status', 'confirmed');
             })
             ->whereNotNull('u.' . $col)
-            ->avg('u.' . $col);
+            ->avg(DB::raw(\App\Services\LevelScaleService::effectiveLevelSql($direction, 'u')));
 
         return $avg === null ? null : number_format((float) $avg, 2, '.', '');
     }

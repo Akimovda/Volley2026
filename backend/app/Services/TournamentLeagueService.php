@@ -450,11 +450,11 @@ class TournamentLeagueService
         if ($direction === 'beach') {
             $lvMin = $event->beach_level_min;
             $lvMax = $event->beach_level_max;
-            $level = $user->beach_level;
+            $level = \App\Services\LevelScaleService::effectiveLevel($user, 'beach');
         } else {
             $lvMin = $event->classic_level_min;
             $lvMax = $event->classic_level_max;
-            $level = $user->classic_level;
+            $level = \App\Services\LevelScaleService::effectiveLevel($user, 'classic');
         }
         if (!is_null($level)) {
             if (!is_null($lvMin) && $level < $lvMin) {

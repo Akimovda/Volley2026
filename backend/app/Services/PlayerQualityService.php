@@ -48,7 +48,8 @@ class PlayerQualityService
             ->whereNull('er.cancelled_at')
             ->whereRaw("(er.status IS NULL OR er.status = 'confirmed')")
             ->where('er.position', '!=', 'reserve')
-            ->select("u.{$levelField} as level", 'u.gender')
+            ->selectRaw(\App\Services\LevelScaleService::effectiveLevelSql($direction === 'classic' ? 'classic' : 'beach', 'u') . ' as level')
+            ->addSelect('u.gender')
             ->get();
 
         if ($rows->isEmpty()) return null;

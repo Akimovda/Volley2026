@@ -39,8 +39,7 @@ class MemberEligibilityService
 
         // 1. Уровень — от direction (classic / beach)
         $direction = (string) ($event->direction ?? 'classic');
-        $levelField = $direction === 'beach' ? 'beach_level' : 'classic_level';
-        $userLevel = $user->{$levelField} ?? null;
+        $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, $direction);
         $lvMin = $direction === 'beach' ? $event->beach_level_min : $event->classic_level_min;
         $lvMax = $direction === 'beach' ? $event->beach_level_max : $event->classic_level_max;
 

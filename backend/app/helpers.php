@@ -89,6 +89,14 @@ if (! function_exists('child_levels')) {
     }
 }
 
+if (! function_exists('level_pending_text')) {
+    /** «ждёт подтверждения» для уровня подростка (показ — настоящий уровень; допуск — до подтверждения потолок), иначе ''. */
+    function level_pending_text($user, string $direction = 'classic'): string
+    {
+        return ($user && \App\Services\LevelScaleService::needsConfirmation($user, $direction)) ? __('levelscheme.pending') : '';
+    }
+}
+
 if (! function_exists('level_name')) {
     /**
      * Название уровня (номер = уровень шкалы платформы 1..8) по шкале контекста:

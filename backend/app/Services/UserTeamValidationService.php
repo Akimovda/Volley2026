@@ -57,7 +57,7 @@ class UserTeamValidationService
 
             // Level check (classic)
             if ($direction === 'classic' && ($levelMin > 0 || $levelMax > 0)) {
-                $ul = (int)($user->classic_level ?? 0);
+                $ul = (int) (\App\Services\LevelScaleService::effectiveLevel($user, 'classic') ?? 0);
                 if ($levelMin > 0 && $ul > 0 && $ul < $levelMin) {
                     $issues[] = "уровень классики ({$ul}) ниже минимума ({$levelMin})";
                 }
@@ -68,7 +68,7 @@ class UserTeamValidationService
 
             // Level check (beach)
             if ($direction === 'beach' && ($beachMin > 0 || $beachMax > 0)) {
-                $ul = (int)($user->beach_level ?? 0);
+                $ul = (int) (\App\Services\LevelScaleService::effectiveLevel($user, 'beach') ?? 0);
                 if ($beachMin > 0 && $ul > 0 && $ul < $beachMin) {
                     $issues[] = "уровень пляжа ({$ul}) ниже минимума ({$beachMin})";
                 }

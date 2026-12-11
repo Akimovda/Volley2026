@@ -63,7 +63,7 @@
 		}
 		
 		$age = $birthForAge ? \Carbon\Carbon::parse($birthForAge)->age : null;
-		$levels = ($age !== null && $age < 18) ? child_levels() : level_numbers();
+		$levels = level_numbers(); // подросток тоже выбирает любой уровень (решение 11.12); выше «Средний» — ждёт подтверждения
 		
 		// Страна — ось правил ФИО/телефона/города
 		$userCountry = \App\Support\CountryRules::normalizeCountry(old('country_code', $user?->country_code));
@@ -801,7 +801,7 @@
 								$ageRestrictionMessage = __('profile.cp_age_msg_no_birth');
 								$availableLevels = []; // ничего не доступно
 								} elseif ($age < 18) {
-								$availableLevels = child_levels(); // только эти для младше 18
+								// все уровни доступны; подсказка про подтверждение выше «Средний» (решение 11.12)
 								$ageRestrictionMessage = __('profile.cp_age_msg_under_18');
 								}
 								
@@ -1315,7 +1315,6 @@
 									} else {
 									const age = calculateAge(birthValue);
 									if (age < 18) {
-										available = @json(child_levels());
 										message = @json(__('profile.cp_age_msg_under_18'));
 									}
 								}

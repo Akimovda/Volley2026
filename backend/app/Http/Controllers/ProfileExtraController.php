@@ -246,24 +246,9 @@ class ProfileExtraController extends Controller
         }
 
         // =========================
-        // 3) Возрастное правило уровней (server truth)
+        // 3) Возрастного ограничения самоопределения уровней нет (решение 11.12): подросток выбирает любой уровень,
+        //    выше «Средний» — «ждёт подтверждения» (LevelScaleService::syncConfirmation при сохранении).
         // =========================
-        $birth = $data['birth_date'] ?? ($target->birth_date ? $target->birth_date->format('Y-m-d') : null);
-
-        if (!empty($birth)) {
-            $age = Carbon::parse($birth)->age;
-            $allowedLevels = ($age < 18) ? child_levels() : level_numbers();
-
-            foreach (['classic_level', 'beach_level'] as $lvl) {
-                if (array_key_exists($lvl, $data) && !is_null($data[$lvl])) {
-                    if (!in_array((int) $data[$lvl], $allowedLevels, true)) {
-                        return back()
-                            ->withErrors([$lvl => __('profile.err_level_age')])
-                            ->withInput();
-                    }
-                }
-            }
-        }
 
         // =========================
         // 4) Отделяем “виртуальные” поля от users-таблицы
@@ -287,6 +272,7 @@ class ProfileExtraController extends Controller
         }
 
         DB::transaction(function () use (
+            $actor,
             $target,
             $data,
             $classicAllowed,
@@ -304,7 +290,9 @@ class ProfileExtraController extends Controller
             ]));
 
             if (!empty($userFill)) {
-                $target->forceFill($userFill)->save();
+                $target->forceFill($userFill);
+                \App\Services\LevelScaleService::syncConfirmation($target, $actor);
+                $target->save();
 
             // hide_age только для женщин
             if ($target->gender !== 'f') {

@@ -1540,11 +1540,9 @@ final class TournamentTeamService
         if ($direction === 'beach') {
             $lvMin = $event->beach_level_min;
             $lvMax = $event->beach_level_max;
-            $levelField = 'beach_level';
         } else {
             $lvMin = $event->classic_level_min;
             $lvMax = $event->classic_level_max;
-            $levelField = 'classic_level';
         }
 
         // Если ограничений нет — пропускаем
@@ -1561,7 +1559,7 @@ final class TournamentTeamService
             $user = $member->user;
             if (!$user) continue;
 
-            $userLevel = $user->{$levelField};
+            $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, $direction);
 
             // Если у игрока не указан уровень — пропускаем (или можно блокировать)
             if (is_null($userLevel)) continue;

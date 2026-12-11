@@ -163,10 +163,12 @@ class NotifyCityAboutNewEventJob implements ShouldQueue
         }
 
         $column = $direction === 'beach' ? 'beach_level' : 'classic_level';
-        $inRange = function ($q) use ($column, $min, $max) {
+        // уровень для рассылки: подросток без подтверждения — потолок (LevelScaleService::effectiveLevelSql)
+        $expr = \App\Services\LevelScaleService::effectiveLevelSql($direction === 'beach' ? 'beach' : 'classic', 'users');
+        $inRange = function ($q) use ($column, $expr, $min, $max) {
             $q->whereNotNull($column)
-                ->when($min !== null, fn ($q2) => $q2->where($column, '>=', (int) $min))
-                ->when($max !== null, fn ($q2) => $q2->where($column, '<=', (int) $max));
+                ->when($min !== null, fn ($q2) => $q2->whereRaw("$expr >= ?", [(int) $min]))
+                ->when($max !== null, fn ($q2) => $q2->whereRaw("$expr <= ?", [(int) $max]));
         };
 
         if ($includeUnrated) {

@@ -424,7 +424,7 @@ return [
     'cp_lvl_link'    => 'Detailed information about player levels',
 
     'cp_age_msg_no_birth' => 'Please specify your date of birth first',
-    'cp_age_msg_under_18' => 'Only levels 1, 2, 3, 4 are available',
+    'cp_age_msg_under_18' => 'Levels above “Middle” will be marked “awaiting confirmation”: until an organizer or coach confirms it, you will be treated as a “Middle” level player when signing up for games.',
     'cp_lvl_yours'        => 'Your level:',
 
     // Roles

@@ -482,11 +482,11 @@
         
             // --- Уровень ---
             if ($dir === 'beach') {
-                $userLevel = $user->beach_level;
+                $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'beach'); // подросток без подтверждения — потолок
                 $lvMin = $occurrence->effectiveBeachLevelMin();
                 $lvMax = $occurrence->effectiveBeachLevelMax();
             } else {
-                $userLevel = $user->classic_level;
+                $userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'classic');
                 $lvMin = $occurrence->effectiveClassicLevelMin();
                 $lvMax = $occurrence->effectiveClassicLevelMax();
             }
@@ -1180,11 +1180,11 @@
 			$direction = (string) ($event->direction ?? 'classic');
 			
 			if ($direction === 'beach') {
-				$userLevel = $user->beach_level;
+				$userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'beach'); // подросток без подтверждения — потолок
 				$min = $occurrence->effectiveBeachLevelMin();
 				$max = $occurrence->effectiveBeachLevelMax();
 			} else {
-				$userLevel = $user->classic_level;
+				$userLevel = \App\Services\LevelScaleService::effectiveLevel($user, 'classic');
 				$min = $occurrence->effectiveClassicLevelMin();
 				$max = $occurrence->effectiveClassicLevelMax();
 			}

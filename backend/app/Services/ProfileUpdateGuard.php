@@ -127,31 +127,12 @@ public static function isUser(User $user): bool
     // AGE VALIDATION
     // =========================================================
 
+    /**
+     * Возрастного ограничения уровней нет (решение 11.12): подросток выбирает любой уровень,
+     * выше «Средний» — «ждёт подтверждения» (LevelScaleService::syncConfirmation).
+     */
     protected static function validateAge(User $target, array $data): GuardResult
     {
-        $birth = $data['birth_date'] ?? $target->birth_date ?? null;
-
-        if (!$birth) {
-            return GuardResult::allow($data);
-        }
-
-        $age = Carbon::parse($birth)->age;
-
-        if ($age < 18) {
-            $allowedLevels = child_levels();
-
-            foreach (['classic_level', 'beach_level'] as $field) {
-                if (
-                    isset($data[$field]) &&
-                    !in_array((int) $data[$field], $allowedLevels, true)
-                ) {
-                    return GuardResult::deny(
-                        'Недоступный уровень для игрока младше 18 лет.'
-                    );
-                }
-            }
-        }
-
         return GuardResult::allow($data);
     }
 
