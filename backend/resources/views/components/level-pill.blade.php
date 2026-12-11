@@ -7,7 +7,7 @@
     $__lv = ($__lv >= 1 && $__lv <= \App\Services\LevelScaleService::PLATFORM_LEVELS) ? $__lv : 0;
     $__rt = $level !== null ? ($rating !== null ? number_format((float) $rating, 2, '.', '') : '') : ($__lv ? level_rating_text($user, $dir) : '');
     $__pend = ($__lv && $user) ? level_pending_text($user, $dir) : '';
-    $__hint = $__pend !== '' ? $__pend : (($__lv && $user) ? level_provisional_text($user, $dir) : '');
+    $__hint = $__pend !== '' ? level_pending_tip($user, $dir) : (($__lv && $user) ? level_provisional_text($user, $dir) : '');
     // полное название (каталог); для длинных названий своих шкал (>14 симв.) — короткое
     $__name = $__lv ? level_name_short($__lv, $scope) : '';
     if ($__lv && filter_var($full, FILTER_VALIDATE_BOOLEAN)) {

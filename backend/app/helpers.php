@@ -81,6 +81,14 @@ if (! function_exists('level_numbers')) {
     }
 }
 
+if (! function_exists('level_pending_tip')) {
+    /** Подсказка по тапу на часики подростка: «Уровень ждёт подтверждения организатором», иначе ''. */
+    function level_pending_tip($user, string $direction = 'classic'): string
+    {
+        return ($user && \App\Services\LevelScaleService::needsConfirmation($user, $direction)) ? __('levelscheme.pending_tip') : '';
+    }
+}
+
 if (! function_exists('level_pending_text')) {
     /** «ждёт подтверждения» для уровня подростка (показ — настоящий уровень; допуск — до подтверждения потолок), иначе ''. */
     function level_pending_text($user, string $direction = 'classic'): string

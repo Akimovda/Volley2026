@@ -18,7 +18,7 @@
 				@php
 					$__r = $__viewer ? \App\Services\PlayerRatingService::rating($__viewer, $__dir) : null;
 					$__pct = $__r !== null ? max(0, min(100, ((float) $__r - 1) / 6 * 100)) : null;
-					$__pend = $__r !== null ? level_pending_text($__viewer, $__dir) : '';
+					$__pend = $__r !== null ? level_pending_tip($__viewer, $__dir) : '';
 				@endphp
 				<div class="tab-pane @if($loop->first) active @endif" id="{{ $__dir }}">
 					<div class="lvlp-scale" role="img" aria-label="{{ __('levelinfo.scale_label') }}">

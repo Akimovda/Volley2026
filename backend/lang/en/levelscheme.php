@@ -16,6 +16,7 @@ return [
     'delta_tip' => 'For “:event”, :date',
     'provisional' => 'Provisional rating — few games',
     'pending' => 'awaiting confirmation',
+    'pending_tip' => 'The level is awaiting confirmation by the organizer',
     'confirm_btn' => 'Confirm level',
     'confirmed' => 'Level confirmed.',
     'rating_journal_title' => 'Latest rating change',

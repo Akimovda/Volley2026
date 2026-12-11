@@ -1113,7 +1113,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 			</script>
 
 			@if(!is_null($player_quality ?? null))
-			<div class="f-14 cd mb-2">{{ __('events.player_quality', ['value' => number_format($player_quality, 2, '.', ''), 'max' => 7]) }}</div>
+			<div class="f-14 cd mb-2"><x-info-tip :text="__('events.player_quality_tip')">{{ __('events.player_quality', ['value' => number_format($player_quality, 2, '.', ''), 'max' => 7]) }}</x-info-tip></div>
 			@endif
 
 			@php

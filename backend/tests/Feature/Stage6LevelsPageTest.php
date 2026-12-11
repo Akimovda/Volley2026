@@ -56,7 +56,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $u = $this->player(['classic_rating' => 4.20, 'classic_level' => 6, 'classic_rating_games' => 0], ['birth_date' => now()->subYears(15)->toDateString()]);
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
         $this->assertStringContainsString('lvlpill-pend', $html);
-        $this->assertStringContainsString(__('levelscheme.pending'), $html);
+        $this->assertStringContainsString('Уровень ждёт подтверждения организатором', $html);
     }
 
     public function test_regional_scale_wider_level_lists_all_platform_descriptions(): void
@@ -127,5 +127,16 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         foreach (['desc_classic', 'desc_beach'] as $k) {
             $this->assertSame(array_keys($ru[$k]), array_keys($en[$k]));
         }
+    }
+
+    public function test_old_level_keys_removed_and_quality_tip_exists(): void
+    {
+        foreach (['pages.lp_title', 'pages.lp_adult_classic_4', 'pages.lp_lvl_god', 'events.spb_level_desc_3', 'players.rating_info_mu_title'] as $k) {
+            $this->assertSame($k, __($k), "ключ $k должен быть удалён");
+        }
+        $this->assertStringContainsString('женщин не больше, чем мужчин', __('events.player_quality_tip'));
+        app()->setLocale('en');
+        $this->assertNotSame('events.player_quality_tip', __('events.player_quality_tip'));
+        app()->setLocale('ru');
     }
 }
