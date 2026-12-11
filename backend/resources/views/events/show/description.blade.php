@@ -161,8 +161,7 @@
 						{{-- УРОВЕНЬ --}}
 						@php
 						$__rrD = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
-						$__rrMin = $event->{$__rrD . '_rating_min'};
-						$__rrMax = $event->{$__rrD . '_rating_max'};
+						[$__rrMin, $__rrMax] = \App\Services\RatingRangeService::bounds($occurrence ?? null, $event, $__rrD);
 						$levelMin = rating_bound_level($__rrMin);
 						$levelMax = rating_bound_level($__rrMax);
 						$levelScope = level_terminology_scope_for_event($event);
@@ -178,12 +177,18 @@
 									<span style="opacity:.5;"> – </span>
 									<span class="level-color-badge" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
 									@endif
-								<span class="f-13 text-muted"> · {{ rating_range_text($__rrMin, $__rrMax) }}</span>
 								@else
 									<span class="level-color-badge" style="color:#888;font-weight:700;">{{ __('events.show_desc_level_any') }}</span>
 								@endif
 							</span>
 						</div>
+@php $__rrText = rating_range_text($__rrMin, $__rrMax); $__fit = \App\Services\RatingRangeService::fitLine(auth()->user(), $__rrD, $__rrMin, $__rrMax); @endphp
+@if($__rrText !== '')
+<div class="event-row between" style="flex-wrap: wrap;gap:.25rem;">
+	<span class="b-600">{{ __('events.show_desc_rating_label') }}</span>
+	<span><span class="b-700">{{ $__rrText }}</span>@if($__fit)<span class="f-13" style="display:block;text-align:right;color:{{ $__fit['ok'] ? '#16a34a' : '#dc2626' }}">{{ $__fit['text'] }}</span>@endif</span>
+</div>
+@endif
 
 
 						{{-- СТАТИСТИКА МАТЧЕЙ / РЕЙТИНГ (format=game + collect_stats) --}}
@@ -263,8 +268,7 @@
 
 					@php
 					$__rrD = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
-					$__rrMin = $event->{$__rrD . '_rating_min'};
-					$__rrMax = $event->{$__rrD . '_rating_max'};
+					[$__rrMin, $__rrMax] = \App\Services\RatingRangeService::bounds($occurrence ?? null, $event, $__rrD);
 					$levelMin = rating_bound_level($__rrMin);
 					$levelMax = rating_bound_level($__rrMax);
 					$levelScope = level_terminology_scope_for_event($event);
@@ -280,12 +284,19 @@
 					<span style="opacity:.5;"> – </span>
 					<span class="level-color-badge" style="color:{{ level_color((int)$levelMax) }};font-weight:700;">{{ level_name($levelMax, $levelScope) }}</span>
 					@endif
-					<span class="f-13 text-muted"> · {{ rating_range_text($__rrMin, $__rrMax) }}</span>
 					@else
 					<span class="level-color-badge" style="color:#888;font-weight:700;">{{ __('events.show_desc_level_any') }}</span>
 					@endif
 					</span>
 					</div>
+
+@php $__rrText = rating_range_text($__rrMin, $__rrMax); $__fit = \App\Services\RatingRangeService::fitLine(auth()->user(), $__rrD, $__rrMin, $__rrMax); @endphp
+@if($__rrText !== '')
+<div class="event-row between" style="flex-wrap: wrap;gap:.25rem;">
+	<span class="b-600">{{ __('events.show_desc_rating_label') }}</span>
+	<span><span class="b-700">{{ $__rrText }}</span>@if($__fit)<span class="f-13" style="display:block;text-align:right;color:{{ $__fit['ok'] ? '#16a34a' : '#dc2626' }}">{{ $__fit['text'] }}</span>@endif</span>
+</div>
+@endif
 
 					<div class="event-row">
 					<span class="b-600"><x-menu-icon name="money" class="cd event-row-icon" /> {{ __('events.show_desc_payment_label') }}</span>

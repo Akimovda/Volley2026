@@ -82,6 +82,33 @@ class RatingRangeService
         return self::OK;
     }
 
+    /**
+     * Строка для карточки/страницы: «Ваш рейтинг 3.62 — подходит / не подходит / ждёт подтверждения».
+     * null — гость, нет рейтинга или у мероприятия нет ограничения.
+     * @return array{text:string, ok:bool}|null
+     */
+    public static function fitLine(?object $user, string $direction, $min, $max): ?array
+    {
+        if (!$user || !self::hasLimit($min, $max)) {
+            return null;
+        }
+        $d = self::dir($direction);
+        $real = PlayerRatingService::rating($user, $d);
+        if ($real === null) {
+            return null;
+        }
+        $status = self::check($user, $d, $min, $max);
+        $num = number_format($real, 2, '.', '');
+        if ($status === self::OK) {
+            return ['text' => __('levelscheme.fit_yes', ['r' => $num]), 'ok' => true];
+        }
+        if ($status === self::PENDING) {
+            return ['text' => __('levelscheme.fit_pending', ['r' => $num]), 'ok' => false];
+        }
+
+        return ['text' => __('levelscheme.fit_no', ['r' => $num]), 'ok' => false];
+    }
+
     /** Попадание по НАСТОЯЩЕМУ рейтингу (без потолка подростка) — для запроса одобрения подростка. */
     public static function realFits(object $user, string $direction, $min, $max): bool
     {
