@@ -227,4 +227,24 @@ class PlayerRatingTest extends PgsqlTestCase
         $this->assertNull($u->classic_rating);
         $this->assertSame(3.75, P::rating($u, 'classic'));
     }
+
+    public function test_organizer_form_has_rating_field_and_saves_it(): void
+    {
+        $org = $this->organizer();
+        $t = $this->teen(['profile_completed_at' => now()]);
+        P::setFromLevel($t, 'classic', 6, 'self', $t);
+
+        $html = $this->actingAs($org)->get('/profile/complete?user_id=' . $t->id)->assertOk()->getContent();
+        $this->assertStringContainsString('name="classic_rating"', $html);
+        $this->assertStringContainsString('value="4.50"', $html);
+
+        $own = $this->actingAs($t)->get('/profile/complete')->getContent();
+        $this->assertStringNotContainsString('name="classic_rating"', $own, 'игрок не правит рейтинг сам');
+
+        $this->actingAs($org)->post(route('profile.extra.update'), ['user_id' => $t->id, 'classic_rating' => '5.25'])->assertSessionHasNoErrors();
+        $t = $t->fresh();
+        $this->assertSame('5.25', number_format((float) $t->classic_rating, 2, '.', ''));
+        $this->assertSame('organizer', $t->classic_rating_source);
+        $this->assertNotNull($t->classic_rating_confirmed_at);
+    }
 }
