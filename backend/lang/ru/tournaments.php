@@ -525,7 +525,7 @@ return [
     'setup_stage_bo5_hint'  => 'Играют до 3 побед в сетах. Максимум 5 сетов. Обычно только для финалов классики 6×6.',
     'setup_stage_set_pts'   => 'Очки в сете',
     'setup_stage_set_pts_25' => '25 (классика)',
-    'setup_stage_set_pts_21' => '21 (пляж)',
+    'setup_stage_set_pts_21' => '21 (пляжка)',
     'setup_stage_set_pts_15' => '15 (мини)',
     'setup_stage_deciding_set' => 'Решающий сет — очков для победы',
 

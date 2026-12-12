@@ -74,7 +74,7 @@
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700" for="beach_level">Уровень (пляж)</label>
+                <label class="block text-sm font-medium text-gray-700" for="beach_level">Уровень (пляжка)</label>
                 <input
                     id="beach_level"
                     name="beach_level"

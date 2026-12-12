@@ -63,7 +63,7 @@ return [
     'minor_decision_no_title' => 'Участие не одобрено',
     'minor_decision_no_body' => ':org не одобрил участие в своих взрослых мероприятиях.',
     'dir_classic_short' => 'классика',
-    'dir_beach_short' => 'пляж',
+    'dir_beach_short' => 'пляжка',
     'minors_tab' => 'Подростки',
     'minors_wait' => 'Ждут решения',
     'minors_approved' => 'Одобренные',

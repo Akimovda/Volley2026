@@ -817,7 +817,7 @@
 									'wrap_id' => 'levelmark-wrap-classic',
 									],
 									'beach' => [
-									'name' => 'Уровень (пляж)',
+									'name' => 'Уровень (пляжка)',
 									'locked' => $lockedBeach,
 									'current' => $currentBeachLevel,
 									'select_id' => 'beach_level_select',
