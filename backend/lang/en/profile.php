@@ -110,16 +110,15 @@ return [
     ],
 
     // Provider hint
-    'phint_only_one'    => 'Only 1 sign-in method linked',
-    'phint_two_of_three' => '2 of 3 sign-in methods linked',
-    'phint_lead'        => 'Link all three providers (Telegram, VK, Yandex) — this protects the account from access loss and helps avoid duplicates.',
-    'phint_link'        => 'Link →',
 
     // Sign-in providers
     'sec_providers'     => 'Sign-in methods',
-    'providers_lead'    => 'Link your main sign-in accounts so you never lose access to your profile',
+    'providers_lead'    => 'Link additional sign-in methods to the current account.',
+    'phint_lead'        => 'Link your main sign-in accounts so you never lose access to your profile',
+    'phint_link'        => 'Link →',
     'settings_hero_sub' => 'Account, notifications, privacy and security',
-    'providers_linked_label' => 'linked',
+    'providers_status_linked' => 'Linked',
+    'providers_status_unlinked' => 'Not linked',
     'providers_current' => 'Current sign-in:',
     'providers_unknown' => 'Unknown',
     'providers_all_linked' => 'All sign-in methods are already linked!',

@@ -1,6 +1,6 @@
 {{-- resources/views/profile/settings.blade.php — /profile/settings (бывший /user/profile) --}}
 
-<x-voll-layout body_class="profile-page">
+<x-voll-layout body_class="profile-page pset-page">
     
     <x-slot name="title">
         {{ __('profile.menu_settings') }}
@@ -34,7 +34,7 @@
     
     <x-slot name="h1">{{ __('profile.menu_settings') }}</x-slot>
     
-    <x-slot name="h2">{{ __('profile.settings_hero_sub') }}</x-slot>
+    <x-slot name="t_description">{{ __('profile.settings_hero_sub') }}</x-slot>
     
 
     
@@ -205,10 +205,8 @@
     };
     
     $badge = function (bool $ok) {
-    if ($ok) {
-    return '<span class="provider-card__ok">✓ '.e(__('profile.providers_linked_label')).'</span>';
-    }
-    return '';
+    $t = e($ok ? __('profile.providers_status_linked') : __('profile.providers_status_unlinked'));
+    return '<span class="badge '.($ok ? 'badge-success' : 'badge-muted').'" role="img" aria-label="'.$t.'" title="'.$t.'"></span>';
     };
     
     $miniIcon = function (string $p) {
@@ -269,13 +267,13 @@
 						@foreach(array_filter($__psetToc) as [$__k, $__i])<a href="#pset-{{ $__k }}" class="pset-chip"><x-ico :name="$__i" /> {{ __('profile.pset_'.$__k.'_t') }}</a>@endforeach
 					</nav>
 				</div>
-				<div class="ramka pset-list">
+				<div class="pset-list">
 
 				{{-- ===== раздел «account» ===== --}}
 				<details class="pset" id="pset-account" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="user" /></span><span class="pset-sum-t">{{ __('profile.pset_account_t') }}<small>{{ __('profile.pset_account_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="pset-sub">  
+				<div class="ramka">  
 					<ul class="list mb-0">
 							<li><span class="b-600">{{ __('profile.pers_email') }}</span> <span style="overflow-wrap:anywhere">{{ $u->email ?? '—' }}</span></li>
 							<li><span class="b-600">{{ __('profile.pers_phone') }}</span> {{ $u->phone ?? '—' }}</li>
@@ -289,36 +287,25 @@
 				<details class="pset" id="pset-logins" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="link" /></span><span class="pset-sum-t">{{ __('profile.pset_logins_t') }}<small>{{ __('profile.pset_logins_s') }}</small></span></summary>
 					<div class="pset-body">
-				@php
-    $providerCount = (int)!empty($u?->telegram_id) + (int)!empty($u?->vk_id) + (int)!empty($u?->yandex_id) + (int)!empty($u?->apple_id) + (int)!empty($u?->google_id) + (int)!empty($u?->max_user_id);
-@endphp
-
-@if(session('show_providers_hint') || $providerCount < 4)
-<div class="pset-sub" id="providers-hint">
+@if(session('show_providers_hint') || $linkedCount < 4)
+<div class="ramka" id="providers-hint">
     <div class="d-flex fvc gap-2">
         <x-ico name="shield-check" size="2.6rem" />
-        <div>
-            <div class="b-600 mb-05">
-                @if($providerCount === 1)
-                    {{ __('profile.phint_only_one') }}
-                @elseif($providerCount === 2)
-                    {{ __('profile.phint_two_of_three') }}
-                @endif
-            </div>
-            <p>
-                {{ __('profile.phint_lead') }}
-                <a href="#providers" class="cd b-600">{{ __('profile.phint_link') }}</a>
-            </p>
-        </div>
+        <p>
+            {{ __('profile.phint_lead') }}
+            <a href="#providers" class="cd b-600">{{ __('profile.phint_link') }}</a>
+        </p>
     </div>
 </div>
 @endif
-<div class="pset-sub" id="providers">  	
+
+<div class="ramka" id="providers">  	
 					
                     {{-- Привязка провайдеров --}}
 					
-					<p class="pset-note">{{ __('profile.providers_lead') }}</p>
-					@if(!empty($provider) && $provider !== 'password')
+					<h2 class="-mt-05 h2-ico"><x-ico name="link" size="1.2em" /> {{ __('profile.sec_providers') }}</h2>
+					<p>{{ __('profile.providers_lead') }}</p>
+					@if(in_array($provider ?? null, ['vk','telegram','yandex','apple','google','max'], true))
 					<p>
                         <span class="text-muted">{{ __('profile.providers_current') }}</span>
                         {!! $providerIcon($provider) !!}
@@ -580,7 +567,7 @@
 					
 					
 				</div>	
-				<div class="pset-sub is-app-only" style="display:none">
+				<div class="ramka is-app-only" style="display:none">
 					<h2 class="-mt-05 h2-ico"><x-ico name="shield-check" size="1.2em" /> {{ __('profile.sec_quick_login') }}</h2>
 					<p>{{ __('profile.quick_login_lead') }}</p>
 					<template id="bio-ico-ok"><x-ico name="check" size="1.5em" /></template>
@@ -602,9 +589,12 @@
 				<details class="pset" id="pset-notifications" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="bell" /></span><span class="pset-sum-t">{{ __('profile.pset_notifications_t') }}<small>{{ __('profile.pset_notifications_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="pset-sub" id="notifications">
-                    
-                    <p class="pset-note">{{ __('profile.notif_channels_hint') }}</p>
+				<div class="ramka" id="notifications">
+                    <h2 class="-mt-05 h2-ico"><x-ico name="bell" size="1.2em" /> {{ __('profile.sec_notifications') }}</h2>
+                    <p class="mb-15">
+                        {{ __('profile.notif_lead') }}
+					</p>
+					<p class="mb-15 f-16" style="opacity:.75">{{ __('profile.notif_channels_hint') }}</p>
 
                     <div class="notif-tiles" id="notif-channels">
                         @php
@@ -772,7 +762,7 @@
                 }
                 @endphp
 				@if($canManageNotificationChannels)
-                <div class="pset-sub">
+                <div class="ramka">
                     <h2 class="-mt-05 h2-ico"><x-ico name="megaphone" size="1.2em" /> {{ __('profile.sec_channels') }}</h2>
 					
                     @if($notificationChannels->isNotEmpty())
@@ -812,7 +802,7 @@
 				<details class="pset" id="pset-privacy" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="eye-off" /></span><span class="pset-sum-t">{{ __('profile.pset_privacy_t') }}<small>{{ __('profile.pset_privacy_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="pset-sub">  	
+				<div class="ramka">  	
 					
 					{{-- ✅ Приватность --}}
 					
@@ -856,7 +846,7 @@
 					<div class="pset-body">
 				
 				@php $paymentSettings = \App\Models\PaymentSetting::where('organizer_id', auth()->id())->first(); @endphp
-				<div class="pset-sub">
+				<div class="ramka">
 					
 					{{-- Выбор назначения --}}
 					<div class="card mb-2">
@@ -932,7 +922,7 @@
 				<details class="pset" id="pset-app" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="smartphone" /></span><span class="pset-sum-t">{{ __('profile.pset_app_t') }}<small>{{ __('profile.pset_app_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="pset-sub is-app-only" style="display:none">
+				<div class="ramka is-app-only" style="display:none">
 					<h2 class="-mt-05 h2-ico"><x-ico name="smartphone" size="1.2em" /> {{ __('profile.sec_app_icon') }}</h2>
 					<p class="mb-15">{{ __('profile.app_icon_lead') }}</p>
 					<div id="app-icon-gallery" class="app-icon-gallery">
@@ -951,7 +941,7 @@
 						@endfor
 					</div>
 				</div>
-				<div class="pset-sub">
+				<div class="ramka">
 					<h2 class="-mt-05 h2-ico"><x-ico name="activity" size="1.2em" /> {{ __('activity.activity_sensors_settings') }}</h2>
 					<p class="f-15 mb-2">{{ __('activity.connect_in_settings_hint') }}</p>
 					<a href="{{ route('profile.athlete') }}" class="btn">
@@ -965,7 +955,7 @@
 				<details class="pset" id="pset-game" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="users" /></span><span class="pset-sum-t">{{ __('profile.pset_game_t') }}<small>{{ __('profile.pset_game_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="pset-sub">  	
+				<div class="ramka">  	
 					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('profile.sec_skills') }} <x-rating-info-button /></h2>
 					<div class="row">
 						<div class="col-md-6 col-lg-12 col-xl-6">
@@ -1043,7 +1033,7 @@
 				
 				{{-- ===== МОИ КОМАНДЫ ===== --}}
 				@php $myUserTeams = \App\Models\UserTeam::where('user_id', auth()->id())->withCount('members')->orderByDesc('created_at')->limit(10)->get(); @endphp
-				<div class="pset-sub">
+				<div class="ramka">
 					<div class="section-title-row section-title-row--inline">
 						<h2 class="h2-ico"><x-ico name="users" size="1.2em" /> Мои команды</h2>
 						<a href="{{ route('user.teams.create') }}" class="btn btn-small">{{ __('profile.my_teams_create') }}</a>
@@ -1267,7 +1257,7 @@
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="clipboard-check" /></span><span class="pset-sum-t">{{ __('profile.pset_organizer_t') }}<small>{{ __('profile.pset_organizer_s') }}</small></span></summary>
 					<div class="pset-body">
 				{{-- ========================= ORGANIZER REQUEST ========================= --}}
-				<div class="pset-sub form" id="organizer-request">
+				<div class="ramka form" id="organizer-request">
 					
 					<p>{{ __('profile.org_request_lead') }}</p>
 					
@@ -1292,7 +1282,7 @@
 				<details class="pset" id="pset-delete" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="trash" /></span><span class="pset-sum-t">{{ __('profile.pset_delete_t') }}<small>{{ __('profile.pset_delete_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="pset-sub" id="delete-account">
+				<div class="ramka" id="delete-account">
 
 
 					<p class="f-15" style="opacity:.8">{!! __('profile.delete_lead_html', ['n' => $deletionDelay]) !!}</p>
@@ -1690,7 +1680,7 @@
 
 		(function() {
 			var gallery = document.getElementById('app-icon-gallery');
-			var wrap = gallery ? gallery.closest('.pset-sub') : null;
+			var wrap = gallery ? gallery.closest('.ramka') : null;
 			var AppIcon = window.Capacitor.Plugins.AppIcon;
 			var platform = window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : null;
 

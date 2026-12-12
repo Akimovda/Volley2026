@@ -8480,9 +8480,6 @@ body.dark .lvlp-seg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
 .pset-sum-t { display: flex; flex-direction: column; min-width: 0; font-weight: 700; font-size: 1.7rem; }
 .pset-sum-t small { font-weight: 400; font-size: 1.3rem; opacity: .65; }
 .pset-body { padding: 0 0 1.6rem; }
-.pset-sub + .pset-sub { margin-top: 2.4rem; padding-top: 2rem; border-top: 1px dashed rgba(128,128,128,.3); }
-.pset-sub h2 { font-size: 1.6rem; }
-.pset-sub .row { margin-bottom: 0; }
 @media (max-width: 767px) { .pset-sum-t { font-size: 1.6rem; } }
 
 /* Карточки входов: Google — свой SVG (белый круг, цветная G); Apple в тёмной теме — контур, чтобы чёрный круг не сливался с карточкой */
@@ -8491,12 +8488,6 @@ body.dark .lvlp-seg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
 .notif-tile .provider-card__icon.icon-google { width: 4.6rem; height: 4.6rem; }
 body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
 
-/* ── /profile/settings: пояснение мелким текстом, статус привязки входа (префикс pset-/provider-card__ok) ── */
-.pset-note { margin: 0 0 1.4rem; font-size: 1.3rem; line-height: 1.4; opacity: .7; }
-.provider-card__status:has(.provider-card__ok) { position: static; width: auto; height: auto; margin-top: .6rem; text-align: center; border-radius: 0; overflow: visible; }
-.provider-card__status:empty { display: none; }
-.provider-card__ok { display: inline-block; padding: .2rem .7rem; border-radius: 1rem; font-size: 1.2rem; line-height: 1.3; font-weight: 600; color: #16803c; background: rgba(22,128,60,.14); white-space: nowrap; }
-body.dark .provider-card__ok { color: #6ee7a0; background: rgba(110,231,160,.16); }
 
 /* ── Баннер с волейболистами (.top-section-img — и из layout, и из слота image) скрыт на узких экранах,
    в приложении и во встроенных браузерах: остаются заголовок и крошки, без пустых отступов ── */
@@ -8514,3 +8505,7 @@ body.dark .provider-card__ok { color: #6ee7a0; background: rgba(110,231,160,.16)
 .is-app .top-section-txt,
 .inapp-browser .top-section-txt,
 .tg-inapp-browser .top-section-txt { padding-bottom: 1.6rem; }
+
+/* /profile/settings: подзаголовок hero — обычный мелкий текст под h1, не вторая строка заголовка */
+.pset-page .top-section .title-description { font-size: 1.4rem; line-height: 1.4; margin: .6rem .2rem 0; opacity: .8; }
+
