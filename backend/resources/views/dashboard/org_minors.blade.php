@@ -61,7 +61,7 @@
                         {{ __('levelscheme.minors_row_level') }}:
                         <x-ico name="{{ $row->direction === 'beach' ? 'beach' : 'ball' }}" /> <x-level-pill :user="$u" :dir="$row->direction" :full="true" />
                     </div>
-                    <div class="mt-2 ra-actions" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+                    <div class="d-flex gap-1 mt-2 flex-wrap">
                         @can('edit-player-levels', $u)
                         <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
                             <input type="hidden" name="user_id" value="{{ $u->id }}">
@@ -87,7 +87,7 @@
                         {{ __('levelscheme.dir_' . $row->direction) }} · {{ __('levelscheme.adults_row_declared', ['value' => $__declared, 'level' => $__lv ? level_name($__lv) : '—']) }}
                     </div>
                     <div class="f-12 mt-1" style="opacity:.65">{{ __('levelscheme.adults_row_counted', ['value' => number_format($row->effective, 2, '.', '')]) }}</div>
-                    <div class="mt-2" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+                    <div class="mt-2 ra-actions" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
                         @can('edit-player-levels', $u)
                         <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
                             <input type="hidden" name="user_id" value="{{ $u->id }}">
