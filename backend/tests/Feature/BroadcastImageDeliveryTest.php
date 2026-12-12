@@ -78,15 +78,38 @@ class BroadcastImageDeliveryTest extends PgsqlTestCase
         $this->assertSame('sent', DB::table('notification_deliveries')->where('id', $id)->value('status'));
     }
 
-    public function test_telegram_long_text_goes_as_photo_plus_separate_message(): void
+    public function test_telegram_long_text_is_one_message_with_image_preview_above(): void
     {
         config(['services.telegram.bot_token' => 'tg-token']);
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200)]);
         $id = $this->delivery('telegram', ['telegram_notify_chat_id' => '777'], str_repeat('Длинный текст рассылки. ', 60));
         app(NotificationDeliverySender::class)->sendById($id);
+        Http::assertSent(function (Request $r) {
+            $lp = json_decode((string) ($r['link_preview_options'] ?? ''), true);
+
+            return str_contains($r->url(), 'sendMessage') && mb_strlen((string) $r['text']) > 1024 && isset($r['reply_markup'])
+                && ($lp['url'] ?? '') === self::IMG && ($lp['show_above_text'] ?? false) === true;
+        });
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'sendPhoto'));
+        $this->assertSame('sent', DB::table('notification_deliveries')->where('id', $id)->value('status'));
+    }
+
+    public function test_telegram_long_text_falls_back_to_photo_plus_message_when_preview_rejected(): void
+    {
+        config(['services.telegram.bot_token' => 'tg-token']);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(function (Request $r) {
+            if (str_contains($r->url(), 'sendMessage') && isset($r['link_preview_options'])) {
+                return Http::response(['ok' => false, 'description' => 'Bad Request: wrong link preview'], 400);
+            }
+
+            return Http::response(['ok' => true, 'result' => []], 200);
+        });
+        $id = $this->delivery('telegram', ['telegram_notify_chat_id' => '777'], str_repeat('Длинный текст рассылки. ', 60));
+        app(NotificationDeliverySender::class)->sendById($id);
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendPhoto') && !isset($r['caption']));
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendMessage') && isset($r['reply_markup']) && mb_strlen((string) $r['text']) > 1024);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendMessage') && !isset($r['link_preview_options']) && isset($r['reply_markup']));
         $this->assertSame('sent', DB::table('notification_deliveries')->where('id', $id)->value('status'));
     }
 

@@ -235,9 +235,25 @@ final class NotificationDeliverySender
         }
 
         if ($rich['image_url'] !== '') {
-            // Подпись к фото в Telegram — не больше 1024 символов: длинный текст (рассылки) идёт отдельным сообщением
-            // под фото вместе с кнопкой, иначе sendPhoto отвечает 400 «message caption is too long».
+            // Подпись к фото в Telegram — не больше 1024 символов. Длинный текст (рассылки) шлём ОДНИМ сообщением:
+            // картинка — превью ссылки над текстом (крупно), под ней весь текст и кнопка (лимит текста 4096).
+            // Если Telegram превью не принял — запасной вариант: фото, затем текст отдельным сообщением.
             if (mb_strlen($text) > 1024) {
+                $one = $this->postTelegram($token, 'sendMessage', array_filter([
+                    'chat_id'             => $chatId,
+                    'message_thread_id'   => $threadId,
+                    'text'                => $text,
+                    'parse_mode'          => $this->telegramParseMode($rich['format']),
+                    'link_preview_options' => json_encode([
+                        'url' => $rich['image_url'], 'show_above_text' => true, 'prefer_large_media' => true,
+                    ], JSON_UNESCAPED_SLASHES),
+                    'reply_markup'        => $replyMarkup ? json_encode($replyMarkup, JSON_UNESCAPED_UNICODE) : null,
+                ], fn ($v) => $v !== null));
+                if ($one->ok() && ($one->json()['ok'] ?? false)) {
+                    return;
+                }
+                \Illuminate\Support\Facades\Log::warning('NotificationDeliverySender: превью картинки над текстом в Telegram не принято, фото и текст идут отдельно', ['response' => substr($one->body(), 0, 300)]);
+
                 $photo = $this->postTelegram($token, 'sendPhoto', array_filter([
                     'chat_id'           => $chatId,
                     'message_thread_id' => $threadId,
