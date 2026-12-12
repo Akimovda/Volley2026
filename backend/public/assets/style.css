@@ -8719,3 +8719,15 @@ body.dark .btn-danger .ico svg,
 body.dark .btn-danger svg[stroke] { stroke: #fff; }
 /* Иконка внутри основной (залитой) кнопки в тёмной теме — белая, как её текст (янтарная корона на оранжевой кнопке сливалась) */
 body.dark .btn:not(.btn-secondary):not(.btn-outline):not(.btn-outline-primary):not(.btn-link):not(.btn-alert) > .ico svg { stroke: #fff; }
+
+/* Бейдж «подтверждён организатором» (x-rating-badge): синяя розетка с белой галочкой размером с цифру */
+.rbadge { width: 1em; height: 1em; margin-left: .25em; vertical-align: -0.12em; flex: none; }
+.rbadge-bg { fill: #2563eb; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; }
+.rbadge-tick { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+body.dark .rbadge-bg { fill: #5b8def; }
+.pdash-howconf { display: inline-block; margin-top: .6rem; padding: 0; background: none; border: 0; color: #2967BA; font: inherit; font-size: 1.3rem; cursor: pointer; }
+.pdash-howconf:hover { color: #E7612F; }
+body.dark .pdash-howconf { color: #FFB171; }
+/* бейдж рядом с крупным числом рейтинга (дашборд, окно графика, /profile/rating) — размером с цифру */
+.pdash-rval .rbadge, .pdash-chart-line .rbadge { width: 2.6rem; height: 2.6rem; margin-left: .5rem; vertical-align: middle; }
+.pdash-rval .info-tip, .pdash-chart-line .info-tip { display: inline-flex; align-items: center; }

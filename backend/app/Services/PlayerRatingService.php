@@ -116,6 +116,29 @@ class PlayerRatingService
      * Рейтинг для проверки ВЕРХНЕЙ границы диапазона: заявленный (настоящий) рейтинг; сжатие по надёжной силе его не занижает
      * (иначе заявивший 5.00 без матчей попал бы в игры «до 3.50»). Потолок подростка без подтверждения 3.49 — прежний.
      */
+    /**
+     * Дата подтверждения рейтинга ОРГАНИЗАТОРОМ/помощником/админом (для бейджа «verified»), иначе null.
+     * Бейджа нет: у массового подтверждения при запуске (confirmed_by пуст), при самоподтверждении, при 5+ матчах без
+     * подтверждения организатора, и если самооценку после подтверждения подняли выше подтверждённого значения.
+     */
+    public static function organizerVerifiedAt(object $user, string $direction): ?\Carbon\CarbonInterface
+    {
+        $d = self::dir($direction);
+        $by = $user->{$d . '_rating_confirmed_by'} ?? null;
+        $at = $user->{$d . '_rating_confirmed_at'} ?? null;
+        if ($by === null || $at === null || (int) $by === (int) ($user->id ?? 0)) {
+            return null;
+        }
+        $cv = $user->{$d . '_rating_confirmed_value'} ?? null;
+        $r = $user->{$d . '_rating'} ?? null;
+        $src = (string) ($user->{$d . '_rating_source'} ?? '');
+        if ($cv !== null && $r !== null && $src === 'self' && (float) $r > (float) $cv + 0.004) {
+            return null; // самооценку подняли после подтверждения
+        }
+
+        return $at instanceof \Carbon\CarbonInterface ? $at : \Illuminate\Support\Carbon::parse((string) $at);
+    }
+
     public static function upperRating(object $user, string $direction): ?float
     {
         $r = self::rating($user, $direction);

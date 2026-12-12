@@ -53,6 +53,7 @@
 										<span class="pdash-dir"><x-ico :name="$dk === 'beach' ? 'beach' : 'ball'" size="1.3em" /> {{ $dirNames[$dk] }}</span>
 										<span class="pdash-rval">
 											<x-info-tip :text="$r['hint']"><span class="pdash-rnumber level-{{ $r['level'] }}" style="color: {{ $r['color'] }}">{{ $r['num'] }}@if($r['pending']) <svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>@endif</span></x-info-tip>
+											<x-rating-badge :at="$r['verified_at']" />
 											<x-rating-delta :user-id="$user->id" :dir="$dk" />
 										</span>
 									</div>
@@ -60,6 +61,9 @@
 									@if($r['next'] && $r['left'] !== null)
 										<div class="pdash-bar level-{{ $r['level'] }}" style="--pd-c: {{ $r['color'] }}"><span style="width: {{ (int) $r['pct'] }}%"></span></div>
 										<div class="pdash-bar-cap">{{ __('dashboard.to_next', ['level' => $r['next'], 'left' => $r['left']]) }}</div>
+									@endif
+									@if($r['limited'])
+										<x-rating-confirm-help />
 									@endif
 								@else
 									<div class="pdash-rtop"><span class="pdash-dir"><x-ico :name="$dk === 'beach' ? 'beach' : 'ball'" size="1.3em" /> {{ $dirNames[$dk] }}</span></div>

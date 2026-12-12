@@ -382,7 +382,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 								<div class="level-wrap">
 									<div class="level-levelmark levelmark level-{{ $user->classic_level ?? '—' }}">
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-delta :user-id="$user->id" dir="classic" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-badge :user="$user" dir="classic" /><x-rating-delta :user-id="$user->id" dir="classic" /></div>
 										<div class="f-11">{{ level_name($user->classic_level, $levelScope) }}</div>
 									</div>
 										
@@ -419,7 +419,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 								<div class="level-wrap">
 									<div class="level-levelmark levelmark level-{{ $user->beach_level ?? '—' }}">
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-delta :user-id="$user->id" dir="beach" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-badge :user="$user" dir="beach" /><x-rating-delta :user-id="$user->id" dir="beach" /></div>
 										<div class="f-11">{{ level_name($user->beach_level, $levelScope) }}</div>
 									</div>
 										
@@ -623,7 +623,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                                 @php $rBeach = $user->beach_rating; $pBeach = (bool) ($user->beach_rating_provisional ?? false); @endphp
                                 @if($rBeach !== null)
                                 <div style="text-align:center">
-                                    <div class="f-24 b-800" style="color:#E7612F"><x-info-tip :text="$pBeach ? __('players.rating_provisional_hint') : ''">@if($pBeach)≈@endif{{ number_format((float) $rBeach, 2, '.', '') }}</x-info-tip></div>
+                                    <div class="f-24 b-800" style="color:#E7612F"><x-info-tip :text="$pBeach ? __('players.rating_provisional_hint') : ''">@if($pBeach)≈@endif{{ number_format((float) $rBeach, 2, '.', '') }}</x-info-tip><x-rating-badge :user="$user" dir="beach" /></div>
                                     <div class="f-11" style="opacity:.5">{{ __('players.player_rating') }}</div>
                                 </div>
                                 @endif
@@ -711,7 +711,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                                 @php $rClassic = $user->classic_rating; $pClassic = (bool) ($user->classic_rating_provisional ?? false); @endphp
                                 @if($rClassic !== null)
                                 <div style="text-align:center">
-                                    <div class="f-24 b-800" style="color:#E7612F"><x-info-tip :text="$pClassic ? __('players.rating_provisional_hint') : ''">@if($pClassic)≈@endif{{ number_format((float) $rClassic, 2, '.', '') }}</x-info-tip></div>
+                                    <div class="f-24 b-800" style="color:#E7612F"><x-info-tip :text="$pClassic ? __('players.rating_provisional_hint') : ''">@if($pClassic)≈@endif{{ number_format((float) $rClassic, 2, '.', '') }}</x-info-tip><x-rating-badge :user="$user" dir="classic" /></div>
                                     <div class="f-11" style="opacity:.5">{{ __('players.player_rating') }}</div>
                                 </div>
                                 @endif

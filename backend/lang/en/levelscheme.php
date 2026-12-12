@@ -111,4 +111,9 @@ return [
     'manual_add_anyway' => 'Yes, add',
     'manual_add_cancel' => 'Cancel',
     'manual_warn_team_head' => 'Some team players are outside the range or have an unconfirmed rating:',
+    'verified_tip' => 'Confirmed by an organizer · :date',
+    'verified_aria' => 'Confirmed by an organizer',
+    'how_confirm_link' => 'How to confirm?',
+    'how_confirm_title' => 'How to confirm your rating',
+    'how_confirm_text' => 'Play 5 matches in tournaments or rated games — your rating will be confirmed by games. Or ask an organizer you play with to confirm your level.',
 ];
