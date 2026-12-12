@@ -213,7 +213,7 @@
 
 {{-- Chart.js --}}
 @if($monthlyParticipants->isNotEmpty())
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/assets/vendor/chart-4.4.0.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('monthlyChart');

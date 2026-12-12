@@ -253,6 +253,21 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringNotContainsString('Секретов', $html);
         // новые записи сверху: корректировка организатором раньше «Старта» в разметке
         $this->assertLessThan(strpos($html, 'Старт: самооценка 3.00'), strpos($html, 'Корректировка организатором'));
+        // 4 записи: видны 3, остальное скрыто за кнопкой «Показать всё (4)»
+        $this->assertStringContainsString('Показать всё (4)', $html);
+        $this->assertSame(1, substr_count($html, 'data-tl-more hidden'));
+    }
+
+    public function test_rating_page_timeline_without_toggle_when_three_or_fewer(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.0, 'self', $u);
+        $this->game($u, $this->classic42(['title' => 'Один матч']), 3.0, 3.2, 1);
+
+        $html = $this->ratingPage($u->fresh())->assertOk()->getContent();
+        $this->assertStringContainsString('Один матч', $html);
+        $this->assertStringNotContainsString('id="pdash-tl-toggle"', $html);
+        $this->assertStringNotContainsString('data-tl-more hidden', $html);
     }
 
     public function test_rating_page_start_variants_test_and_default(): void

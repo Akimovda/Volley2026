@@ -83,6 +83,8 @@ return [
     'rating_page_title' => 'Rating history',
     'rating_page_sub' => 'Chart, matches and rating changes',
     'rating_back' => '← My profile',
+    'tl_show_all' => 'Show all (:n)',
+    'tl_collapse' => 'Collapse',
     'tl_title' => 'History of changes',
     'tl_empty' => 'No matches or rating changes yet',
     'tl_win' => 'win',

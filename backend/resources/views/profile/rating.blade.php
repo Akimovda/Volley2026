@@ -75,7 +75,7 @@
 						@if(count($timeline))
 							<ul class="pdash-tl">
 								@foreach($timeline as $row)
-									<li class="pdash-tl-row is-{{ $row['kind'] }}">
+									<li class="pdash-tl-row is-{{ $row['kind'] }}"@if($loop->iteration > 3) data-tl-more hidden @endif>
 										<span class="pdash-tl-date">{{ $row['date'] }}</span>
 										<span class="pdash-tl-main">
 											@if(!empty($row['url']))<a href="{{ $row['url'] }}"><b>{{ $row['title'] }}</b></a>@else<b>{{ $row['title'] }}</b>@endif
@@ -85,6 +85,12 @@
 									</li>
 								@endforeach
 							</ul>
+							@if(count($timeline) > 3)
+								<div class="pdash-tl-toggle">
+									<button type="button" class="btn btn-outline" id="pdash-tl-toggle" aria-expanded="false"
+										data-all="{{ __('dashboard.tl_show_all', ['n' => count($timeline)]) }}" data-less="{{ __('dashboard.tl_collapse') }}">{{ __('dashboard.tl_show_all', ['n' => count($timeline)]) }}</button>
+								</div>
+							@endif
 						@else
 							<p class="pdash-chart-empty">{{ __('dashboard.tl_empty') }}</p>
 						@endif
@@ -129,5 +135,18 @@
 			})();
 			</script>
 		@endif
+		<script>
+		(function () {
+			var btn = document.getElementById('pdash-tl-toggle');
+			if (!btn) return;
+			var rows = document.querySelectorAll('[data-tl-more]');
+			btn.addEventListener('click', function () {
+				var open = btn.getAttribute('aria-expanded') !== 'true';
+				rows.forEach(function (r) { r.hidden = !open; });
+				btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				btn.textContent = open ? btn.getAttribute('data-less') : btn.getAttribute('data-all');
+			});
+		})();
+		</script>
 	</x-slot>
 </x-voll-layout>

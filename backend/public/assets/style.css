@@ -8650,6 +8650,8 @@ body.dark .pdash-tab.is-active { background: #FFB171; color: #222; }
 .pdash-tl { list-style: none; margin: 0; padding: 0; }
 .pdash-tl-row { display: grid; grid-template-columns: 14rem 1fr auto; gap: .8rem; align-items: baseline; padding: .9rem 0; border-top: 1px solid rgba(0,0,0,.08); }
 .pdash-tl-row:first-child { border-top: 0; }
+.pdash-tl-row[hidden] { display: none; }
+.pdash-tl-toggle { display: flex; justify-content: center; margin-top: 1rem; }
 body.dark .pdash-tl-row { border-top-color: rgba(255,255,255,.1); }
 .pdash-tl-date { font-size: 1.3rem; opacity: .7; white-space: nowrap; }
 .pdash-tl-main { min-width: 0; overflow-wrap: anywhere; }
