@@ -261,7 +261,18 @@
         </aside>
         </div>
 
-        @include('levels._scheme_form', ['action' => route('admin.apps.levels', $brand), 'owner' => 'brand', 'ownerId' => $brand->id])
+        @php $__brandScale = \App\Services\LevelScaleService::scaleOf('brand', (int) $brand->id); @endphp
+        <div class="ramka">
+            <h2>{{ __('levelscales.brand_block_h') }}</h2>
+            <p class="f-13" style="opacity:.7">{{ __('levelscales.brand_block_hint') }}</p>
+            @if($__brandScale)
+                @include('admin.level_scales._pills', ['items' => $__brandScale['items']])
+            @else
+                <p>{{ __('levelscales.by_default') }}</p>
+            @endif
+            <p class="mt-2"><a class="btn btn-secondary btn-small" href="{{ route('admin.level_scales.edit', ['type' => 'brand', 'ref' => $brand->id]) }}">{{ __('levelscales.edit') }}</a></p>
+        </div>
+        @include('admin.level_scales._css')
     </div>
 
     <script>

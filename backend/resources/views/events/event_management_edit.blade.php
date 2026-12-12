@@ -2049,11 +2049,8 @@
         // Терминология уровней (питерская/стандартная) — тот же паттерн, что в
         // create/step1.blade.php. Город здесь можно менять динамически (city-
         // autocomplete ниже) — переключение вызывается из loadCityMeta().
-        window.__levelTerminologyNames = {
-            standard: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
-            spb: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
-            intl: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
-        };
+        window.__levelTerminologyNames = @json(level_scope_names());
+        window.__levelScopeBindings = @json(\App\Services\LevelScaleService::regionBindings());
         </script>
 
         <script>
@@ -2319,8 +2316,17 @@
                 // сырое region из ajax.cities.meta (см. CityMetaController).
                 function levelScopeForRegion(region, country) {
                     country = String(country || '').toUpperCase();
+                    region = String(region || '').trim().toLowerCase();
+                    var byCountry = null, bs = window.__levelScopeBindings || [];
+                    for (var i = 0; i < bs.length; i++) {
+                        var bc = String(bs[i].country_code || '').toUpperCase(), br = String(bs[i].region_name || '').trim().toLowerCase();
+                        if (bc && country && bc !== country) continue;
+                        if (!br) { if (byCountry === null) byCountry = bs[i].scale_key; }
+                        else if (region && br === region) return bs[i].scale_key;
+                    }
+                    if (byCountry) return byCountry;
                     if (country && ['RU', 'KZ', 'UZ'].indexOf(country) === -1) return 'intl';
-                    return (region === 'Санкт-Петербург' || region === 'Ленинградская область') ? 'spb' : 'standard';
+                    return 'standard';
                 }
                 function relabelLevelSelects(scope) {
                     var names = (window.__levelTerminologyNames || {})[scope] || (window.__levelTerminologyNames || {}).standard;

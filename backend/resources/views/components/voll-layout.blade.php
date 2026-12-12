@@ -650,6 +650,9 @@
 								<a href="{{ route('admin.apps.index') }}" class="menu-item">
 									<span class="menu-text"><x-ico name="smartphone" /> {{ __('ui.admin_apps') }}</span>
 								</a>
+								<a href="{{ route('admin.level_scales.index') }}" class="menu-item">
+									<span class="menu-text"><x-ico name="layers" /> {{ __('levelscales.title') }}</span>
+								</a>
 								
 							</nav>
 						</div>

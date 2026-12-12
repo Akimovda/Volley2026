@@ -20,6 +20,7 @@
             <file>tests/Feature/MatchStartTest.php</file>
             <file>tests/Feature/LevelScalesTest.php</file>
             <file>tests/Feature/BroadcastImageDeliveryTest.php</file>
+            <file>tests/Feature/AdminLevelScalesTest.php</file>
             <file>tests/Feature/PlayerRatingTest.php</file>
             <file>tests/Feature/PlayerRatingGuardsTest.php</file>
             <file>tests/Feature/PlayerRatingMergeTest.php</file>

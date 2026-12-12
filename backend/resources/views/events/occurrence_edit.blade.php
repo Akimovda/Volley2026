@@ -243,11 +243,7 @@
     // create/step1.blade.php. Здесь локация выбирается плоским select'ом без
     // city-autocomplete (см. location_players.blade.php, data-level-scope на
     // каждой option) — переключение ниже, в change-обработчике #occ_location_id.
-    window.__levelTerminologyNames = {
-        standard: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'standard')])),
-        spb: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'spb')])),
-        intl: @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, 'intl')])),
-    };
+    window.__levelTerminologyNames = @json(level_scope_names());
     </script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {

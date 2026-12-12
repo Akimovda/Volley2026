@@ -4,24 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Brand;
 use App\Services\LevelLabelService;
-use App\Support\AdminAuditLogger;
 use Illuminate\Http\Request;
 
 /** Свои названия/цвета 8 уровней: бренд приложения (админ) и организатор/школа (виджеты, приложения). */
 class LevelSchemeController extends Controller
 {
-    public function updateBrand(Request $request, Brand $brand)
-    {
-        abort_unless($request->user()?->isAdmin(), 403);
-
-        $this->store($request, 'brand', (int) $brand->id);
-        AdminAuditLogger::log('brand.levels.update', 'brand', $brand->id, ['slug' => $brand->slug]);
-
-        return redirect()->route('admin.apps.edit', $brand)->with('status', __('levelscheme.saved'));
-    }
-
     public function updateOrganizer(Request $request)
     {
         $user = $request->user();

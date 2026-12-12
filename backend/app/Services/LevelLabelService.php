@@ -132,6 +132,15 @@ class LevelLabelService
             ];
         }
 
-        return ['custom' => (bool) $scheme, 'levels' => $levels];
+        // Новое поле для клиентов, умеющих больше 8 уровней: шкала контекста целиком (границы «от», названия, цвета).
+        $ctx = $organizerId ? ['organizer_id' => $organizerId] : [];
+        $scale = array_map(fn ($it) => [
+            'rating_from' => (float) $it['rating_from'],
+            'name_ru' => $it['name_ru'], 'name_en' => $it['name_en'],
+            'short_ru' => $it['short_ru'], 'short_en' => $it['short_en'],
+            'color' => $it['color'], 'text_color' => $it['text_color'],
+        ], LevelScaleService::resolve($ctx)['items']);
+
+        return ['custom' => (bool) $scheme, 'levels' => $levels, 'scale' => $scale];
     }
 }

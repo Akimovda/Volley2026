@@ -16,7 +16,7 @@ use InvalidArgumentException;
  * Номер уровня в БД (users.classic_level и т.д.) = номер уровня шкалы ПЛАТФОРМЫ (1..PLATFORM_LEVELS);
  * название для показа — уровень шкалы контекста, в который попадает граница этого платформенного уровня.
  *
- * Приоритет шкал: мероприятие → локация → организатор → регион → бренд → платформа.
+ * Приоритет шкал: мероприятие → локация → организатор → бренд → регион → платформа.
  */
 class LevelScaleService
 {
@@ -26,7 +26,11 @@ class LevelScaleService
     public const RATING_MIN = 1.00;
     public const RATING_MAX = 7.00;
 
+    /** Максимум уровней в шкале (редактор шкал). */
+    public const MAX_LEVELS = 12;
+
     private const CACHE_KEY = 'level_scales.v1';
+    private const REGIONS_CACHE_KEY = 'level_scale_regions.v1';
 
     /** Шкала платформы по умолчанию (используется, пока в БД её нет, и при создании в миграции). */
     public const DEFAULT_PLATFORM = [
@@ -41,6 +45,7 @@ class LevelScaleService
     ];
 
     private static ?array $memo = null;
+    private static ?array $regionsMemo = null;
 
     // ───────────────────────── номера уровней ─────────────────────────
 
@@ -135,7 +140,67 @@ class LevelScaleService
     public static function forget(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::REGIONS_CACHE_KEY);
         self::$memo = null;
+        self::$regionsMemo = null;
+    }
+
+    // ───────────────────────── регионы: привязка стран/регионов к шкалам ─────────────────────────
+
+    /** @return array<int,array{scale_key:string,country_code:?string,region_name:?string}> */
+    public static function regionBindings(): array
+    {
+        if (self::$regionsMemo === null) {
+            self::$regionsMemo = Cache::rememberForever(self::REGIONS_CACHE_KEY, function () {
+                if (!\Illuminate\Support\Facades\Schema::hasTable('level_scale_regions')) {
+                    return [];
+                }
+
+                return DB::table('level_scale_regions')->orderBy('id')->get()
+                    ->map(fn ($r) => ['scale_key' => (string) $r->scale_key, 'country_code' => $r->country_code, 'region_name' => $r->region_name])
+                    ->all();
+            });
+        }
+
+        return self::$regionsMemo;
+    }
+
+    /**
+     * Ключ шкалы региона по стране и региону города или null (тогда работает прежнее правило:
+     * страны вне RU/KZ/UZ → intl, иначе standard). Приоритет: страна+регион, затем только страна.
+     */
+    public static function regionKeyFor(?string $region, ?string $country): ?string
+    {
+        $country = strtoupper(trim((string) $country));
+        $region = trim((string) $region);
+        $byCountry = null;
+        foreach (self::regionBindings() as $b) {
+            $bc = strtoupper((string) $b['country_code']);
+            if ($bc !== '' && $country !== '' && $bc !== $country) {
+                continue;
+            }
+            $br = trim((string) $b['region_name']);
+            if ($br === '') {
+                $byCountry ??= $b['scale_key'];
+            } elseif ($region !== '' && mb_strtolower($br) === mb_strtolower($region)) {
+                return $b['scale_key'];
+            }
+        }
+
+        return $byCountry;
+    }
+
+    /** Ключи всех шкал регионов (spb, intl, свои) — для карт названий на фронте. */
+    public static function regionKeys(): array
+    {
+        $keys = [];
+        foreach (self::all() as $s) {
+            if ($s['owner_type'] === 'region') {
+                $keys[] = $s['owner_key'];
+            }
+        }
+
+        return $keys;
     }
 
     // ───────────────────────── шкалы ─────────────────────────
@@ -176,12 +241,13 @@ class LevelScaleService
         if (!empty($ctx['organizer_id']) && ($s = self::scaleOf('organizer', (int) $ctx['organizer_id']))) {
             return $s;
         }
-        $scope = (string) ($ctx['scope'] ?? 'standard');
-        if (in_array($scope, ['spb', 'intl'], true) && ($s = self::scaleOf('region', null, $scope))) {
-            return $s;
-        }
+        // бренд выше региона: в приложении бренда всегда его шкала
         $brandId = $ctx['brand_id'] ?? (app()->bound(Brand::class) ? app(Brand::class)?->id : null);
         if ($brandId && ($s = self::scaleOf('brand', (int) $brandId))) {
+            return $s;
+        }
+        $scope = (string) ($ctx['scope'] ?? 'standard');
+        if ($scope !== '' && $scope !== 'standard' && ($s = self::scaleOf('region', null, $scope))) {
             return $s;
         }
 
@@ -355,6 +421,9 @@ class LevelScaleService
         $items = array_values($items);
         if (count($items) < 2) {
             throw new InvalidArgumentException('В шкале должно быть минимум 2 уровня.');
+        }
+        if (count($items) > self::MAX_LEVELS) {
+            throw new InvalidArgumentException('В шкале не может быть больше ' . self::MAX_LEVELS . ' уровней.');
         }
         $prev = null;
         foreach ($items as $i => $it) {

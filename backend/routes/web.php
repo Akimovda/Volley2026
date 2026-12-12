@@ -1130,7 +1130,14 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
         Route::get('/apps/{brand}', [AdminAppController::class, 'edit'])->name('apps.edit');
         Route::post('/apps/{brand}', [AdminAppController::class, 'update'])->name('apps.update');
         Route::post('/apps/{brand}/preview-css', [AdminAppController::class, 'previewCss'])->name('apps.preview_css');
-        Route::post('/apps/{brand}/levels', [\App\Http\Controllers\LevelSchemeController::class, 'updateBrand'])->name('apps.levels');
+
+        Route::get('/level-scales', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'index'])->name('level_scales.index');
+        Route::get('/level-scales/new-region', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'newRegion'])->name('level_scales.new_region');
+        Route::post('/level-scales/new-region', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'createRegion'])->name('level_scales.create_region');
+        Route::get('/level-scales/{type}/{ref}', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'edit'])->name('level_scales.edit');
+        Route::post('/level-scales/{type}/{ref}', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'update'])->name('level_scales.update');
+        Route::post('/level-scales/{type}/{ref}/reset', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'reset'])->name('level_scales.reset');
+        Route::post('/level-scales/{type}/{ref}/restore/{change}', [\App\Http\Controllers\Admin\AdminLevelScalesController::class, 'restore'])->name('level_scales.restore');
 		
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');

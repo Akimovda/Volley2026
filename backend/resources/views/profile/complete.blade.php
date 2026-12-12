@@ -1266,11 +1266,7 @@
 
 							// Названия уровней зависят от города (Санкт-Петербург / Ленинградская область — своя терминология):
 							// при выборе города в автокомплите меняем подписи плиток сразу, не дожидаясь сохранения.
-							const levelNamesByScope = {
-								standard: @json(collect(level_numbers())->mapWithKeys(fn($l) => [$l => level_name($l, 'standard')])->all()),
-								spb: @json(collect(level_numbers())->mapWithKeys(fn($l) => [$l => level_name($l, 'spb')])->all()),
-								intl: @json(collect(level_numbers())->mapWithKeys(fn($l) => [$l => level_name($l, 'intl')])->all()),
-							};
+							const levelNamesByScope = @json(level_scope_names());
 							document.addEventListener('city:selected', function (e) {
 								const names = levelNamesByScope[(e.detail && e.detail.scope) || 'standard'] || levelNamesByScope.standard;
 								levelTypes.forEach(type => {

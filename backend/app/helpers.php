@@ -27,16 +27,29 @@ if (! function_exists('level_terminology_scope_for_region')) {
      */
     function level_terminology_scope_for_region(?string $region, ?string $country = null): string
     {
-        // Зарубежные города (вне RU/KZ/UZ) — нейтральные названия без российских разрядов (КМС/МС)
+        // Привязки админа (страна/регион → шкала региона), затем прежнее правило: страны вне RU/KZ/UZ — intl
+        if ($key = \App\Services\LevelScaleService::regionKeyFor($region, $country)) {
+            return $key;
+        }
         if ($intl = \App\Support\CountryRules::levelScopeForCountry($country)) {
             return $intl;
         }
 
-        $region = trim((string) $region);
+        return 'standard';
+    }
+}
 
-        return in_array($region, ['Санкт-Петербург', 'Ленинградская область'], true)
-            ? 'spb'
-            : 'standard';
+if (! function_exists('level_scope_names')) {
+    /** Карта «ключ терминологии → [номер уровня → название]» для JS (standard, intl и все регионы из шкал). */
+    function level_scope_names(): array
+    {
+        $scopes = array_values(array_unique(array_merge(['standard', 'intl'], \App\Services\LevelScaleService::regionKeys())));
+        $out = [];
+        foreach ($scopes as $sc) {
+            $out[$sc] = collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_name($l, $sc)])->all();
+        }
+
+        return $out;
     }
 }
 
