@@ -21,6 +21,9 @@ class RatingRecalcAnnouncer
     private const COLS = ['level', 'rating', 'rating_updated_at', 'rating_provisional', 'rating_games', 'rating_source',
         'rating_confirmed_at', 'rating_confirmed_by', 'rating_confirmed_value'];
 
+    /** Таблицы, которые пересчёт истории стирает и пересобирает (снимок целиком — откат точный, байт в байт). */
+    public const STATS_TABLES = ['player_rating_history', 'player_pair_stats', 'player_opponent_stats', 'player_career_stats', 'tournament_season_stats', 'player_rating_recalc'];
+
     public static function newBatch(): string
     {
         return now()->utc()->format('Ymd_His');
@@ -58,6 +61,10 @@ class RatingRecalcAnnouncer
 
                 return ['batch' => $batch, 'user_id' => $uid, 'data' => json_encode($data), 'created_at' => $now];
             })->all());
+        }
+
+        foreach (self::STATS_TABLES as $table) {
+            DB::statement('INSERT INTO player_rating_table_snapshots (batch, table_name, rows, created_at) SELECT ?, ?, COALESCE(jsonb_agg(to_jsonb(t)), \'[]\'::jsonb), now() FROM ' . $table . ' t', [$batch, $table]);
         }
 
         return self::snapshot();
@@ -144,23 +151,38 @@ class RatingRecalcAnnouncer
     }
 
     /**
-     * Откат партии: рейтинговые поля игроков из снимка «до» и удаление записей ленты этой партии.
-     * @return array{restored:int,recalcs_deleted:int}
+     * Откат партии: рейтинговые поля игроков и таблицы статистики (история, карьера, пары, соперники, сезоны) из снимка «до»,
+     * удаление записей ленты этой партии.
+     * @return array{restored:int,recalcs_deleted:int,tables:int}
      */
     public function restore(string $batch): array
     {
         $restored = 0;
-        DB::transaction(function () use ($batch, &$restored) {
+        $tables = 0;
+        $deleted = 0;
+        DB::transaction(function () use ($batch, &$restored, &$tables, &$deleted) {
             foreach (DB::table('player_rating_snapshots')->where('batch', $batch)->orderBy('id')->get() as $s) {
                 $data = json_decode($s->data, true) ?: [];
                 if ($data && DB::table('users')->where('id', $s->user_id)->update($data)) {
                     $restored++;
                 }
             }
+            foreach (DB::table('player_rating_table_snapshots')->where('batch', $batch)->get() as $snap) {
+                if (!in_array($snap->table_name, self::STATS_TABLES, true)) {
+                    continue;
+                }
+                $t = $snap->table_name;
+                // генерируемые колонки (mu_delta и т.п.) вставить нельзя — только обычные
+                $cols = array_column(DB::select("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND is_generated = 'NEVER' ORDER BY ordinal_position", [$t]), 'column_name');
+                $list = implode(', ', array_map(fn ($c) => '"' . $c . '"', $cols));
+                DB::statement("DELETE FROM $t");
+                DB::statement("INSERT INTO $t ($list) SELECT $list FROM jsonb_populate_recordset(NULL::$t, ?::jsonb)", [$snap->rows]);
+                $tables++;
+            }
+            $deleted = DB::table('player_rating_recalcs')->where('batch', $batch)->delete();
         });
-        $deleted = DB::table('player_rating_recalcs')->where('batch', $batch)->delete();
 
-        return ['restored' => $restored, 'recalcs_deleted' => $deleted];
+        return ['restored' => $restored, 'recalcs_deleted' => $deleted, 'tables' => $tables];
     }
 
     /** Смена уровня по шкале игрока; null — уровень по его шкале не сменился. */

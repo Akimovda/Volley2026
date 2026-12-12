@@ -3,20 +3,20 @@
 namespace App\Console\Commands;
 
 use App\Services\RatingRecalcAnnouncer;
-use App\Services\TournamentOpenSkillService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Точечный откат пересчёта: возвращает рейтинговые поля игроков из снимка партии и удаляет записи ленты этой партии.
- * Историю матчей и статистику карьеры (mu/σ) пересобирает движком по СТАРЫМ правилам, поэтому RATING_FAST_CONVERGE должен быть выключен.
+ * Точный откат пересчёта по снимку партии: рейтинговые поля игроков + таблицы статистики (история матчей, карьера, пары,
+ * соперники, сезоны) возвращаются в состояние «до», записи ленты «Пересчёт рейтинга» этой партии удаляются.
+ * Уже отправленные уведомления не отзываются. После отката выключите RATING_FAST_CONVERGE и сделайте config:cache.
  */
 class RatingsRecalcRollback extends Command
 {
-    protected $signature = 'ratings:recalc-rollback {--batch= : партия (по умолчанию — последняя)} {--no-rebuild : только снимок и записи ленты, без пересборки истории}';
+    protected $signature = 'ratings:recalc-rollback {--batch= : партия (по умолчанию — последняя)}';
     protected $description = 'Откат пересчёта рейтингов по снимку партии';
 
-    public function handle(RatingRecalcAnnouncer $announcer, TournamentOpenSkillService $svc): int
+    public function handle(RatingRecalcAnnouncer $announcer): int
     {
         $batch = (string) ($this->option('batch') ?: DB::table('player_rating_snapshots')->max('batch'));
         if ($batch === '' || !DB::table('player_rating_snapshots')->where('batch', $batch)->exists()) {
@@ -24,17 +24,11 @@ class RatingsRecalcRollback extends Command
 
             return self::FAILURE;
         }
-        if (!$this->option('no-rebuild')) {
-            if (config('rating.fast_converge_enabled')) {
-                $this->error('Сначала выключите RATING_FAST_CONVERGE (false), config:cache, затем повторите откат.');
-
-                return self::FAILURE;
-            }
-            $svc->rebuildAll(false, null, true);
-            $this->info('История и статистика пересобраны по прежним правилам.');
-        }
         $res = $announcer->restore($batch);
-        $this->info("Откат партии $batch: игроков восстановлено из снимка {$res['restored']}, записей ленты удалено {$res['recalcs_deleted']}");
+        $this->info("Откат партии $batch: игроков восстановлено {$res['restored']}, таблиц статистики восстановлено {$res['tables']}, записей ленты удалено {$res['recalcs_deleted']}");
+        if (config('rating.fast_converge_enabled')) {
+            $this->warn('RATING_FAST_CONVERGE всё ещё включён — выключите его в .env и выполните config:cache, иначе новые матчи пойдут по новым правилам.');
+        }
 
         return self::SUCCESS;
     }
