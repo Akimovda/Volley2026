@@ -17,6 +17,12 @@ class LoginRedirect
     /** Служебные пути, куда после входа возвращать нельзя (петли, callback-и, JSON-эндпоинты). */
     private const BLOCKED = '#^/(login|logout|register|forgot-password|reset-password|two-factor-challenge|user/confirm-password|email/verify|oauth|auth|api|broadcasting|sanctum|lang)(/|$)#i';
 
+    /**
+     * Общие страницы — НЕ адрес возврата после входа (лента, главная, справочные): вход оттуда ведёт на адрес по умолчанию.
+     * Возврат — только на конкретные страницы: мероприятие, запись/действие, закрытая страница (intended).
+     */
+    private const GENERAL = '#^/(events|about|help|rules)?/?$#';
+
     public static function defaultUrl(): string
     {
         return url(config('auth.login_default_profile') ? '/profile' : '/events');
@@ -55,7 +61,7 @@ class LoginRedirect
             return null;
         }
         $path = (string) ($parts['path'] ?? '/');
-        if ($path === '' || $path[0] !== '/' || preg_match(self::BLOCKED, $path)) {
+        if ($path === '' || $path[0] !== '/' || preg_match(self::BLOCKED, $path) || preg_match(self::GENERAL, $path)) {
             return null;
         }
 

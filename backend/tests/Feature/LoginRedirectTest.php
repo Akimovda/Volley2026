@@ -65,7 +65,7 @@ class LoginRedirectTest extends PgsqlTestCase
     {
         $ok = [
             '/tournaments/5'            => url('/tournaments/5'),
-            '/events?date=2026-12-12'   => url('/events?date=2026-12-12'),
+            '/events/7?date=2026-12-12' => url('/events/7?date=2026-12-12'),
             url('/events/7#x')          => url('/events/7'),
         ];
         foreach ($ok as $in => $out) {
@@ -78,6 +78,8 @@ class LoginRedirectTest extends PgsqlTestCase
             '/login', '/login?return=/x', '/logout', '/register', '/auth/vk/callback', '/auth/telegram/callback?id=1',
             '/oauth/callback', '/api/user', '/two-factor-challenge', '/forgot-password', '/reset-password/abc', "/events\r\nSet-Cookie: x=1",
             url('/login'), url('/auth/google/callback'),
+            // общие страницы — не адрес возврата (вход оттуда ведёт на адрес по умолчанию)
+            '/', '/events', '/events/', '/events?date=2026-12-12', url('/events'), url('/'), '/about', '/help', '/rules',
         ];
         foreach ($bad as $in) {
             $this->assertNull(LoginRedirect::sanitize($in), var_export($in, true));
@@ -199,6 +201,38 @@ class LoginRedirectTest extends PgsqlTestCase
         $this->flushSession();
         $this->get($start . '?return=' . urlencode('https://evil.example/x'))->assertRedirect();
         $this->assertSame(url('/events'), session('oauth_return_to'));
+    }
+
+    /** @dataProvider providers */
+    public function test_oauth_start_from_general_pages_goes_to_default_but_event_card_returns_back(string $driver, string $cb, string $col, string $start, string $method): void
+    {
+        config(['auth.login_default_profile' => true]);
+        Socialite::shouldReceive('driver')->with($driver)->andReturn($this->fakeProvider('x'));
+
+        // стартовая /events: и «предыдущая страница», и явный ?return=
+        $this->from(url('/events'))->get($start)->assertRedirect();
+        $this->assertSame(url('/profile'), session('oauth_return_to'));
+        $this->flushSession();
+        $this->get($start . '?return=' . urlencode(url('/events?city=1')))->assertRedirect();
+        $this->assertSame(url('/profile'), session('oauth_return_to'));
+        $this->flushSession();
+        $this->from(url('/'))->get($start)->assertRedirect();
+        $this->assertSame(url('/profile'), session('oauth_return_to'));
+
+        // карточка мероприятия — возвращаем обратно на неё
+        $this->flushSession();
+        $this->from(url('/events/55'))->get($start)->assertRedirect();
+        $this->assertSame(url('/events/55'), session('oauth_return_to'));
+    }
+
+    public function test_password_login_from_general_pages_goes_to_default_and_event_card_returns(): void
+    {
+        config(['auth.login_default_profile' => true]);
+        $u = $this->makeUser(['password' => bcrypt('secret-pass-1'), 'profile_completed_at' => now()]);
+        $this->withSession(['url.intended' => url('/events')])->post('/login', ['email' => $u->email, 'password' => 'secret-pass-1'])->assertRedirect(url('/profile'));
+        auth()->logout();
+        $this->flushSession();
+        $this->withSession(['url.intended' => url('/events/77')])->post('/login', ['email' => $u->email, 'password' => 'secret-pass-1'])->assertRedirect(url('/events/77'));
     }
 
     // ───────────── Apple (нативный вход в приложении) ─────────────
