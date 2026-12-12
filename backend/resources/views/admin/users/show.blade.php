@@ -349,6 +349,17 @@
 								Все изменения логируются в admin_audits
 							</div>
 						</form>
+						@if(($user->role ?? 'user') === 'organizer')
+						<form method="POST" action="{{ route('admin.users.role.update', $user) }}" class="form mt-2" id="revoke-organizer-form" onsubmit="return confirm('Отозвать роль организатора?');">
+							@csrf
+							<input type="hidden" name="role" value="user">
+							<input type="hidden" name="note" value="отзыв роли организатора">
+							<button class="btn btn-danger w-100" type="submit">Отозвать роль организатора</button>
+							@if($user->organizer_rules_accepted_at)
+							<div class="small text-muted mt-2">Самоназначение: согласие с правилами {{ \Illuminate\Support\Carbon::parse($user->organizer_rules_accepted_at)->format('d.m.Y H:i') }} UTC</div>
+							@endif
+						</form>
+						@endif
 					</div>
 				</div>
 

@@ -43,8 +43,8 @@ class ProfileSettingsTest extends PgsqlTestCase
         foreach (['id="providers"', 'id="delete-account"', 'id="notif-setting-new_event_in_city"'] as $anchor) {
             $this->assertStringContainsString($anchor, $html, $anchor);
         }
-        // обычный игрок: «Организатор» есть, «Оплата» нет
-        $this->assertStringContainsString('id="pset-organizer"', $html);
+        // раздела «Организатор» (заявка) больше нет; «Оплаты» у игрока тоже нет
+        $this->assertStringNotContainsString('id="pset-organizer"', $html);
         $this->assertStringNotContainsString('id="pset-payment"', $html);
         $this->assertStringContainsString('Настройки профиля', $html);
     }
