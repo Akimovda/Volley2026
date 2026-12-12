@@ -608,7 +608,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                     {{-- Вкладки (только если есть оба направления) --}}
                     @if($hasBeach && $hasClassic)
                     <div class="d-flex mb-3 gap-1" id="ts-tabs">
-                        <button class="btn ts-tab-btn" data-tab="beach"><x-ico name="sun" /> Пляжка</button>
+                        <button class="btn ts-tab-btn" data-tab="beach"><x-ico name="beach" /> Пляжка</button>
                         <button class="btn btn-secondary ts-tab-btn" data-tab="classic"><x-ico name="ball" /> Классика</button>
                     </div>
                     @endif
@@ -618,7 +618,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                     <div class="ts-tab-pane" id="ts-pane-beach">
                         @if($careerBeach && $careerBeach->total_matches > 0)
                         <div class="card p-3 mb-3">
-                            <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="sun" /> Пляж · Итого</div>
+                            <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="beach" /> Пляж · Итого</div>
                             <div class="stat-grid">
                                 @php $rBeach = $user->beach_rating; $pBeach = (bool) ($user->beach_rating_provisional ?? false); @endphp
                                 @if($rBeach !== null)
@@ -828,7 +828,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                     <div class="d-flex gap-2 mb-3 flex-wrap">
                         @foreach($ratingPositions as $dir => $pos)
                         <div class="card text-center" style="min-width:120px;padding:10px 16px">
-                            <div class="f-11" style="opacity:.5">@if($dir === 'beach')<x-ico name="sun" /> Пляж@else<x-ico name="ball" /> Классика@endif</div>
+                            <div class="f-11" style="opacity:.5">@if($dir === 'beach')<x-ico name="beach" /> Пляж@else<x-ico name="ball" /> Классика@endif</div>
                             <div class="f-22 b-800" style="color:#E7612F">#{{ $pos['pos'] }}</div>
                             <div class="f-11" style="opacity:.5">из {{ $pos['total'] }}</div>
                         </div>
@@ -857,7 +857,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                         $f10 = $dirStats?->last_10_form ?? '';
                     @endphp
                     @if($dirStats && $dirStats->total_matches > 0 && ($f5 || $f10))
-                    <div class="f-13 b-600 mb-1" style="opacity:.6">@if($dir === 'beach')<x-ico name="sun" /> Пляж@else<x-ico name="ball" /> Классика@endif</div>
+                    <div class="f-13 b-600 mb-1" style="opacity:.6">@if($dir === 'beach')<x-ico name="beach" /> Пляж@else<x-ico name="ball" /> Классика@endif</div>
                     <div class="form-cards mb-3">
                         @if($f5)
                         <div class="card form-card">
@@ -897,7 +897,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                     @foreach(['beach','classic'] as $dir)
                     @php $dirPairs = collect($ratingPartners[$dir] ?? []); @endphp
                     @if($dirPairs->isNotEmpty())
-                    <div class="f-14 b-600 mb-1">{{ __('players.teammates') }} (@if($dir === 'beach')<x-ico name="sun" /> Пляж@else<x-ico name="ball" /> Классика@endif)</div>
+                    <div class="f-14 b-600 mb-1">{{ __('players.teammates') }} (@if($dir === 'beach')<x-ico name="beach" /> Пляж@else<x-ico name="ball" /> Классика@endif)</div>
                     <div class="card mb-3">
                         @foreach($dirPairs->take(5) as $i => $pair)
                         @php $wr = $pair->matches_together > 0 ? round($pair->wins_together / $pair->matches_together * 100) : 0; @endphp

@@ -79,8 +79,8 @@
                         'filters' => $filters ?? [],
                     ])
 
-                    <div class="ramka text-center">
-                        <button type="submit" name="action" value="save" class="btn mr-1">
+                    <div class="ramka bc-actions">
+                        <button type="submit" name="action" value="save" class="btn">
                             Сохранить изменения
                         </button>
 

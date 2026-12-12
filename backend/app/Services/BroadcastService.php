@@ -200,28 +200,7 @@ final class BroadcastService
 
     private function resolveUsersQuery(array $filters): Builder
     {
-        $q = User::query();
-
-        if (!empty($filters['has_telegram'])) {
-            $q->whereNotNull('telegram_id')
-                ->where('telegram_id', '!=', '');
-        }
-
-        if (!empty($filters['has_vk'])) {
-            $q->whereNotNull('vk_id')
-                ->where('vk_id', '!=', '');
-        }
-
-        if (!empty($filters['has_max'])) {
-            $q->whereNotNull('max_chat_id')
-                ->where('max_chat_id', '!=', '');
-        }
-
-        if (!empty($filters['city']) && \App\Support\SchemaCache::hasColumn('users', 'city')) {
-            $q->where('city', 'ilike', '%' . $filters['city'] . '%');
-        }
-
-        return $q;
+        return \App\Support\BroadcastAudienceFilters::apply(User::query(), $filters);
     }
 
     private function decodeJsonArray(mixed $value): array

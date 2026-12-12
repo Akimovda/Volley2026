@@ -1101,6 +1101,9 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
         Route::get('/broadcasts/create', [AdminBroadcastController::class, 'create'])
 		->name('broadcasts.create');
         
+        Route::post('/broadcasts/upload-image', [AdminBroadcastController::class, 'uploadImage'])
+		->name('broadcasts.upload_image');
+
         Route::post('/broadcasts', [AdminBroadcastController::class, 'store'])
 		->name('broadcasts.store');
         

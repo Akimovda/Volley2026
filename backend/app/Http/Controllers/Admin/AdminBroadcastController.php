@@ -40,6 +40,28 @@ class AdminBroadcastController extends Controller
         ]);
     }
 
+    /** Загрузка картинки рассылки (AJAX): сжимаем и отдаём публичный URL; поле image_url остаётся как альтернатива. */
+    public function uploadImage(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif', 'max:' . \App\Support\BroadcastImageService::MAX_KB],
+        ], [
+            'image.required' => __('admin.bc_img_err_format'),
+            'image.mimes'    => __('admin.bc_img_err_format'),
+            'image.max'      => __('admin.bc_img_err_size'),
+            'image.file'     => __('admin.bc_img_err_format'),
+            'image.uploaded' => __('admin.bc_img_err_size'),
+        ]);
+
+        try {
+            $r = \App\Support\BroadcastImageService::store($request->file('image'));
+        } catch (\RuntimeException $e) {
+            return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['ok' => true, 'url' => $r['url'], 'width' => $r['width'], 'height' => $r['height'], 'kb' => (int) round($r['bytes'] / 1024)]);
+    }
+
     public function store(Request $request, BroadcastService $broadcastService): RedirectResponse
     {
         $data = $this->validateBroadcast($request);
@@ -141,11 +163,7 @@ class AdminBroadcastController extends Controller
     public function previewAudience(Request $request, BroadcastService $broadcastService): JsonResponse
     {
         $data = $request->validate([
-            'filter_city' => ['nullable', 'string', 'max:255'],
-            'filter_has_telegram' => ['nullable', 'boolean'],
-            'filter_has_vk' => ['nullable', 'boolean'],
-            'filter_has_max' => ['nullable', 'boolean'],
-        ]);
+        ] + \App\Support\BroadcastAudienceFilters::rules());
 
         $filters = $this->buildFiltersJson($data);
         $count = $broadcastService->countUsers($filters);
@@ -198,11 +216,7 @@ class AdminBroadcastController extends Controller
         $data = $request->validate([
             'channels' => ['nullable', 'array'],
             'channels.*' => ['string', 'in:in_app,telegram,vk,max'],
-            'filter_city' => ['nullable', 'string', 'max:255'],
-            'filter_has_telegram' => ['nullable', 'boolean'],
-            'filter_has_vk' => ['nullable', 'boolean'],
-            'filter_has_max' => ['nullable', 'boolean'],
-        ]);
+        ] + \App\Support\BroadcastAudienceFilters::rules());
     
         $filters = $this->buildFiltersJson($data);
         $channels = array_values($data['channels'] ?? ['in_app']);
@@ -231,21 +245,12 @@ class AdminBroadcastController extends Controller
             'channels.*' => ['string', 'in:in_app,telegram,vk,max'],
             'status' => ['required', 'string', 'in:draft,scheduled,processing,sent,failed,cancelled'],
             'scheduled_at' => ['nullable', 'date'],
-            'filter_city' => ['nullable', 'string', 'max:255'],
-            'filter_has_telegram' => ['nullable', 'boolean'],
-            'filter_has_vk' => ['nullable', 'boolean'],
-            'filter_has_max' => ['nullable', 'boolean'],
-        ]);
+        ] + \App\Support\BroadcastAudienceFilters::rules());
     }
 
     private function buildFiltersJson(array $data): array
     {
-        return array_filter([
-            'city' => $data['filter_city'] ?? null,
-            'has_telegram' => array_key_exists('filter_has_telegram', $data) ? (bool) $data['filter_has_telegram'] : null,
-            'has_vk' => array_key_exists('filter_has_vk', $data) ? (bool) $data['filter_has_vk'] : null,
-            'has_max' => array_key_exists('filter_has_max', $data) ? (bool) $data['filter_has_max'] : null,
-        ], fn ($v) => $v !== null && $v !== '');
+        return \App\Support\BroadcastAudienceFilters::normalize($data);
     }
 
     private function decodeJsonArray(mixed $value): array

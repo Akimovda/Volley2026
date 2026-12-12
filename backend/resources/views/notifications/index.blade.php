@@ -121,6 +121,10 @@
 								
 								{!! $message !!}								
 																
+								@endif
+
+								@if(!empty($payload['image_url']) && preg_match('~^https?://~i', (string) $payload['image_url']))
+									<div class="mt-1"><img src="{{ $payload['image_url'] }}" alt="" class="notif-img" loading="lazy"></div>
 								@endif	
 								
 								

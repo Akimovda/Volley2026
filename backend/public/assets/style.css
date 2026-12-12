@@ -8674,3 +8674,21 @@ body.dark .pdash-tl-delta.is-down { color: #f87171; }
 	.pdash-tl-date { grid-column: 1 / -1; }
 	.pdash-chart-wrap--page { height: 26rem; }
 }
+
+/* Рассылки (админка): предпросмотр и список dry-run — светлая карточка с тёмным текстом в обеих темах */
+#broadcast-form .bg-light { background: #fff !important; color: #333; border-radius: 1rem; overflow: hidden; }
+#broadcast-form #preview-title { color: #333 !important; font-weight: 700; }
+#broadcast-form #preview-body { color: #555 !important; }
+#broadcast-form #dry-run-list .fw-bold { color: #222; }
+#broadcast-form #dry-run-list .text-secondary, #broadcast-form #dry-run-list .text-muted { color: #666 !important; }
+#broadcast-form .btn-warning { background: #f57c00; border-color: #f57c00; color: #fff; }
+#broadcast-form .btn-purple { background: #7c3aed !important; border-color: #7c3aed !important; color: #fff; }
+#broadcast-form textarea { resize: vertical; min-height: 12rem; }
+.bc-img-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: .6rem; }
+.bc-img-thumb { height: 9rem; max-width: 100%; object-fit: cover; border-radius: .8rem; border: 1px solid rgba(128,128,128,.35); }
+.notif-img { display: block; max-width: 100%; max-height: 32rem; border-radius: 1rem; }
+.bc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; }
+.bc-range { display: flex; align-items: center; gap: .8rem; }
+.bc-range > input, .bc-range > select { flex: 1; min-width: 0; }
+.bc-range > input[type=date] { font-size: 1.2rem; padding-left: .6rem; padding-right: .6rem; }
+.bc-checks { display: flex; flex-wrap: wrap; gap: 1.2rem 2.4rem; }

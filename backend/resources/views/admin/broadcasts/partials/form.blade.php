@@ -24,8 +24,16 @@
 		</div>		
 		<div class="col-md-12">
 			<div class="card">				
-				<label>Картинка (URL)</label>
-				<input type="text" name="image_url" value="{{ old('image_url', $broadcast->image_url ?? '') }}">
+				<label>{{ __('admin.bc_img_label') }}</label>
+				<div class="bc-img-row">
+					<button type="button" class="btn btn-secondary" id="bc-image-pick">{{ __('admin.bc_img_upload') }}</button>
+					<button type="button" class="btn btn-secondary" id="bc-image-remove" hidden>{{ __('admin.bc_img_remove') }}</button>
+					<input type="file" id="bc-image-file" accept="image/*" hidden>
+					<img id="bc-image-thumb" class="bc-img-thumb" alt="" hidden>
+				</div>
+				<div class="f-13 mt-05" id="bc-image-status" style="opacity:.75" aria-live="polite">{{ __('admin.bc_img_hint') }}</div>
+				<label class="mt-1">{{ __('admin.bc_img_or_url') }}</label>
+				<input type="text" name="image_url" id="bc-image-url" value="{{ old('image_url', $broadcast->image_url ?? '') }}">
 				<div class="mb-05"></div>
 			</div>
 		</div>
@@ -90,31 +98,94 @@
 
 <div class="ramka">
 	<div class="card-body">
-		<h2 class="-mt-05">Фильтры аудитории</h2>
-		
-		<div class="mb-3">
-			<label>Город</label>
-			<input type="text" name="filter_city" value="{{ old('filter_city', $filters['city'] ?? '') }}">
+		<h2 class="-mt-05">{{ __('admin.bcf_title') }}</h2>
+		@php
+			$__f = fn ($k, $d = '') => old('filter_' . $k, $filters[$k] ?? $d);
+			$__lv = \App\Services\LevelScaleService::levelNumbers();
+		@endphp
+		<div class="row">
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_city') }}</label>
+				<input type="text" name="filter_city" value="{{ $__f('city') }}">
+			</div></div>
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_role') }}</label>
+				<select name="filter_role" class="form-select">
+					<option value="">{{ __('admin.bcf_any') }}</option>
+					@foreach(['player' => 'bcf_role_player', 'organizer' => 'bcf_role_organizer', 'staff' => 'bcf_role_staff', 'trainer' => 'bcf_role_trainer'] as $__v => $__k)
+						<option value="{{ $__v }}" {{ $__f('role') === $__v ? 'selected' : '' }}>{{ __('admin.' . $__k) }}</option>
+					@endforeach
+				</select>
+			</div></div>
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_gender') }}</label>
+				<select name="filter_gender" class="form-select">
+					<option value="">{{ __('admin.bcf_any') }}</option>
+					<option value="m" {{ $__f('gender') === 'm' ? 'selected' : '' }}>{{ __('admin.bcf_gender_m') }}</option>
+					<option value="f" {{ $__f('gender') === 'f' ? 'selected' : '' }}>{{ __('admin.bcf_gender_f') }}</option>
+				</select>
+			</div></div>
+
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_age') }}</label>
+				<div class="bc-range">
+					<input type="number" name="filter_age_min" min="0" max="120" placeholder="{{ __('admin.bcf_from') }}" value="{{ $__f('age_min') }}">
+					<input type="number" name="filter_age_max" min="0" max="120" placeholder="{{ __('admin.bcf_to') }}" value="{{ $__f('age_max') }}">
+				</div>
+			</div></div>
+			@foreach(['classic' => 'bcf_classic', 'beach' => 'bcf_beach'] as $__d => $__lk)
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.' . $__lk) }}</label>
+				<div class="bc-range">
+					@foreach(['min' => 'bcf_from', 'max' => 'bcf_to'] as $__m => $__mk)
+					<select name="filter_{{ $__d }}_{{ $__m }}" class="form-select">
+						<option value="">{{ __('admin.' . $__mk) }}</option>
+						@foreach($__lv as $__n)
+							<option value="{{ $__n }}" {{ (string) $__f($__d . '_' . $__m) === (string) $__n ? 'selected' : '' }}>{{ $__n }} — {{ level_name($__n) }}</option>
+						@endforeach
+					</select>
+					@endforeach
+				</div>
+			</div></div>
+			@endforeach
+
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_premium') }}</label>
+				<select name="filter_premium" class="form-select">
+					<option value="">{{ __('admin.bcf_any') }}</option>
+					<option value="yes" {{ $__f('premium') === 'yes' ? 'selected' : '' }}>{{ __('admin.bcf_premium_yes') }}</option>
+					<option value="no" {{ $__f('premium') === 'no' ? 'selected' : '' }}>{{ __('admin.bcf_premium_no') }}</option>
+				</select>
+			</div></div>
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_reg_within') }}</label>
+				<input type="number" name="filter_reg_within" min="1" max="3650" placeholder="{{ __('admin.bcf_days') }}" value="{{ $__f('reg_within') }}">
+			</div></div>
+			<div class="col-md-4"><div class="card">
+				<label>{{ __('admin.bcf_no_reg') }}</label>
+				<input type="number" name="filter_no_reg_days" min="1" max="3650" placeholder="{{ __('admin.bcf_days') }}" value="{{ $__f('no_reg_days') }}">
+			</div></div>
+
+			<div class="col-md-8"><div class="card">
+				<label>{{ __('admin.bcf_joined') }}</label>
+				<div class="bc-range">
+					<input type="date" name="filter_joined_from" value="{{ $__f('joined_from') }}">
+					<input type="date" name="filter_joined_to" value="{{ $__f('joined_to') }}">
+				</div>
+			</div></div>
 		</div>
-		
-		<div class="d-flex flex-wrap gap-3">
-			<label class="checkbox-item">
-				<input type="checkbox" name="filter_has_telegram" value="1" {{ old('filter_has_telegram', $filters['has_telegram'] ?? false) ? 'checked' : '' }}>
-				<div class="custom-checkbox"></div>
-				<span>Только с Telegram</span>
-			</label>
-			
-			<label class="checkbox-item">
-				<input type="checkbox" name="filter_has_vk" value="1" {{ old('filter_has_vk', $filters['has_vk'] ?? false) ? 'checked' : '' }}>
-				<div class="custom-checkbox"></div>
-				<span>Только с VK</span>
-			</label>
-			
-			<label class="checkbox-item">
-				<input type="checkbox" name="filter_has_max" value="1" {{ old('filter_has_max', $filters['has_max'] ?? false) ? 'checked' : '' }}>
-				<div class="custom-checkbox"></div>
-				<span>Только с MAX</span>
-			</label>
+
+		<div class="card">
+			<label>{{ __('admin.bcf_channels') }}</label>
+			<div class="bc-checks">
+				@foreach(['has_telegram' => 'bcf_tg', 'has_vk' => 'bcf_vk', 'has_max' => 'bcf_max', 'has_push' => 'bcf_push', 'exclude_minors' => 'bcf_no_minors'] as $__k => $__lbl)
+				<label class="checkbox-item">
+					<input type="checkbox" name="filter_{{ $__k }}" value="1" {{ $__f($__k, false) ? 'checked' : '' }}>
+					<div class="custom-checkbox"></div>
+					<span>{{ __('admin.' . $__lbl) }}</span>
+				</label>
+				@endforeach
+			</div>
 		</div>
 	</div>
 </div>
@@ -462,3 +533,61 @@
 		}
 	});
 </script>							
+@php
+	$__bcImgT = [
+		'uploading' => __('admin.bc_img_uploading'),
+		'done'      => __('admin.bc_img_done'),
+		'hint'      => __('admin.bc_img_hint'),
+		'errFormat' => __('admin.bc_img_err_format'),
+		'errSize'   => __('admin.bc_img_err_size'),
+		'errNet'    => __('admin.bc_img_err_net'),
+	];
+@endphp
+<script>
+(function () {
+	var pick = document.getElementById('bc-image-pick');
+	if (!pick) return;
+	var file = document.getElementById('bc-image-file');
+	var rm = document.getElementById('bc-image-remove');
+	var thumb = document.getElementById('bc-image-thumb');
+	var status = document.getElementById('bc-image-status');
+	var url = document.getElementById('bc-image-url');
+	var csrf = document.querySelector('meta[name="csrf-token"]');
+	var T = @json($__bcImgT);
+	var MAX = @json(\App\Support\BroadcastImageService::MAX_KB) * 1024;
+
+	function sync() {
+		var v = (url.value || '').trim();
+		if (v) { thumb.src = v; thumb.hidden = false; rm.hidden = false; } else { thumb.removeAttribute('src'); thumb.hidden = true; rm.hidden = true; }
+	}
+	function fire() { url.dispatchEvent(new Event('input', { bubbles: true })); }
+
+	pick.addEventListener('click', function () { file.click(); });
+	url.addEventListener('input', sync);
+	rm.addEventListener('click', function () { url.value = ''; file.value = ''; sync(); fire(); status.textContent = T.hint; });
+
+	file.addEventListener('change', function () {
+		var f = file.files && file.files[0];
+		if (!f) return;
+		if (f.size > MAX) { status.textContent = T.errSize; file.value = ''; return; }
+		var fd = new FormData();
+		fd.append('image', f);
+		pick.disabled = true; status.textContent = T.uploading;
+		fetch(@json(route('admin.broadcasts.upload_image')), {
+			method: 'POST', body: fd, credentials: 'same-origin',
+			headers: { 'X-CSRF-TOKEN': csrf ? csrf.getAttribute('content') : '', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+		}).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+		.then(function (res) {
+			pick.disabled = false; file.value = '';
+			if (res.ok && res.j.ok) {
+				url.value = res.j.url; sync(); fire();
+				status.textContent = T.done.replace(':w', res.j.width).replace(':h', res.j.height).replace(':kb', res.j.kb);
+			} else {
+				var m = (res.j && res.j.errors && res.j.errors.image && res.j.errors.image[0]) || (res.j && res.j.error) || T.errFormat;
+				status.textContent = m;
+			}
+		}).catch(function () { pick.disabled = false; file.value = ''; status.textContent = T.errNet; });
+	});
+	sync();
+})();
+</script>
