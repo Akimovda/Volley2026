@@ -216,6 +216,6 @@ class LinkConsumeController extends Controller
             abort(409, __('Этот Telegram/VK уже привязан к другому аккаунту.'));
         }
 
-        return redirect('/user/profile')->with('status', __('Аккаунты успешно привязаны ✅'));
+        return redirect('/profile/settings')->with('status', __('Аккаунты успешно привязаны ✅'));
     }
 }

@@ -115,7 +115,7 @@
                                     <div class="v-alert v-alert--info">
                                         <div class="v-alert__text">
                                             {{ __('profile.pub_contact_self') }}
-                                            <a class="underline" href="{{ route('profile.show') }}">{{ __('profile.pub_contact_self_link') }}</a>.
+                                            <a class="underline" href="{{ route('profile.settings') }}">{{ __('profile.pub_contact_self_link') }}</a>.
                                         </div>
                                     </div>
                                 @else

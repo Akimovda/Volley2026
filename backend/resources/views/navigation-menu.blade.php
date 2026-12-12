@@ -125,7 +125,7 @@
                                 </div>
 
                                 {{-- Jetstream ожидает именно profile.show --}}
-                                <x-dropdown-link href="{{ route('profile.show') }}">
+                                <x-dropdown-link href="{{ route('profile.settings') }}">
                                     {{ __('Profile') }}
                                 </x-dropdown-link>
 
@@ -204,7 +204,7 @@
                 </div>
 
                 <div class="mt-3 space-y-1">
-                    <x-responsive-nav-link href="{{ route('profile.show') }}" :active="request()->routeIs('profile.show')">
+                    <x-responsive-nav-link href="{{ route('profile.settings') }}" :active="request()->routeIs('profile.settings')">
                         {{ __('Profile') }}
                     </x-responsive-nav-link>
 

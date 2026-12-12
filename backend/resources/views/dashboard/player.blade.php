@@ -26,7 +26,7 @@
 
     <x-slot name="breadcrumbs">
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
-            <a href="{{ route('profile.show') }}" itemprop="item"><span itemprop="name">{{ __('profile.dash_player_breadcrumb_my') }}</span></a>
+            <a href="{{ route('profile.settings') }}" itemprop="item"><span itemprop="name">{{ __('profile.dash_player_breadcrumb_my') }}</span></a>
             <meta itemprop="position" content="2">
         </li>
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
@@ -342,7 +342,7 @@
                 {{-- История игр --}}
                 <div class="tab-pane" id="premium-history">
                     {{-- Фильтры --}}
-                    <form method="GET" action="{{ route('player.dashboard') }}#premium-history" class="form mb-2">
+                    <form method="GET" action="{{ route('profile.stats') }}#premium-history" class="form mb-2">
                         <div class="row row2">
                             <div class="col-md-4">
                                 <select name="filter[position]">

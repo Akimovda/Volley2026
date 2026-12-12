@@ -22,7 +22,7 @@ $fmtAddress = function ($row) {
 
 	<x-slot name="breadcrumbs">
 		<li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
-			<a href="{{ route('profile.show') }}" itemprop="item">
+			<a href="{{ route('profile.settings') }}" itemprop="item">
 				<span itemprop="name">Мой профиль</span>
 			</a>
 			<meta itemprop="position" content="2">

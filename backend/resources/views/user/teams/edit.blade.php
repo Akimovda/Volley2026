@@ -174,7 +174,7 @@ if (request()->has('event_id') || session('return_event_id')) {
 
     <div class="ramka text-center">
         <div id="utm-pos-error" class="alert alert-error mb-2" style="display:none"></div>
-        <a href="{{ route('profile.show') }}" class="btn btn-secondary mr-2">Отмена</a>
+        <a href="{{ route('profile.settings') }}" class="btn btn-secondary mr-2">Отмена</a>
         <button type="submit" class="btn">{{ $isNew ? 'Создать команду' : 'Сохранить изменения' }}</button>
     </div>
 </form>

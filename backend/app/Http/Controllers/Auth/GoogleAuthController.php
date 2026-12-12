@@ -70,7 +70,7 @@ class GoogleAuthController extends Controller
 
             if (User::where('google_id', $googleId)->where('id', '!=', $current->id)->exists()
                 || AccountLink::isTaken('google', $googleId, $current->id)) {
-                return redirect('/user/profile')->with('error', __('Этот Google аккаунт уже привязан к другому пользователю.'));
+                return redirect('/profile/settings')->with('error', __('Этот Google аккаунт уже привязан к другому пользователю.'));
             }
 
             $current->google_id = $googleId;

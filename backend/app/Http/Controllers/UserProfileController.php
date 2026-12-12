@@ -20,7 +20,7 @@ class UserProfileController extends Controller
 
         $deletionDelay = (int) getAppSetting('account_deletion_delay_seconds', 30);
 
-        return view('profile.show', [
+        return view('profile.settings', [
             'request'                       => $request,
             'user'                          => $user,
             'hasPendingOrganizerRequest'    => $hasPendingOrganizerRequest,

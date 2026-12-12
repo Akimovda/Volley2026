@@ -8464,3 +8464,23 @@ body.dark .lvlp-seg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
 .level-levelmark .rdelta-down > .info-tip-trigger { color: #b91c1c; }
 .rating-empty { padding: 1.2rem 0 .4rem; }
 .rating-empty-text { margin: 0 0 1.4rem; font-size: 1.6rem; line-height: 1.5; max-width: 60rem; }
+
+/* ── /profile/settings: оглавление-чипы и раскрывающиеся разделы (префикс pset-) ── */
+.pset-toc-wrap { padding-top: 1.2rem; padding-bottom: 1.2rem; }
+.pset-toc { display: flex; gap: .8rem; overflow-x: auto; padding-bottom: .4rem; -webkit-overflow-scrolling: touch; }
+.pset-chip { flex: none; display: inline-flex; align-items: center; gap: .5rem; padding: .9rem 1.4rem; min-height: 4.4rem; border: 1px solid rgba(128,128,128,.35); border-radius: 2.2rem; font-size: 1.3rem; text-decoration: none; color: inherit; white-space: nowrap; }
+.pset-chip:hover { border-color: rgba(41,103,186,.6); }
+.pset { border-top: 1px solid rgba(128,128,128,.25); }
+.pset:first-child { border-top: 0; }
+.pset-sum { display: flex; align-items: center; gap: 1.2rem; padding: 1.4rem 0; min-height: 4.4rem; cursor: pointer; list-style: none; }
+.pset-sum::-webkit-details-marker { display: none; }
+.pset-sum::after { content: '▾'; margin-left: auto; opacity: .6; transition: transform .2s; }
+.pset[open] > .pset-sum::after { transform: rotate(180deg); }
+.pset-sum-i { font-size: 2rem; flex: none; display: inline-flex; }
+.pset-sum-t { display: flex; flex-direction: column; min-width: 0; font-weight: 700; font-size: 1.7rem; }
+.pset-sum-t small { font-weight: 400; font-size: 1.3rem; opacity: .65; }
+.pset-body { padding: 0 0 1.6rem; }
+.pset-sub + .pset-sub { margin-top: 2.4rem; padding-top: 2rem; border-top: 1px dashed rgba(128,128,128,.3); }
+.pset-sub h2 { font-size: 1.6rem; }
+.pset-sub .row { margin-bottom: 0; }
+@media (max-width: 767px) { .pset-sum-t { font-size: 1.6rem; } }

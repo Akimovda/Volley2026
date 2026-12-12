@@ -31,7 +31,7 @@
 @php
     $a = trans('pages.about');
     $canOrgDash = auth()->check() && in_array(auth()->user()->role, ['organizer', 'admin'], true);
-    $orgApplyUrl = route('profile.show') . '#organizer-request';
+    $orgApplyUrl = route('profile.settings') . '#organizer-request';
     // Порядок секций и кнопки под ними (тексты — lang/*/pages.php → about.sections.<id>)
     $sectionOrder = ['players', 'premium', 'rating', 'activity', 'tournaments', 'stats_game', 'broadcast', 'leagues', 'club', 'org', 'pro', 'white_label', 'school', 'app'];
     $sectionButtons = [

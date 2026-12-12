@@ -59,12 +59,12 @@
                         <span class="menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</span>
                     @endif
                 </a>
-                <a href="{{ route('profile.show') }}"
-                   class="menu-item {{ $activeMenu === 'profile' ? 'active' : '' }}">
-                    @if($activeMenu === 'profile')
-                        <strong class="cd menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</strong>
+                <a href="{{ route('profile.settings') }}"
+                   class="menu-item {{ $activeMenu === 'settings' ? 'active' : '' }}">
+                    @if($activeMenu === 'settings')
+                        <strong class="cd menu-text"><x-ico name="settings" /> {{ __('profile.menu_settings') }}</strong>
                     @else
-                        <span class="menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</span>
+                        <span class="menu-text"><x-ico name="settings" /> {{ __('profile.menu_settings') }}</span>
                     @endif
                 </a>
                 <a href="{{ url('/profile/complete') }}"
@@ -125,7 +125,7 @@
                     @endif
                 </a>
                 @endif
-                <a href="{{ route('player.dashboard') }}"
+                <a href="{{ route('profile.stats') }}"
                    class="menu-item {{ $activeMenu === 'player_dashboard' ? 'active' : '' }}">
                     @if($activeMenu === 'player_dashboard')
                         <strong class="cd menu-text"><x-ico name="chart" /> {{ __('profile.menu_my_stats') }}</strong>
@@ -435,12 +435,12 @@
             <span class="menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</span>
         @endif
     </a>
-    <a href="{{ route('profile.show') }}"
-       class="menu-item {{ $activeMenu === 'profile' ? 'active' : '' }}">
-        @if($activeMenu === 'profile')
-            <strong class="cd menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</strong>
+    <a href="{{ route('profile.settings') }}"
+       class="menu-item {{ $activeMenu === 'settings' ? 'active' : '' }}">
+        @if($activeMenu === 'settings')
+            <strong class="cd menu-text"><x-ico name="settings" /> {{ __('profile.menu_settings') }}</strong>
         @else
-            <span class="menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</span>
+            <span class="menu-text"><x-ico name="settings" /> {{ __('profile.menu_settings') }}</span>
         @endif
     </a>
     <a href="{{ url('/profile/complete') }}"
@@ -501,7 +501,7 @@
         @endif
     </a>
     @endif
-    <a href="{{ route('player.dashboard') }}"
+    <a href="{{ route('profile.stats') }}"
        class="menu-item {{ $activeMenu === 'player_dashboard' ? 'active' : '' }}">
         @if($activeMenu === 'player_dashboard')
             <strong class="cd menu-text"><x-ico name="chart" /> {{ __('profile.menu_my_stats') }}</strong>
@@ -549,7 +549,7 @@
             <span class="menu-text"><x-ico name="user-check" /> {{ __('trainers.menu_profile') }}</span>
         @endif
     </a>
-    <a href="{{ route('profile.show') }}#delete-account"
+    <a href="{{ route('profile.settings') }}#delete-account"
        class="menu-item {{ $activeMenu === 'delete_account' ? 'active' : '' }}"
        style="color:#e53e3e">
         <span class="menu-text"><x-ico name="trash" /> {{ __('profile.menu_delete_account') }}</span>

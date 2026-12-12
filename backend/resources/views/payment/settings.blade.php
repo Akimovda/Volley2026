@@ -7,7 +7,7 @@
 
     <x-slot name="breadcrumbs">
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
-            <a href="{{ route('profile.show') }}" itemprop="item"><span itemprop="name">{{ __('profile.nch_breadcrumb') }}</span></a>
+            <a href="{{ route('profile.settings') }}" itemprop="item"><span itemprop="name">{{ __('profile.nch_breadcrumb') }}</span></a>
             <meta itemprop="position" content="2">
         </li>
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
@@ -271,7 +271,7 @@
             </div>
 
             <div class="ramka text-center">
-                <a href="{{ route('profile.show') }}" class="btn btn-secondary mr-2">← Профиль</a>
+                <a href="{{ route('profile.settings') }}" class="btn btn-secondary mr-2">← Профиль</a>
                 <button type="submit" class="btn">Сохранить настройки</button>
             </div>
 

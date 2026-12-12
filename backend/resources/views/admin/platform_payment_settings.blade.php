@@ -197,7 +197,7 @@
             </div>
 
             <div class="ramka text-center">
-                <a href="{{ route('profile.show') }}" class="btn btn-secondary mr-2">← Назад</a>
+                <a href="{{ route('profile.settings') }}" class="btn btn-secondary mr-2">← Назад</a>
                 <button type="submit" class="btn">Сохранить</button>
             </div>
 

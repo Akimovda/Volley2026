@@ -95,7 +95,7 @@ class YandexAuthController extends Controller
 
             if (User::where('yandex_id', $yandexId)->where('id', '!=', $current->id)->exists()
                 || AccountLink::isTaken('yandex', $yandexId, $current->id)) {
-                return redirect('/user/profile')->with('error', __('Этот Яндекс уже привязан к другому аккаунту.'));
+                return redirect('/profile/settings')->with('error', __('Этот Яндекс уже привязан к другому аккаунту.'));
             }
 
             $current->yandex_id = $yandexId;

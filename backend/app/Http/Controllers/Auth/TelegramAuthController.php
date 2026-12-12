@@ -352,7 +352,7 @@ class TelegramAuthController extends Controller
 
             if (User::where('telegram_id', $tgId)->where('id', '!=', $current->id)->exists()
                 || AccountLink::isTaken('telegram', $tgId, $current->id)) {
-                return redirect('/user/profile')->with('error', __('Этот Telegram уже привязан к другому аккаунту.'));
+                return redirect('/profile/settings')->with('error', __('Этот Telegram уже привязан к другому аккаунту.'));
             }
 
             $current->telegram_id = $tgId;

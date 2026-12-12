@@ -76,7 +76,7 @@
 
                         <div class="v-actions">
                             <button type="submit" class="v-btn v-btn--primary">Привязать аккаунт</button>
-                            <a href="{{ url('/user/profile') }}" class="v-btn v-btn--secondary">Вернуться в профиль</a>
+                            <a href="{{ url('/profile/settings') }}" class="v-btn v-btn--secondary">Вернуться в профиль</a>
                         </div>
                     </form>
                 </div>

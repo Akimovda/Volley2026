@@ -1,9 +1,9 @@
-{{-- resources/views/profile/show.blade.php --}}
+{{-- resources/views/profile/settings.blade.php — /profile/settings (бывший /user/profile) --}}
 
 <x-voll-layout body_class="profile-page">
     
     <x-slot name="title">
-        {{ __('profile.show_title') }}
+        {{ __('profile.menu_settings') }}
 	</x-slot>
     
     <x-slot name="description">{{ __('profile.show_description_prefix') }} 
@@ -18,21 +18,21 @@
 	</x-slot>
     
     <x-slot name="canonical">
-        {{ route('profile.show') }}
+        {{ route('profile.settings') }}
 	</x-slot> 
     
 	
 	
     <x-slot name="breadcrumbs">
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
-            <a href="{{ route('profile.show') }}" itemprop="item">
-                <span itemprop="name">{{ __('profile.show_title') }}</span>
+            <a href="{{ route('profile.settings') }}" itemprop="item">
+                <span itemprop="name">{{ __('profile.menu_settings') }}</span>
 			</a>
             <meta itemprop="position" content="2">
 		</li>
 	</x-slot>
     
-    <x-slot name="h1">{{ __('profile.show_title') }}</x-slot>
+    <x-slot name="h1">{{ __('profile.menu_settings') }}</x-slot>
     
     <x-slot name="h2">
         @php
@@ -243,7 +243,7 @@
 					<div class="card-ramka">
 						@include('profile._menu', [
 						'menuUser'   => $user,
-						'activeMenu' => 'profile',
+						'activeMenu' => 'settings',
 						])
 					</div>
 				</div>
@@ -265,10 +265,30 @@
 					</div>
 				</div>
 				@endif
-				<div class="ramka pb-2">  
+
+				@php
+					$__psetShowPay = auth()->user()->isOrganizer() || auth()->user()->isAdmin();
+					$__psetShowOrg = (($user->role ?? 'user') === 'user');
+					$__psetToc = [
+						['account', 'user'], ['logins', 'link'], ['notifications', 'bell'], ['privacy', 'eye-off'],
+						$__psetShowPay ? ['payment', 'card'] : null, ['app', 'smartphone'], ['game', 'users'],
+						$__psetShowOrg ? ['organizer', 'clipboard-check'] : null, ['delete', 'trash'],
+					];
+				@endphp
+				<div class="ramka pset-toc-wrap">
+					<nav class="pset-toc" aria-label="{{ __('profile.pset_toc') }}">
+						@foreach(array_filter($__psetToc) as [$__k, $__i])<a href="#pset-{{ $__k }}" class="pset-chip"><x-ico :name="$__i" /> {{ __('profile.pset_'.$__k.'_t') }}</a>@endforeach
+					</nav>
+				</div>
+				<div class="ramka pset-list">
+
+				{{-- ===== раздел «account» ===== --}}
+				<details class="pset" id="pset-account" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="user" /></span><span class="pset-sum-t">{{ __('profile.pset_account_t') }}<small>{{ __('profile.pset_account_s') }}</small></span></summary>
+					<div class="pset-body">
+				<div class="pset-sub">  
 					{{-- Анкета игрока --}}
 					
-					<h2 class="-mt-05 h2-ico"><x-ico name="user" size="1.2em" /> {{ __('profile.sec_personal') }}</h2>
 					<div class="row mb-0">
 						<div class="col-sm-6 pb-0">
 							<ul class="list mb-0">	
@@ -276,6 +296,7 @@
 								<li><span class="b-600">{{ __('profile.pers_first_name') }}</span> {{ $u->first_name ?? '—' }}</li>
 								<li><span class="b-600">{{ __('profile.pers_patronymic') }}</span> {{ $u->patronymic ?? '—' }}</li>
 								<li><span class="b-600">{{ __('profile.pers_phone') }}</span> {{ $u->phone ?? '—' }}</li>
+								<li><span class="b-600">{{ __('profile.pers_email') }}</span> <span style="overflow-wrap:anywhere">{{ $u->email ?? '—' }}</span></li>
 							</ul>	
 						</div>	
 						<div class="col-sm-6 pb-0">
@@ -311,89 +332,20 @@
 					</div>
 					
 				</div>
-				
-				
-				<div class="ramka">  	
-					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('profile.sec_skills') }} <x-rating-info-button /></h2>
-					<div class="row">
-						<div class="col-md-6 col-lg-12 col-xl-6">
-							<div class="card">
-								<p class="b-600 mb-1">{{ __('profile.skill_classic') }}</p>
-								
-								<div class="level-wrap">
-									<div class="level-levelmark levelmark level-{{ $u->classic_level ?? '—' }}">
-										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$u" dir="classic" /><x-rating-delta :user-id="$u->id" dir="classic" /></div>
-										<div class="f-11">{{ level_name($u->classic_level, $levelScope) }}</div>
-									</div>
-										
-									<div class="level-level">	
-										<ul class="list">
-											<li>
-												<span class="b-600">{{ __('profile.skill_role') }}</span><br>
-												
-												@if($classicPrimary)
-												{{ $posMap[$classicPrimary] ?? $classicPrimary }}
-												@if(!empty($classicExtras))
-												</li><li><span class="b-600">{{ __('profile.skill_role_extra') }}</span><br>{{ collect($classicExtras)->map(fn($p) => $posMap[$p] ?? $p)->join(', ') }}
-												@endif
-												@else
-												—
-												@endif
-											</li>
-										</ul>
-									</div>
-								</div>
-								<div class="vp-lvl-pend">@if($__pend = level_pending_text($u, 'classic'))<span class="f-12 text-muted">{{ $__pend }}</span>@endif</div>
-							</div>
-						</div>
-						<div class="col-md-6 col-lg-12 col-xl-6">
-							<div class="card">
-								<p class="b-600 mb-1">{{ __('profile.skill_beach') }}</p>
-								
-								
-								<div class="level-wrap">
-									<div class="level-levelmark levelmark level-{{ $u->beach_level ?? '—' }}">
-										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$u" dir="beach" /><x-rating-delta :user-id="$u->id" dir="beach" /></div>
-										<div class="f-11">{{ level_name($u->beach_level, $levelScope) }}</div>
-									</div>
-										
-									<div class="level-level">	
-										<ul class="list">
-											<li>
-												<span class="b-600">{{ __('profile.skill_zone') }}</span><br>
-												
-												
-												@if(!empty($u->beach_universal))
-												{{ __('profile.skill_universal') }}
-												@elseif(!is_null($beachPrimary))
-												{{ __('profile.skill_zone_main') }} {{ $beachPrimary }}
-												@if(!empty($beachExtras))
-												{{ __('profile.skill_zone_extra') }} {{ collect($beachExtras)->join(', ') }}
-												@endif
-												@else
-												—
-												@endif
-												
-											</li>
-										</ul>
-									</div>
-								</div>
-								<div class="vp-lvl-pend">@if($__pend = level_pending_text($u, 'beach'))<span class="f-12 text-muted">{{ $__pend }}</span>@endif</div>								
-							</div>
-						</div>
+						<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a></p>
 					</div>
-					
-					
-					
-				</div>	
+				</details>
+
+				{{-- ===== раздел «logins» ===== --}}
+				<details class="pset" id="pset-logins" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="link" /></span><span class="pset-sum-t">{{ __('profile.pset_logins_t') }}<small>{{ __('profile.pset_logins_s') }}</small></span></summary>
+					<div class="pset-body">
 				@php
     $providerCount = (int)!empty($u?->telegram_id) + (int)!empty($u?->vk_id) + (int)!empty($u?->yandex_id) + (int)!empty($u?->apple_id) + (int)!empty($u?->google_id) + (int)!empty($u?->max_user_id);
 @endphp
 
 @if(session('show_providers_hint') || $providerCount < 4)
-<div class="ramka" id="providers-hint">
+<div class="pset-sub" id="providers-hint">
     <div class="d-flex fvc gap-2">
         <x-ico name="shield-check" size="2.6rem" />
         <div>
@@ -412,8 +364,7 @@
     </div>
 </div>
 @endif
-
-<div class="ramka" id="providers">  	
+<div class="pset-sub" id="providers">  	
 					
                     {{-- Привязка провайдеров --}}
 					
@@ -687,8 +638,7 @@
 					
 					
 				</div>	
-				
-				<div class="ramka is-app-only" style="display:none">
+				<div class="pset-sub is-app-only" style="display:none">
 					<h2 class="-mt-05 h2-ico"><x-ico name="shield-check" size="1.2em" /> {{ __('profile.sec_quick_login') }}</h2>
 					<p>{{ __('profile.quick_login_lead') }}</p>
 					<template id="bio-ico-ok"><x-ico name="check" size="1.5em" /></template>
@@ -703,36 +653,14 @@
 						{{ __('profile.face_enable_btn') }}
 					</button>
 				</div>
-
-				<div class="ramka is-app-only" style="display:none">
-					<h2 class="-mt-05 h2-ico"><x-ico name="smartphone" size="1.2em" /> {{ __('profile.sec_app_icon') }}</h2>
-					<p class="mb-15">{{ __('profile.app_icon_lead') }}</p>
-					<div id="app-icon-gallery" class="app-icon-gallery">
-						<button type="button" class="app-icon-option" data-icon="default">
-							<img src="{{ asset('icons/app-logo.png') }}" alt="{{ __('profile.app_icon_default') }}">
-						</button>
-						@for ($i = 1; $i <= 12; $i++)
-						<button type="button" class="app-icon-option" data-platform="android" data-icon="{{ $i }}" style="display:none">
-							<img src="{{ asset('icons/app-icon-gallery/android-'.$i.'.png') }}" alt="{{ __('profile.app_icon_option', ['n' => $i]) }}">
-						</button>
-						@endfor
-						@for ($i = 1; $i <= 14; $i++)
-						<button type="button" class="app-icon-option" data-platform="ios" data-icon="{{ $i }}" style="display:none">
-							<img src="{{ asset('icons/app-icon-gallery/ios-'.$i.'.png') }}" alt="{{ __('profile.app_icon_option', ['n' => $i]) }}">
-						</button>
-						@endfor
 					</div>
-				</div>
+				</details>
 
-				<div class="ramka">
-					<h2 class="-mt-05 h2-ico"><x-ico name="activity" size="1.2em" /> {{ __('activity.activity_sensors_settings') }}</h2>
-					<p class="f-15 mb-2">{{ __('activity.connect_in_settings_hint') }}</p>
-					<a href="{{ route('profile.athlete') }}" class="btn">
-						{{ __('activity.activity_sensors_settings') }} →
-					</a>
-				</div>
-
-				<div class="ramka" id="notifications">
+				{{-- ===== раздел «notifications» ===== --}}
+				<details class="pset" id="pset-notifications" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="bell" /></span><span class="pset-sum-t">{{ __('profile.pset_notifications_t') }}<small>{{ __('profile.pset_notifications_s') }}</small></span></summary>
+					<div class="pset-body">
+				<div class="pset-sub" id="notifications">
                     <h2 class="-mt-05 h2-ico"><x-ico name="bell" size="1.2em" /> {{ __('profile.sec_notifications') }}</h2>
 
                     <p class="mb-15">
@@ -884,7 +812,6 @@
 					</div>
 					@endif
 				</div>
-				
 				@php
                 $canManageNotificationChannels = in_array((string)($u->role ?? 'user'), ['admin', 'organizer', 'staff'], true);
                 
@@ -907,7 +834,7 @@
                 }
                 @endphp
 				@if($canManageNotificationChannels)
-                <div class="ramka">
+                <div class="pset-sub">
                     <h2 class="-mt-05 h2-ico"><x-ico name="megaphone" size="1.2em" /> {{ __('profile.sec_channels') }}</h2>
 					
                     @if($notificationChannels->isNotEmpty())
@@ -940,11 +867,58 @@
 				@endif
 				
 				
+					</div>
+				</details>
+
+				{{-- ===== раздел «privacy» ===== --}}
+				<details class="pset" id="pset-privacy" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="eye-off" /></span><span class="pset-sum-t">{{ __('profile.pset_privacy_t') }}<small>{{ __('profile.pset_privacy_s') }}</small></span></summary>
+					<div class="pset-body">
+				<div class="pset-sub">  	
+					
+					{{-- ✅ Приватность --}}
+					
+					
+					<form class="form" method="POST" action="{{ route('profile.contact_privacy.update') }}" id="privacyForm">
+						@csrf
+						<input type="hidden" name="allow_user_contact" id="privacy-value" value="{{ (bool)($u->allow_user_contact ?? true) ? 1 : 0 }}">
+						<div class="up-rows">
+							<div class="up-row">
+								<span class="up-row-l"><x-ico name="message" /> <span>{{ __('profile.privacy_allow_text') }}</span></span>
+								<button type="button" class="up-switch {{ (bool)($u->allow_user_contact ?? true) ? 'is-on' : '' }}" id="privacy-switch" role="switch"
+									aria-checked="{{ (bool)($u->allow_user_contact ?? true) ? 'true' : 'false' }}" aria-label="{{ __('profile.privacy_allow_text') }}"><i></i></button>
+							</div>
+						</div>
+						<p class="mt-1">{{ __('profile.privacy_lead') }}</p>
+					</form>
+					<script>
+					// Приватность: переключатель сохраняется сразу, без перезагрузки страницы
+					(function () {
+						var sw = document.getElementById('privacy-switch'), val = document.getElementById('privacy-value'), form = document.getElementById('privacyForm');
+						if (!sw || !val || !form) return;
+						sw.addEventListener('click', async function () {
+							var want = !sw.classList.contains('is-on'), set = function (on) { sw.classList.toggle('is-on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); val.value = on ? 1 : 0; };
+							set(want); sw.disabled = true;
+							try {
+								var res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+								if (!res.ok) set(!want);
+							} catch (e) { set(!want); }
+							sw.disabled = false;
+						});
+					})();
+					</script>
+				</div>	
+					</div>
+				</details>
+
+				@if($__psetShowPay)
+				{{-- ===== раздел «payment» ===== --}}
+				<details class="pset" id="pset-payment" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="card" /></span><span class="pset-sum-t">{{ __('profile.pset_payment_t') }}<small>{{ __('profile.pset_payment_s') }}</small></span></summary>
+					<div class="pset-body">
 				
-				@if(auth()->check() && (auth()->user()->isOrganizer() || auth()->user()->isAdmin()))
 				@php $paymentSettings = \App\Models\PaymentSetting::where('organizer_id', auth()->id())->first(); @endphp
-				<div class="ramka">
-					<h2 class="-mt-05 h2-ico"><x-ico name="card" size="1.2em" /> {{ __('profile.sec_payment') }}</h2>
+				<div class="pset-sub">
 					
 					{{-- Выбор назначения --}}
 					<div class="card mb-2">
@@ -1012,12 +986,126 @@
 						</div>
 					</div>
 				</div>
+					</div>
+				</details>
 				@endif
-				
+
+				{{-- ===== раздел «app» ===== --}}
+				<details class="pset" id="pset-app" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="smartphone" /></span><span class="pset-sum-t">{{ __('profile.pset_app_t') }}<small>{{ __('profile.pset_app_s') }}</small></span></summary>
+					<div class="pset-body">
+				<div class="pset-sub is-app-only" style="display:none">
+					<h2 class="-mt-05 h2-ico"><x-ico name="smartphone" size="1.2em" /> {{ __('profile.sec_app_icon') }}</h2>
+					<p class="mb-15">{{ __('profile.app_icon_lead') }}</p>
+					<div id="app-icon-gallery" class="app-icon-gallery">
+						<button type="button" class="app-icon-option" data-icon="default">
+							<img src="{{ asset('icons/app-logo.png') }}" alt="{{ __('profile.app_icon_default') }}">
+						</button>
+						@for ($i = 1; $i <= 12; $i++)
+						<button type="button" class="app-icon-option" data-platform="android" data-icon="{{ $i }}" style="display:none">
+							<img src="{{ asset('icons/app-icon-gallery/android-'.$i.'.png') }}" alt="{{ __('profile.app_icon_option', ['n' => $i]) }}">
+						</button>
+						@endfor
+						@for ($i = 1; $i <= 14; $i++)
+						<button type="button" class="app-icon-option" data-platform="ios" data-icon="{{ $i }}" style="display:none">
+							<img src="{{ asset('icons/app-icon-gallery/ios-'.$i.'.png') }}" alt="{{ __('profile.app_icon_option', ['n' => $i]) }}">
+						</button>
+						@endfor
+					</div>
+				</div>
+				<div class="pset-sub">
+					<h2 class="-mt-05 h2-ico"><x-ico name="activity" size="1.2em" /> {{ __('activity.activity_sensors_settings') }}</h2>
+					<p class="f-15 mb-2">{{ __('activity.connect_in_settings_hint') }}</p>
+					<a href="{{ route('profile.athlete') }}" class="btn">
+						{{ __('activity.activity_sensors_settings') }} →
+					</a>
+				</div>
+					</div>
+				</details>
+
+				{{-- ===== раздел «game» ===== --}}
+				<details class="pset" id="pset-game" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="users" /></span><span class="pset-sum-t">{{ __('profile.pset_game_t') }}<small>{{ __('profile.pset_game_s') }}</small></span></summary>
+					<div class="pset-body">
+				<div class="pset-sub">  	
+					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('profile.sec_skills') }} <x-rating-info-button /></h2>
+					<div class="row">
+						<div class="col-md-6 col-lg-12 col-xl-6">
+							<div class="card">
+								<p class="b-600 mb-1">{{ __('profile.skill_classic') }}</p>
+								
+								<div class="level-wrap">
+									<div class="level-levelmark levelmark level-{{ $u->classic_level ?? '—' }}">
+										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
+										<div class="f-22 l-13"><x-rating-text :user="$u" dir="classic" /><x-rating-delta :user-id="$u->id" dir="classic" /></div>
+										<div class="f-11">{{ level_name($u->classic_level, $levelScope) }}</div>
+									</div>
+										
+									<div class="level-level">	
+										<ul class="list">
+											<li>
+												<span class="b-600">{{ __('profile.skill_role') }}</span><br>
+												
+												@if($classicPrimary)
+												{{ $posMap[$classicPrimary] ?? $classicPrimary }}
+												@if(!empty($classicExtras))
+												</li><li><span class="b-600">{{ __('profile.skill_role_extra') }}</span><br>{{ collect($classicExtras)->map(fn($p) => $posMap[$p] ?? $p)->join(', ') }}
+												@endif
+												@else
+												—
+												@endif
+											</li>
+										</ul>
+									</div>
+								</div>
+								<div class="vp-lvl-pend">@if($__pend = level_pending_text($u, 'classic'))<span class="f-12 text-muted">{{ $__pend }}</span>@endif</div>
+							</div>
+						</div>
+						<div class="col-md-6 col-lg-12 col-xl-6">
+							<div class="card">
+								<p class="b-600 mb-1">{{ __('profile.skill_beach') }}</p>
+								
+								
+								<div class="level-wrap">
+									<div class="level-levelmark levelmark level-{{ $u->beach_level ?? '—' }}">
+										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
+										<div class="f-22 l-13"><x-rating-text :user="$u" dir="beach" /><x-rating-delta :user-id="$u->id" dir="beach" /></div>
+										<div class="f-11">{{ level_name($u->beach_level, $levelScope) }}</div>
+									</div>
+										
+									<div class="level-level">	
+										<ul class="list">
+											<li>
+												<span class="b-600">{{ __('profile.skill_zone') }}</span><br>
+												
+												
+												@if(!empty($u->beach_universal))
+												{{ __('profile.skill_universal') }}
+												@elseif(!is_null($beachPrimary))
+												{{ __('profile.skill_zone_main') }} {{ $beachPrimary }}
+												@if(!empty($beachExtras))
+												{{ __('profile.skill_zone_extra') }} {{ collect($beachExtras)->join(', ') }}
+												@endif
+												@else
+												—
+												@endif
+												
+											</li>
+										</ul>
+									</div>
+								</div>
+								<div class="vp-lvl-pend">@if($__pend = level_pending_text($u, 'beach'))<span class="f-12 text-muted">{{ $__pend }}</span>@endif</div>								
+							</div>
+						</div>
+					</div>
+					
+					
+					
+				</div>	
 				
 				{{-- ===== МОИ КОМАНДЫ ===== --}}
 				@php $myUserTeams = \App\Models\UserTeam::where('user_id', auth()->id())->withCount('members')->orderByDesc('created_at')->limit(10)->get(); @endphp
-				<div class="ramka">
+				<div class="pset-sub">
 					<div class="section-title-row section-title-row--inline">
 						<h2 class="h2-ico"><x-ico name="users" size="1.2em" /> Мои команды</h2>
 						<a href="{{ route('user.teams.create') }}" class="btn btn-small">{{ __('profile.my_teams_create') }}</a>
@@ -1232,49 +1320,16 @@
 				})();
 				</script>
 
-				<div class="ramka">  	
-					
-					{{-- ✅ Приватность --}}
-					
-					<h2 class="-mt-05 h2-ico"><x-ico name="eye-off" size="1.2em" /> {{ __('profile.sec_privacy') }}</h2>
-					
-					<form class="form" method="POST" action="{{ route('profile.contact_privacy.update') }}" id="privacyForm">
-						@csrf
-						<input type="hidden" name="allow_user_contact" id="privacy-value" value="{{ (bool)($u->allow_user_contact ?? true) ? 1 : 0 }}">
-						<div class="up-rows">
-							<div class="up-row">
-								<span class="up-row-l"><x-ico name="message" /> <span>{{ __('profile.privacy_allow_text') }}</span></span>
-								<button type="button" class="up-switch {{ (bool)($u->allow_user_contact ?? true) ? 'is-on' : '' }}" id="privacy-switch" role="switch"
-									aria-checked="{{ (bool)($u->allow_user_contact ?? true) ? 'true' : 'false' }}" aria-label="{{ __('profile.privacy_allow_text') }}"><i></i></button>
-							</div>
-						</div>
-						<p class="mt-1">{{ __('profile.privacy_lead') }}</p>
-					</form>
-					<script>
-					// Приватность: переключатель сохраняется сразу, без перезагрузки страницы
-					(function () {
-						var sw = document.getElementById('privacy-switch'), val = document.getElementById('privacy-value'), form = document.getElementById('privacyForm');
-						if (!sw || !val || !form) return;
-						sw.addEventListener('click', async function () {
-							var want = !sw.classList.contains('is-on'), set = function (on) { sw.classList.toggle('is-on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); val.value = on ? 1 : 0; };
-							set(want); sw.disabled = true;
-							try {
-								var res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-								if (!res.ok) set(!want);
-							} catch (e) { set(!want); }
-							sw.disabled = false;
-						});
-					})();
-					</script>
-				</div>	
-				
-				
-				
+					</div>
+				</details>
+
+				@if($__psetShowOrg)
+				{{-- ===== раздел «organizer» ===== --}}
+				<details class="pset" id="pset-organizer" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="clipboard-check" /></span><span class="pset-sum-t">{{ __('profile.pset_organizer_t') }}<small>{{ __('profile.pset_organizer_s') }}</small></span></summary>
+					<div class="pset-body">
 				{{-- ========================= ORGANIZER REQUEST ========================= --}}
-				@auth
-				@if (($user->role ?? 'user') === 'user')
-				<div class="ramka form" id="organizer-request">
-					<h2 class="-mt-05 h2-ico"><x-ico name="clipboard-check" size="1.2em" /> {{ __('profile.sec_organizer_request') }}</h2>
+				<div class="pset-sub form" id="organizer-request">
 					
 					<p>{{ __('profile.org_request_lead') }}</p>
 					
@@ -1291,14 +1346,16 @@
 					</form>
 					@endif
 				</div>
+					</div>
+				</details>
 				@endif
-				@endauth				
-				
-				
-				
-				<div class="ramka" id="delete-account">
 
-					<h2 class="mt-0 h2-ico"><x-ico name="trash" size="1.2em" /> {{ __('profile.sec_delete') }}</h2>
+				{{-- ===== раздел «delete» ===== --}}
+				<details class="pset" id="pset-delete" open>
+					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="trash" /></span><span class="pset-sum-t">{{ __('profile.pset_delete_t') }}<small>{{ __('profile.pset_delete_s') }}</small></span></summary>
+					<div class="pset-body">
+				<div class="pset-sub" id="delete-account">
+
 
 					<p class="f-15" style="opacity:.8">{!! __('profile.delete_lead_html', ['n' => $deletionDelay]) !!}</p>
 
@@ -1316,8 +1373,37 @@
 
 				</div>
 			</div>
+					</div>
+				</details>
+				</div>
 		</div>
 	</div>	
+	<script>
+	// Разделы настроек: на узком экране раскрыт только первый, на десктопе все; раздел с целью якоря (#providers, #organizer-request,
+	// #delete-account, ?highlight=city_notify) раскрывается всегда. Тап по чипу оглавления тоже раскрывает раздел.
+	(function () {
+		var secs = Array.prototype.slice.call(document.querySelectorAll('details.pset'));
+		function openFor(el) { var d = el && el.closest ? el.closest('details.pset') : null; if (d) d.setAttribute('open', ''); return d; }
+		if (window.matchMedia('(max-width: 767px)').matches) secs.forEach(function (d, i) { if (i > 0) d.removeAttribute('open'); });
+		function fromHash() {
+			var h = window.location.hash;
+			if (!h || h.length < 2) return null;
+			var t = null; try { t = document.getElementById(decodeURIComponent(h.slice(1))); } catch (e) {}
+			var d = openFor(t);
+			if (d && t !== d) setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 0);
+			return d;
+		}
+		fromHash();
+		window.addEventListener('hashchange', fromHash);
+		if (new URLSearchParams(window.location.search).get('highlight') === 'city_notify') openFor(document.getElementById('notif-setting-new_event_in_city'));
+		document.addEventListener('click', function (e) {
+			var a = e.target.closest ? e.target.closest('.pset-chip, a[href^="#"]') : null;
+			if (!a) return;
+			var id = (a.getAttribute('href') || '').slice(1);
+			if (id) openFor(document.getElementById(id));
+		});
+	})();
+	</script>
 	@if (session('organizer_request_notice'))
 	<script>
 	document.addEventListener('DOMContentLoaded', function () {
@@ -1646,7 +1732,7 @@
 			reg.disabled = false;
 		});
 
-		// Deep-link из сообщения рассылки: /user/profile?highlight=city_notify
+		// Deep-link из сообщения рассылки: /profile/settings?highlight=city_notify (старый /user/profile даёт 301 с сохранением query)
 		if (new URLSearchParams(window.location.search).get('highlight') === 'city_notify') {
 			var target = document.getElementById('notif-setting-new_event_in_city');
 			if (target) setTimeout(function () {
@@ -1666,7 +1752,7 @@
 
 		(function() {
 			var gallery = document.getElementById('app-icon-gallery');
-			var wrap = gallery ? gallery.closest('.ramka') : null;
+			var wrap = gallery ? gallery.closest('.pset-sub') : null;
 			var AppIcon = window.Capacitor.Plugins.AppIcon;
 			var platform = window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : null;
 

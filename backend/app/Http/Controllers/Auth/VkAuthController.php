@@ -109,7 +109,7 @@ class VkAuthController extends Controller
 
             if (User::where('vk_id', $vkId)->where('id', '!=', $current->id)->exists()
                 || AccountLink::isTaken('vk', $vkId, $current->id)) {
-                return redirect('/user/profile')->with('error', __('Этот VK уже привязан к другому аккаунту.'));
+                return redirect('/profile/settings')->with('error', __('Этот VK уже привязан к другому аккаунту.'));
             }
 
             $current->vk_id = $vkId;

@@ -945,7 +945,7 @@ final class UserNotificationService
         $locale = (string) ($user->locale ?: 'ru');
 
         $eventUrl       = route('events.show', ['event' => $event->id, 'occurrence' => $occurrence->id]);
-        $unsubscribeUrl = route('profile.show', ['highlight' => 'city_notify']);
+        $unsubscribeUrl = route('profile.settings', ['highlight' => 'city_notify']);
 
         $body = __('notifications.new_event_in_city_body', [
             'title'    => $event->title,
@@ -984,7 +984,7 @@ final class UserNotificationService
         $kind   = $event->format === 'master_class' ? 'master_class' : 'camp';
 
         $eventUrl       = route('events.show', ['event' => $event->id, 'occurrence' => $occurrence->id]);
-        $unsubscribeUrl = route('profile.show', ['highlight' => 'city_notify']);
+        $unsubscribeUrl = route('profile.settings', ['highlight' => 'city_notify']);
 
         $body = __('notifications.new_event_broadcast_body', [
             'kind'     => __('notifications.new_event_broadcast_kind_' . $kind, [], $locale),

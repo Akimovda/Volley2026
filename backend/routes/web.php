@@ -355,10 +355,15 @@ Route::get('/logout', fn () => redirect('/'));
 	
 	Route::get('/Dashboard', fn () => redirect()->to('/dashboard'))->name('Dashboard');
 */
-// Переопределяем Jetstream profile.show — добавляем hasPendingOrganizerRequest
-Route::get('/user/profile', [\App\Http\Controllers\UserProfileController::class, 'show'])
+// Настройки профиля. Бывший /user/profile (profile.show) — теперь 301 сюда (бессрочно, с query; #hash браузер сохраняет сам).
+// Имя profile.show оставлено за редиректом: его ждёт Jetstream и старые ссылки в уведомлениях (7 тыс. записей истории).
+Route::get('/profile/settings', [\App\Http\Controllers\UserProfileController::class, 'show'])
     ->middleware(['auth', config('jetstream.auth_session'), 'verified'])
-    ->name('profile.show');
+    ->name('profile.settings');
+Route::get('/user/profile', function (\Illuminate\Http\Request $request) {
+    $qs = $request->getQueryString();
+    return redirect()->to('/profile/settings' . ($qs ? '?' . $qs : ''), 301);
+})->name('profile.show');
 
 // Настройки пульса / атлетический профиль
 Route::get('/activity/record', [\App\Http\Controllers\ActivityRecordController::class, 'show'])
@@ -1823,8 +1828,13 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
     Route::get('/org/tournament-analytics', [\App\Http\Controllers\OrgTournamentAnalyticsController::class, 'index'])
         ->middleware('organizer.pro')
         ->name('org.tournament-analytics');
-    Route::get('/player/dashboard', [\App\Http\Controllers\PlayerDashboardController::class, 'index'])
-        ->name('player.dashboard');
+    // «Моя статистика»: бывший /player/dashboard (301 бессрочно, с query).
+    Route::get('/profile/stats', [\App\Http\Controllers\PlayerDashboardController::class, 'index'])
+        ->name('profile.stats');
+    Route::get('/player/dashboard', function (\Illuminate\Http\Request $request) {
+        $qs = $request->getQueryString();
+        return redirect()->to('/profile/stats' . ($qs ? '?' . $qs : ''), 301);
+    })->name('player.dashboard');
 
     // /my/bookings — личные записи игрока на мероприятия (бывший /my/events, URL отдан под "Мои брони").
     Route::get('/my/bookings', [\App\Http\Controllers\PlayerDashboardController::class, 'myEvents'])

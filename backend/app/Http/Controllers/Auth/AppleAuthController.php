@@ -97,7 +97,7 @@ class AppleAuthController extends Controller
 
             if (User::where('apple_id', $appleId)->where('id', '!=', $current->id)->exists()
                 || AccountLink::isTaken('apple', $appleId, $current->id)) {
-                return redirect('/user/profile')->with('error', __('Этот Apple ID уже привязан к другому аккаунту.'));
+                return redirect('/profile/settings')->with('error', __('Этот Apple ID уже привязан к другому аккаунту.'));
             }
 
             $current->apple_id = $appleId;

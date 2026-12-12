@@ -34,7 +34,7 @@ return [
                 ['/subscriptions/my', 'profile.menu_my_subs'],
                 ['/my/court-bookings', 'club.my_court_bookings'],
                 ['/activity', 'activity.my_activity'],
-                ['/user/profile', 'ui.menu_my_profile'],
+                ['/profile/settings', 'ui.menu_my_profile'],
                 ['/profile/complete', 'ui.menu_edit_profile'],
                 ['/user/photos', 'ui.menu_my_photos'],
                 ['/wallet', 'ui.menu_my_wallet'],

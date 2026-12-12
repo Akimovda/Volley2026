@@ -484,7 +484,7 @@
 									<span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>
 								</a>
 								@endif
-								<a href="/user/profile" class="menu-item">
+								<a href="/profile/settings" class="menu-item">
 									<span class="menu-text"><x-ico name="user" /> {{ __('ui.menu_my_profile') }}</span>
 								</a>
 								<a href="/profile/complete" class="menu-item">

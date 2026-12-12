@@ -100,7 +100,7 @@
 <h2 class="h2-ico" id="p2"><x-ico name="link" size="1.2em" /> {{ __('help.p2_h') }}</h2>
 <x-help-shot name="player-link-accounts.webp" :alt="__('help.shot_player_link_accounts')" />
 <p>{!! __('help.p2_p1') !!}</p>
-<p>{!! __('help.p2_p2', ['profile_url' => route('profile.show')]) !!}</p>
+<p>{!! __('help.p2_p2', ['profile_url' => route('profile.settings')]) !!}</p>
 <p>{!! __('help.p2_p3') !!}</p>
 <p>{!! __('help.p2_p4') !!}</p>
 
@@ -145,7 +145,7 @@
     <li>{!! __('help.p_team_li2') !!}</li>
     <li>{!! __('help.p_team_li3') !!}</li>
 </ul>
-<p>{!! __('help.p_team_p2', ['profile_url' => route('profile.show')]) !!}</p>
+<p>{!! __('help.p_team_p2', ['profile_url' => route('profile.settings')]) !!}</p>
 <p>{!! __('help.p_team_p3') !!}</p>
 
 <h2 class="h2-ico" id="p-booking"><x-ico name="building" size="1.2em" /> {{ __('help.p_booking_h') }}</h2>
@@ -167,7 +167,7 @@
 <x-help-shot name="player-notifications.webp" :alt="__('help.shot_player_notifications')" />
 <p>{!! __('help.p4_p1') !!}</p>
 <p>{!! __('help.p4_p2') !!}</p>
-<p>{!! __('help.p4_p3', ['profile_url' => route('profile.show')]) !!}</p>
+<p>{!! __('help.p4_p3', ['profile_url' => route('profile.settings')]) !!}</p>
 <p>{!! __('help.p4_p4') !!}</p>
 
 <h2 class="h2-ico" id="p5"><x-ico name="card" size="1.2em" /> {{ __('help.p5_h') }}</h2>
@@ -219,7 +219,7 @@
 <div class="ramka">
 
 <h2 class="h2-ico -mt-05" id="o1"><x-ico name="crown" size="1.2em" /> {{ __('help.o1_h') }}</h2>
-<p>{!! __('help.o1_p1', ['profile_url' => route('profile.show')]) !!}</p>
+<p>{!! __('help.o1_p1', ['profile_url' => route('profile.settings')]) !!}</p>
 <p>{!! __('help.o1_p2') !!}</p>
 
 <h2 class="h2-ico" id="o2"><x-ico name="calendar-plus" size="1.2em" /> {{ __('help.o2_h') }}</h2>
@@ -313,7 +313,7 @@
 <p>{!! __('help.o_school_p2') !!}</p>
 
 <h2 class="h2-ico" id="o4"><x-ico name="wallet" size="1.2em" /> {{ __('help.o4_h') }}</h2>
-<p>{!! __('help.o4_p1', ['profile_url' => route('profile.show')]) !!}</p>
+<p>{!! __('help.o4_p1', ['profile_url' => route('profile.settings')]) !!}</p>
 <p>{!! __('help.o4_p2') !!}</p>
 <p>{!! __('help.o4_p3') !!}</p>
 <p>{!! __('help.o4_p4') !!}</p>

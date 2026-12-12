@@ -33,7 +33,7 @@ class MaxAuthController extends Controller
         $intent = Auth::check() ? 'link' : 'login';
 
         if ($intent === 'link' && $request->session()->has('impersonator_id')) {
-            return redirect('/user/profile')->with('error', __('Привязка входов недоступна в режиме входа под чужим аккаунтом.'));
+            return redirect('/profile/settings')->with('error', __('Привязка входов недоступна в режиме входа под чужим аккаунтом.'));
         }
 
         $botId = (string) config('services.max.bot_id');
@@ -134,7 +134,7 @@ class MaxAuthController extends Controller
         $request->session()->forget(self::SESSION_KEY);
         $request->session()->flash('status', 'MAX привязан ✅');
 
-        return response()->json(['state' => 'done', 'redirect' => url('/user/profile') . '#providers']);
+        return response()->json(['state' => 'done', 'redirect' => url('/profile/settings') . '#providers']);
     }
 
     private function finishLogin(Request $request, MaxLoginAttempt $a)
