@@ -6,7 +6,7 @@
 		<div class="pdash-chart-line">
 			<span class="pdash-rnumber level-{{ $card['level'] }}" style="color: {{ $card['color'] }}">{{ $__num }}</span>
 			@if($data['games'] > 0 && !empty($data['delta']))
-				<span class="pdash-chart-delta {{ $data['delta']['up'] ? 'is-up' : 'is-down' }}">{{ __('dashboard.chart_delta', ['delta' => $data['delta']['text'], 'date' => $data['delta']['since']]) }}</span>
+				<span class="pdash-chart-delta {{ $data['delta']['up'] ? 'is-up' : 'is-down' }}" tabindex="0" role="note" title="{{ __('dashboard.chart_delta_tip') }}" data-tip="{{ __('dashboard.chart_delta_tip') }}">{{ $data['delta']['text'] }}</span>
 			@endif
 		</div>
 		<span class="levelmark lvlpill pdash-pill level-{{ $card['level'] }}" style="{{ level_pill_style($card['level'], null) }}">{{ $card['name'] }}</span>

@@ -124,31 +124,35 @@ class PlayerRatingChartService
 
         $rating = PlayerRatingService::rating($user, $dir);
 
-        // Масштаб оси Y: от нижней границы уровня ниже минимума до верхней границы уровня выше максимума (с учётом старта), не уже 1.0
+        // Масштаб оси Y — по фактическим значениям игрока (все точки, включая старт и вехи, и текущий рейтинг):
+        // min/max ± запас 0.2, высота не меньше 0.6, деления кратны 0.1/0.25/0.5/1, клип к 1.00–7.00. Границы соседних уровней не добираем.
         $ys = array_column($points, 'y');
         if ($rating !== null) {
             $ys[] = $rating;
         }
         $yMin = 1.0;
         $yMax = 7.0;
+        $yStep = 1.0;
         if ($ys) {
-            $loLv = LevelScaleService::platformLevelForRating(min($ys));
-            $hiLv = LevelScaleService::platformLevelForRating(max($ys));
-            $yMin = (float) LevelScaleService::platformRatingFrom(max(1, $loLv - 1));
-            $yMax = $hiLv + 1 >= $max ? 7.0 : (float) LevelScaleService::platformRatingFrom($hiLv + 2);
-            if ($yMax - $yMin < 1.0) {
+            $yMin = min($ys) - 0.2;
+            $yMax = max($ys) + 0.2;
+            if ($yMax - $yMin < 0.6) {
                 $mid = ($yMax + $yMin) / 2;
-                $yMin = $mid - 0.5;
-                $yMax = $mid + 0.5;
+                $yMin = $mid - 0.3;
+                $yMax = $mid + 0.3;
             }
-            $yMin = max(1.0, $yMin);
-            $yMax = min(7.0, $yMax);
-            if ($yMax - $yMin < 1.0) {
-                $yMin <= 1.0 ? $yMax = min(7.0, $yMin + 1.0) : $yMin = max(1.0, $yMax - 1.0);
+            $span = $yMax - $yMin;
+            $yStep = $span <= 0.8 ? 0.1 : ($span <= 2.0 ? 0.25 : ($span <= 4.0 ? 0.5 : 1.0));
+            $yMin = floor(round($yMin / $yStep, 6)) * $yStep;
+            $yMax = ceil(round($yMax / $yStep, 6)) * $yStep;
+            $yMin = round(max(1.0, $yMin), 2);
+            $yMax = round(min(7.0, $yMax), 2);
+            if ($yMax - $yMin < 0.6) {
+                $yMin <= 1.0 ? $yMax = min(7.0, $yMin + 0.6) : $yMin = max(1.0, $yMax - 0.6);
             }
         }
 
-        // Итог изменения: от первой точки истории до текущего рейтинга («+0.62 с 11 октября»); нет истории / ноль — не показываем
+        // Итог изменения: от первой точки истории до текущего рейтинга («+0.62»); нет истории / ноль — не показываем
         $delta = null;
         if (count($points) >= 2 && $rating !== null) {
             $d = round($rating - $points[0]['y'], 2);
@@ -156,7 +160,6 @@ class PlayerRatingChartService
                 $delta = [
                     'text'  => ($d > 0 ? '+' : '−') . number_format(abs($d), 2, '.', ''),
                     'up'    => $d > 0,
-                    'since' => Carbon::createFromTimestampUTC((int) ($points[0]['x'] / 1000))->setTimezone($tz)->translatedFormat('j F'),
                 ];
             }
         }
@@ -165,6 +168,7 @@ class PlayerRatingChartService
             'dir'         => $dir,
             'y_min'       => $yMin,
             'y_max'       => $yMax,
+            'y_step'      => $yStep,
             'delta'       => $delta,
             'games'       => $gamesCount,
             'provisional' => $gamesCount > 0 && $gamesCount < (int) config('rating.preliminary_min_matches', 5),

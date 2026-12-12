@@ -8614,6 +8614,8 @@ button.pdash-stretch { background: transparent; border: 0; padding: 0; cursor: p
 
 .pdash-chart-line { display: flex; align-items: baseline; justify-content: center; gap: .8rem; flex-wrap: nowrap; max-width: 100%; white-space: nowrap; }
 .pdash-chart-delta { font-size: clamp(1.1rem, 3.5vw, 1.5rem); font-weight: 600; }
+.pdash-chart-delta { position: relative; cursor: help; }
+.pdash-chart-delta:hover::after, .pdash-chart-delta:focus::after { content: attr(data-tip); position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: .3rem; padding: .3rem .6rem; border-radius: .5rem; background: #222; color: #fff; font-size: .8rem; font-weight: 500; white-space: nowrap; z-index: 5; }
 .pdash-chart-delta.is-up { color: #16a34a; }
 .pdash-chart-delta.is-down { color: #dc2626; }
 body.dark .pdash-chart-delta.is-up { color: #4ade80; }

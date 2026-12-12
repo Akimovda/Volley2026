@@ -270,7 +270,7 @@
 							}
 						},
 						scales: {
-							y: { min: yMin, max: yMax, ticks: { stepSize: (yMax - yMin) > 3 ? 1 : 0.5, callback: function (v) { return Number(v).toFixed(2); }, font: { size: 10 } }, grid: { color: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' } },
+							y: { min: yMin, max: yMax, ticks: { stepSize: data.y_step || 0.5, callback: function (v) { return Number(v).toFixed(2); }, font: { size: 10 } }, grid: { color: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' } },
 							x: { type: 'linear', min: lo - span * 0.3, max: hi + span * 0.04, ticks: { maxTicksLimit: 5, font: { size: 10 }, callback: function (v) { return fmtDate(v); } }, grid: { display: false } }
 						}
 					}
