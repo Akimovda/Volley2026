@@ -329,7 +329,7 @@ body.dark .gradient-marker-line,
                                 <div class="col-12">          
 									@auth
 									@if(!$isSelf)
-									@if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isOrganizer()))		
+									@if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->can('edit-player-levels', $user)))		
 									<hr class="mt-1 mb-1">
 									<nav class="menu-nav">   		
 										<a href="{{ url('/profile/complete?user_id=' . $user->id) }}" class="menu-item">
@@ -365,7 +365,7 @@ body.dark .gradient-marker-line,
             <div class="col-lg-8 col-xl-8 order-2 order-lg-2">
 				
                 {{-- Skills --}}
-				@can('edit-player-levels')@include('user._rating_journal')@endcan
+				@can('edit-player-levels', $user)@include('user._rating_journal')@endcan
 				<div class="ramka">  	
 					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> Навыки в волейболе <x-rating-info-button /></h2>
 					<div class="row">
@@ -399,7 +399,7 @@ body.dark .gradient-marker-line,
 								</div>
 								<div class="vp-lvl-pend">@if($__pend = level_pending_text($user, 'classic'))
 									<span class="f-12 text-muted">{{ $__pend }}</span>
-									@can('edit-player-levels')
+									@can('edit-player-levels', $user)
 									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="classic"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
 									@endcan
 									@endif</div>
@@ -440,7 +440,7 @@ body.dark .gradient-marker-line,
 								</div>
 								<div class="vp-lvl-pend">@if($__pend = level_pending_text($user, 'beach'))
 									<span class="f-12 text-muted">{{ $__pend }}</span>
-									@can('edit-player-levels')
+									@can('edit-player-levels', $user)
 									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="beach"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
 									@endcan
 									@endif</div>								

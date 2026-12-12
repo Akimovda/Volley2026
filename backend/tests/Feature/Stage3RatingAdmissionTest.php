@@ -29,7 +29,7 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
     private function rated(float $r, string $dir = 'classic', array $attrs = []): User
     {
         $u = $this->makeUser($attrs + ['birth_date' => now()->subYears(30)->toDateString()]);
-        P::set($u, $dir, $r, 'organizer', $this->organizer());
+        P::set($u, $dir, $r, 'organizer', $this->ratingActor());
 
         return $u->fresh();
     }
@@ -62,7 +62,7 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $occ = $this->classic42();
         $occ->event->forceFill(['age_policy' => 'child', 'child_age_min' => 6, 'child_age_max' => 17])->save();
         $kid = $this->makeUser(['birth_date' => now()->subYears(12)->toDateString()]);
-        P::set($kid, 'classic', 6.0, 'organizer', $this->organizer());
+        P::set($kid, 'classic', 6.0, 'organizer', $this->ratingActor());
         $this->assertTrue($this->ok($kid, $occ)->allowed, 'уровни в детских мероприятиях не режутся');
     }
 
@@ -76,7 +76,7 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertSame('level_pending', $r->code);
         $this->assertStringContainsString('подтверждени', $r->message);
 
-        P::confirm($teen->fresh(), 'classic', $this->organizer());
+        P::confirm($teen->fresh(), 'classic', $this->ratingActor());
         $this->assertTrue($this->ok($teen, $occ)->allowed);
     }
 
@@ -133,7 +133,8 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
 
         // одобрение: уровень подтверждён, запись проходит на ЛЮБОЕ взрослое мероприятие организатора
         $ap = A::first();
-        $svc->approve($ap, $org);
+        DB::table('users')->where('id', $org->id)->update(['can_adjust_rating' => true]);   // подтверждение уровня — только при праве
+        $svc->approve($ap, $org->fresh());
         $this->assertFalse(P::needsConfirmation($teen->fresh(), 'classic'));
         $occ2 = $this->adultEvent();
         $this->assertTrue($this->ok($teen, $occ2)->allowed);
@@ -362,7 +363,7 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertTrue($rows->contains(fn ($r) => (int) $r->user->id === (int) $teen->id && $r->direction === 'classic'));
 
         // подтверждён — больше не «ждёт»: уведомления нет
-        P::confirm($teen, 'classic', $org);
+        P::confirm($teen, 'classic', $this->ratingActor());
         $this->assertFalse($svc->notifyLevelPending($teen->fresh(), $occ->event, $occ));
         // взрослому — никогда
         $adult = $this->rated(4.5);

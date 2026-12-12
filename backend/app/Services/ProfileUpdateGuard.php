@@ -52,6 +52,9 @@ public static function isUser(User $user): bool
             if ($actor->id === $target->id) {
                 return self::adminEdit($target, $data);
             }
+            if (!\App\Services\RatingAdjustAccess::can($actor, $target)) {
+                return GuardResult::deny('Нет права редактировать профиль этого игрока.');
+            }
             return self::organizerEdit($target, $data);
         }
 
@@ -152,9 +155,11 @@ public static function isUser(User $user): bool
             if ($actor->id !== $target->id && $target->isPlaceholderManagedBy($actor)) {
                 return 'admin_other'; // своя пустышка — полный доступ к полям
             }
-            return $actor->id === $target->id
-                ? 'self'
-                : 'organizer_other';
+            if ($actor->id === $target->id) {
+                return 'self';
+            }
+            // чужой игрок — только при праве «Корректировать рейтинг» и связи с мероприятиями организатора
+            return \App\Services\RatingAdjustAccess::can($actor, $target) ? 'organizer_other' : null;
 				}
 
         if ($actor->id === $target->id) {

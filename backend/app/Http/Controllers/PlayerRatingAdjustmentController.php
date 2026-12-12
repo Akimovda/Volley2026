@@ -13,7 +13,7 @@ class PlayerRatingAdjustmentController extends Controller
 {
     public function history(Request $request, User $user)
     {
-        abort_unless(Gate::forUser($request->user())->allows('edit-player-levels'), 403);
+        abort_unless(Gate::forUser($request->user())->allows('edit-player-levels', $user), 403);
 
         return view('user.rating_history', [
             'user' => $user,

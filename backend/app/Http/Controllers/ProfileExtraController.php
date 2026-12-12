@@ -18,17 +18,20 @@ class ProfileExtraController extends Controller
 
         // --- Права ---
         $isAdmin = (bool) $actor->can('edit-protected-profile-fields'); // admin
-        $isOrganizer = !$isAdmin && (bool) $actor->can('edit-player-levels'); // organizer
+        $isOrganizer = !$isAdmin && $actor->isOrganizer(); // организатор: особые правила для СВОЕЙ анкеты
+        $canAdjust = !$isAdmin && (bool) $actor->can('edit-player-levels'); // право править чужие уровни/профиль (флаг can_adjust_rating)
 
         // --- target (кого редактируем) ---
         $target = $actor;
         $targetId = (int) $request->input('user_id');
 
         if ($targetId > 0 && $targetId !== (int) $actor->id) {
-            if (!($isAdmin || $isOrganizer)) {
+            if (!($isAdmin || $canAdjust || $isOrganizer)) {
                 abort(403);
             }
             $target = User::query()->findOrFail($targetId);
+            // организатор/помощник — только с флагом can_adjust_rating (любого игрока) либо своя «пустышка» (RatingAdjustAccess)
+            abort_unless($isAdmin || $actor->can('edit-player-levels', $target), 403);
         }
 
         $isEditingOther = ((int) $target->id !== (int) $actor->id);
@@ -37,7 +40,7 @@ class ProfileExtraController extends Controller
         $ownPlaceholder = $isEditingOther && $target->isPlaceholderManagedBy($actor);
 
         $mode = (($isAdmin || $ownPlaceholder) && $isEditingOther) ? 'admin_other'
-            : (($isOrganizer && $isEditingOther) ? 'organizer_other' : 'self');
+            : (($canAdjust && $isEditingOther) ? 'organizer_other' : 'self');
 
         // --- Allowlist входных полей по режимам ---
         $classicAllowed = ['setter', 'outside', 'opposite', 'middle', 'libero'];
@@ -315,7 +318,7 @@ class ProfileExtraController extends Controller
                 $target,
                 $data,
                 $actor,
-                $other && \Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels'),
+                $other && \Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $target),
                 false,
                 $other ? [] : ['classic' => session('level_test.classic'), 'beach' => session('level_test.beach')]
             );

@@ -83,7 +83,25 @@ class PlayerRatingService
     private static function canAdjust(?User $actor, User $target): bool
     {
         return $actor && (int) $actor->id !== (int) $target->id
-            && Gate::forUser($actor)->allows('edit-player-levels');
+            && \App\Services\RatingAdjustAccess::canConfirm($actor, $target);
+    }
+
+    /**
+     * Жёсткая защита: правку/подтверждение чужого рейтинга делает только тот, у кого есть право (иначе 403).
+     * Исключение — своя «пустышка» без флага: вносить можно, но источник не organizer, а self и без подтверждения
+     * (чтобы при объединении учёток такая правка не перевешивала настоящую). Возвращает источник к записи.
+     */
+    private static function guardOther(?User $actor, User $target, string $source = 'organizer'): string
+    {
+        if ($actor && (int) $actor->id !== (int) $target->id && $source === 'organizer'
+            && !\App\Services\RatingAdjustAccess::canConfirm($actor, $target)) {
+            if ($target->isPlaceholderManagedBy($actor)) {
+                return 'self';
+            }
+            abort(403, 'Нет права корректировать рейтинг этого игрока.');
+        }
+
+        return $source;
     }
 
     /**
@@ -96,6 +114,7 @@ class PlayerRatingService
     public static function set(User $user, string $direction, ?float $rating, string $source, ?User $actor = null): ?int
     {
         $d = self::dir($direction);
+        $source = self::guardOther($actor, $user, $source);
         if ($rating !== null) {
             if ($rating < 1.0 || $rating > 7.0 || abs($rating * 100 - round($rating * 100)) > 1e-6) {
                 self::bad('Рейтинг — число от 1.00 до 7.00 с шагом 0.01.');
@@ -198,6 +217,8 @@ class PlayerRatingService
     public static function confirm(User $user, string $direction, User $actor): ?int
     {
         $d = self::dir($direction);
+        self::guardOther($actor, $user);
+        abort_unless(\App\Services\RatingAdjustAccess::canConfirm($actor, $user) || (int) $actor->id === (int) $user->id, 403);
         if ($user->{$d . '_rating'} === null && ($user->{$d . '_level'} ?? null) === null) {
             return null;
         }
