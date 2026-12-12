@@ -113,4 +113,37 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
         $this->assertStringContainsString('Пересчёт рейтинга · 3.60 → 3.66', $ms);
         $this->assertContains('recalc', collect($json['chart']['points'])->pluck('k')->all());
     }
+
+    public function test_separate_notify_by_batch_and_rollback_from_snapshot(): void
+    {
+        $u = $this->player();
+        $f = (float) LevelScaleService::platformRatingFrom(4);
+        DB::table('users')->where('id', $u->id)->update(['classic_rating' => $f - 0.10, 'classic_level' => 3, 'classic_rating_games' => 2]);
+        $batch = 'T' . uniqid();
+        $before = RatingRecalcAnnouncer::begin($batch);
+        DB::table('users')->where('id', $u->id)->update(['classic_rating' => $f + 0.10, 'classic_level' => 4, 'classic_rating_games' => 5]);
+
+        $ann = app(RatingRecalcAnnouncer::class);
+        $res = $ann->announce($before, false, null, null, $batch);
+        $this->assertSame(1, $res['changed']);
+        $this->assertCount(0, $this->notes($u));
+
+        $dry = $ann->notifyBatch($batch, true);
+        $this->assertSame(1, $dry['candidates']);
+        $this->assertCount(0, $this->notes($u));
+        $sent = $ann->notifyBatch($batch);
+        $this->assertSame(1, $sent['notified']);
+        $this->assertCount(1, $this->notes($u));
+        $this->assertSame(0, $ann->notifyBatch($batch)['notified'], 'повторно не отправляем');
+        $this->assertCount(1, $this->notes($u));
+
+        $r = $ann->restore($batch);
+        $this->assertGreaterThanOrEqual(1, $r['restored']);
+        $this->assertSame(1, $r['recalcs_deleted']);
+        $row = DB::table('users')->where('id', $u->id)->first();
+        $this->assertEquals(round($f - 0.10, 2), round((float) $row->classic_rating, 2));
+        $this->assertSame(3, (int) $row->classic_level);
+        $this->assertSame(2, (int) $row->classic_rating_games);
+        $this->assertDatabaseMissing('player_rating_recalcs', ['user_id' => $u->id, 'batch' => $batch]);
+    }
 }

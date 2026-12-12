@@ -30,10 +30,15 @@ class RecalculateRatingsHistory extends Command
             $report = $this->buildReport($cur['rows'], $cur['stats'], $legacy, $noRel);
             $res = ['matches' => $cur['stats']['matches'], 'players' => $cur['rows']->count()];
         } else {
-            $before = \App\Services\RatingRecalcAnnouncer::snapshot();
+            $announcer = app(\App\Services\RatingRecalcAnnouncer::class);
+            $batch = \App\Services\RatingRecalcAnnouncer::newBatch();
+            $before = \App\Services\RatingRecalcAnnouncer::begin($batch);
             $res = $service->rebuildAll(false, null, true);
-            $ann = app(\App\Services\RatingRecalcAnnouncer::class)->announce($before, !$this->option('no-notify'));
-            $this->info("Лента «Пересчёт рейтинга»: записей {$ann['changed']}; уведомлений {$ann['notified']} (повышение {$ann['up']}, понижение {$ann['down']})");
+            $ann = $announcer->announce($before, !$this->option('no-notify'), null, null, $batch);
+            $this->info("Партия $batch: записей в ленте «Пересчёт рейтинга» {$ann['changed']}; уведомлений {$ann['notified']} (повышение {$ann['up']}, понижение {$ann['down']})");
+            if ($this->option('no-notify')) {
+                $this->info("Уведомления — отдельно: php artisan ratings:recalc-notify --batch=$batch  (откат: ratings:recalc-rollback --batch=$batch)");
+            }
         }
 
         $this->info(($apply ? 'ПРИМЕНЕНО' : 'DRY-RUN (откат)') . ": матчей {$res['matches']}, игроков с рейтингом из игр {$res['players']}");

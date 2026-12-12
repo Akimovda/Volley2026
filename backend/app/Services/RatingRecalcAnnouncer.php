@@ -17,6 +17,15 @@ class RatingRecalcAnnouncer
     public const DIRS = ['classic', 'beach'];
     private const MIN_DELTA = 0.01;
 
+    /** Поля пользователя по каждому направлению, которые пересчёт может менять (для снимка и отката). */
+    private const COLS = ['level', 'rating', 'rating_updated_at', 'rating_provisional', 'rating_games', 'rating_source',
+        'rating_confirmed_at', 'rating_confirmed_by', 'rating_confirmed_value'];
+
+    public static function newBatch(): string
+    {
+        return now()->utc()->format('Ymd_His');
+    }
+
     /** Рейтинги до пересчёта: ['classic:12' => 3.43, ...] (только заданные). */
     public static function snapshot(): array
     {
@@ -30,14 +39,37 @@ class RatingRecalcAnnouncer
         return $out;
     }
 
+    /** Сохраняет снимок рейтинговых полей всех игроков с рейтингом (для отката) и возвращает карту рейтингов до пересчёта. */
+    public static function begin(string $batch): array
+    {
+        $select = ['id'];
+        foreach (self::DIRS as $d) {
+            foreach (self::COLS as $c) {
+                $select[] = "{$d}_{$c}";
+            }
+        }
+        $q = DB::table('users')->where(fn ($w) => $w->whereNotNull('classic_rating')->orWhereNotNull('beach_rating'));
+        $now = now();
+        foreach ($q->orderBy('id')->get($select)->chunk(500) as $chunk) {
+            DB::table('player_rating_snapshots')->insert($chunk->map(function ($row) use ($batch, $now) {
+                $data = (array) $row;
+                $uid = $data['id'];
+                unset($data['id']);
+
+                return ['batch' => $batch, 'user_id' => $uid, 'data' => json_encode($data), 'created_at' => $now];
+            })->all());
+        }
+
+        return self::snapshot();
+    }
+
     /**
-     * @param array<string,float> $before снимок до пересчёта
-     * @return array{changed:int,notified:int,up:int,down:int}
+     * Записывает «Пересчёт рейтинга» в ленту (у всех, у кого рейтинг изменился) без уведомлений.
+     * @return array<int,array{user_id:int,direction:string,before:float,after:float}>
      */
-    public function announce(array $before, bool $notify = true, ?Carbon $at = null, ?UserNotificationService $notifications = null): array
+    public function record(array $before, string $batch, ?Carbon $at = null): array
     {
         $at ??= now();
-        $res = ['changed' => 0, 'notified' => 0, 'up' => 0, 'down' => 0];
         $changes = [];
         foreach (self::DIRS as $d) {
             foreach (DB::table('users')->whereNotNull("{$d}_rating")->get(['id', "{$d}_rating as r"]) as $u) {
@@ -49,32 +81,42 @@ class RatingRecalcAnnouncer
                 $changes[] = ['user_id' => (int) $u->id, 'direction' => $d, 'before' => $b, 'after' => $a];
             }
         }
-
         foreach (array_chunk($changes, 500) as $chunk) {
             DB::table('player_rating_recalcs')->insert(array_map(fn ($c) => [
-                'user_id' => $c['user_id'], 'direction' => $c['direction'], 'rating_before' => $c['before'], 'rating_after' => $c['after'],
+                'user_id' => $c['user_id'], 'direction' => $c['direction'], 'batch' => $batch, 'rating_before' => $c['before'], 'rating_after' => $c['after'],
                 'notified' => false, 'applied_at' => $at, 'created_at' => $at, 'updated_at' => $at,
             ], $chunk));
         }
-        $res['changed'] = count($changes);
-        if (!$notify) {
-            return $res;
-        }
 
+        return $changes;
+    }
+
+    /**
+     * Уведомления по партии: только тем, у кого сменился уровень по их шкале и кому ещё не отправляли. dry=true — только подсчёт.
+     * @return array{candidates:int,notified:int,up:int,down:int,skipped:int}
+     */
+    public function notifyBatch(string $batch, bool $dry = false, ?UserNotificationService $notifications = null): array
+    {
+        $res = ['candidates' => 0, 'notified' => 0, 'up' => 0, 'down' => 0, 'skipped' => 0];
+        $rows = DB::table('player_rating_recalcs')->where('batch', $batch)->where('notified', false)->orderBy('id')->get();
+        $users = User::query()->with('city')->whereIn('id', $rows->pluck('user_id')->unique())->get()->keyBy('id');
         $notifications ??= app(UserNotificationService::class);
-        $users = User::query()->with('city')->whereIn('id', array_unique(array_column($changes, 'user_id')))->get()->keyBy('id');
-        foreach ($changes as $c) {
-            $u = $users[$c['user_id']] ?? null;
-            if (!$u) {
+        foreach ($rows as $row) {
+            $u = $users[$row->user_id] ?? null;
+            $c = ['user_id' => (int) $row->user_id, 'direction' => $row->direction, 'before' => (float) $row->rating_before, 'after' => (float) $row->rating_after];
+            $level = $u ? $this->levelChange($u, $c['before'], $c['after']) : null;
+            if (!$level) {
+                $res['skipped']++;
                 continue;
             }
-            $level = $this->levelChange($u, $c['before'], $c['after']);
-            if (!$level) {
+            $res['candidates']++;
+            if ($dry) {
+                $level['up'] ? $res['up']++ : $res['down']++;
                 continue;
             }
             try {
                 $this->notify($notifications, $u, $c, $level);
-                DB::table('player_rating_recalcs')->where('user_id', $u->id)->where('direction', $c['direction'])->where('applied_at', $at)->update(['notified' => true]);
+                DB::table('player_rating_recalcs')->where('id', $row->id)->update(['notified' => true]);
                 $res['notified']++;
                 $level['up'] ? $res['up']++ : $res['down']++;
             } catch (\Throwable $e) {
@@ -83,6 +125,42 @@ class RatingRecalcAnnouncer
         }
 
         return $res;
+    }
+
+    /** Совместимый короткий путь: запись в ленту и (по флагу) уведомления одной партией. */
+    public function announce(array $before, bool $notify = true, ?Carbon $at = null, ?UserNotificationService $notifications = null, ?string $batch = null): array
+    {
+        $batch ??= self::newBatch();
+        $changes = $this->record($before, $batch, $at);
+        $res = ['changed' => count($changes), 'notified' => 0, 'up' => 0, 'down' => 0, 'batch' => $batch];
+        if ($notify) {
+            $n = $this->notifyBatch($batch, false, $notifications);
+            $res['notified'] = $n['notified'];
+            $res['up'] = $n['up'];
+            $res['down'] = $n['down'];
+        }
+
+        return $res;
+    }
+
+    /**
+     * Откат партии: рейтинговые поля игроков из снимка «до» и удаление записей ленты этой партии.
+     * @return array{restored:int,recalcs_deleted:int}
+     */
+    public function restore(string $batch): array
+    {
+        $restored = 0;
+        DB::transaction(function () use ($batch, &$restored) {
+            foreach (DB::table('player_rating_snapshots')->where('batch', $batch)->orderBy('id')->get() as $s) {
+                $data = json_decode($s->data, true) ?: [];
+                if ($data && DB::table('users')->where('id', $s->user_id)->update($data)) {
+                    $restored++;
+                }
+            }
+        });
+        $deleted = DB::table('player_rating_recalcs')->where('batch', $batch)->delete();
+
+        return ['restored' => $restored, 'recalcs_deleted' => $deleted];
     }
 
     /** Смена уровня по шкале игрока; null — уровень по его шкале не сменился. */
