@@ -3,12 +3,14 @@
 	<h3 class="pdash-chart-title">{{ __('dashboard.chart_title') }} · {{ $dir === 'beach' ? __('dashboard.dir_beach') : __('dashboard.dir_classic') }}</h3>
 	<div class="pdash-chart-cur">
 		@php $__num = ($data['provisional'] && !str_starts_with($card['num'], '≈')) ? '≈' . $card['num'] : $card['num']; @endphp
-		<span class="pdash-rnumber level-{{ $card['level'] }}" style="color: {{ $card['color'] }}">{{ $__num }}</span>
+		<div class="pdash-chart-line">
+			<span class="pdash-rnumber level-{{ $card['level'] }}" style="color: {{ $card['color'] }}">{{ $__num }}</span>
+			@if($data['games'] > 0 && !empty($data['delta']))
+				<span class="pdash-chart-delta {{ $data['delta']['up'] ? 'is-up' : 'is-down' }}">{{ __('dashboard.chart_delta', ['delta' => $data['delta']['text'], 'date' => $data['delta']['since']]) }}</span>
+			@endif
+		</div>
 		<span class="levelmark lvlpill pdash-pill level-{{ $card['level'] }}" style="{{ level_pill_style($card['level'], null) }}">{{ $card['name'] }}</span>
 	</div>
-	@if($data['games'] > 0 && !empty($data['delta']))
-		<div class="pdash-chart-delta {{ $data['delta']['up'] ? 'is-up' : 'is-down' }}">{{ __('dashboard.chart_delta', ['delta' => $data['delta']['text'], 'date' => $data['delta']['since']]) }}</div>
-	@endif
 	@if($data['games'] === 0)
 		<p class="pdash-chart-empty">{{ __('dashboard.chart_empty') }}</p>
 		@if(!empty($nearby))
