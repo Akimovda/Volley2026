@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RatingsDryRunConvergence extends Command
 {
-    protected $signature = 'ratings:dryrun-convergence {--report= : путь к отчёту} {--sigmas=3.5,4.5,5.5,6.5 : варианты sigma_declared} {--cap=0.40 : лимит на первых матчах}';
+    protected $signature = 'ratings:dryrun-convergence {--report= : путь к отчёту} {--sigmas=3.5,4.5,5.5,6.5 : варианты sigma_declared} {--cap=0.40 : лимит на первых матчах} {--people= : путь к списку игроков со сменой уровня по их шкале (для уведомлений о пересчёте; считает только первый σ)}';
     protected $description = 'Dry-run быстрой сходимости рейтинга: лимит первых матчей и σ заявленного старта (с откатом)';
 
     public function handle(TournamentOpenSkillService $svc): int
@@ -28,6 +28,10 @@ class RatingsDryRunConvergence extends Command
             $scen[(string) $s] = $this->pass($svc, $orig, ['fast_converge_enabled' => true, 'max_delta_first_matches' => $cap, 'sigma_declared_fast' => $s]);
         }
         config(['rating' => $orig]);
+
+        if ($this->option('people')) {
+            return $this->people($base, reset($scen), (string) $this->option('people'));
+        }
 
         $fmt = fn ($v) => $v === null ? '—' : number_format((float) $v, 2, '.', '');
         $key = fn ($r) => $r->direction . ':' . $r->user_id;
@@ -99,6 +103,62 @@ class RatingsDryRunConvergence extends Command
         @mkdir(dirname($path), 0775, true);
         file_put_contents($path, implode("\n", $out) . "\n");
         $this->info("Отчёт: $path");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Список для уведомлений о пересчёте: у кого сменился УРОВЕНЬ по шкале контекста самого игрока (бренд → регион → платформа).
+     * Без смены уровня по его шкале уведомление не нужно. Охват каналов — по реальной фильтрации UserNotificationService.
+     */
+    private function people($base, $fast, string $path): int
+    {
+        $key = fn ($r) => $r->direction . ':' . $r->user_id;
+        $baseMap = $base->mapWithKeys(fn ($r) => [$key($r) => $r]);
+        $users = \App\Models\User::query()->with('city')->whereIn('id', $fast->pluck('user_id')->unique())->get()->keyBy('id');
+        $svc = app(\App\Services\UserNotificationService::class);
+        $norm = new \ReflectionMethod($svc, 'normalizeChannels');
+        $norm->setAccessible(true);
+        $fmt = fn ($v) => number_format((float) $v, 2, '.', '');
+        $dirName = ['classic' => 'Классика', 'beach' => 'Пляжка'];
+        $items = [];
+        foreach ($fast as $r) {
+            $b = $baseMap[$key($r)] ?? null;
+            $u = $users[$r->user_id] ?? null;
+            if (!$b || !$u) continue;
+            $scope = level_terminology_scope_for_user($u);
+            $scale = \App\Services\LevelScaleService::resolve(['scope' => $scope, 'brand_id' => $u->brand_id]);
+            $from = \App\Services\LevelScaleService::itemForRating($scale, (float) $b->rating_after);
+            $to = \App\Services\LevelScaleService::itemForRating($scale, (float) $r->rating_after);
+            if ($from['position'] === $to['position']) continue;
+            $items[] = ['u' => $u, 'dir' => $r->direction, 'games' => (int) $r->games_counted, 'before' => (float) $b->rating_after, 'after' => (float) $r->rating_after,
+                'from' => $from['name_ru'], 'to' => $to['name_ru'], 'up' => $to['position'] > $from['position'], 'scope' => $scope . ($u->brand_id ? '+brand' . $u->brand_id : '')];
+        }
+        usort($items, fn ($a, $b) => [$b['up'], $a['u']->id] <=> [$a['up'], $b['u']->id]);
+
+        $out = ["# Пересчёт рейтинга: кому придёт уведомление (dry-run, копия прода от " . now()->format('d.m.Y H:i') . ")\n",
+            "Правила: σ заявленного " . config('rating.sigma_declared_fast') . ", ±" . config('rating.max_delta_first_matches') . " на первых " . config('rating.fast_converge_matches') . " матчах. Уровень — по шкале игрока (бренд → регион → платформа). Без смены уровня по его шкале уведомления нет.\n"];
+        $perUser = [];
+        foreach ($items as $i) $perUser[$i['u']->id][] = $i;
+        $up = collect($items)->where('up', true)->pluck('u.id')->unique()->count();
+        $down = collect($items)->where('up', false)->pluck('u.id')->unique()->count();
+        $out[] = "Игроков с уведомлением: **" . count($perUser) . "** (повышение: $up, понижение: $down; у кого в обоих направлениях разное — считается в обеих группах). Записей «направление»: " . count($items) . ".\n";
+
+        $ch = ['in_app' => 0, 'telegram' => 0, 'vk' => 0, 'max' => 0, 'push' => 0];
+        foreach ($perUser as $uid => $rows) {
+            $got = $norm->invoke($svc, ['in_app', 'telegram', 'vk', 'max', 'push'], $rows[0]['u']);
+            foreach ((array) $got as $c) { if (isset($ch[$c])) $ch[$c]++; }
+        }
+        $out[] = "Охват каналов (с учётом отключённых): сайт {$ch['in_app']}, Telegram {$ch['telegram']}, VK {$ch['vk']}, MAX {$ch['max']}, push {$ch['push']}.\n";
+        $out[] = "| игрок | напр. | игр | было → стало | уровень по шкале игрока | шкала |\n|---|---|---|---|---|---|";
+        foreach ($items as $i) {
+            $u = $i['u'];
+            $out[] = sprintf('| %s (#%d) | %s | %d | %s → %s | %s %s %s | %s |', trim($u->last_name . ' ' . $u->first_name) ?: $u->name, $u->id, $dirName[$i['dir']] ?? $i['dir'], $i['games'],
+                $fmt($i['before']), $fmt($i['after']), $i['from'], $i['up'] ? '↑' : '↓', $i['to'], $i['scope']);
+        }
+        @mkdir(dirname($path), 0775, true);
+        file_put_contents($path, implode("\n", $out) . "\n");
+        $this->info("Список: $path (игроков: " . count($perUser) . ")");
 
         return self::SUCCESS;
     }
