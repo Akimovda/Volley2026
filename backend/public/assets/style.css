@@ -8470,11 +8470,10 @@ body.dark .rrules-i { color: #E7612F; }
 .rrules-i--sm { min-width: 2.4rem; height: 2.4rem; font-size: 1.3rem; text-decoration: none; margin-left: .4rem; }
 .h2-ico .rrules-i { margin-left: .6rem; }
 body.dark .lvlp-seg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
-/* Изменение рейтинга в профиле — обычным цветным текстом под плиткой (вне цветного фона). */
-.vp-lvl-delta { margin-top: .8rem; }
-.vp-lvl-delta:empty { display: none; }
-.vp-lvl-delta .rdelta { margin-left: 0; font-size: 1.5rem; }
+/* Изменение рейтинга на плитке профиля: в строке с числом, справа, цвет текста плитки, ~55% числа, без фона. */
 .level-levelmark .f-22 { white-space: nowrap; }
+.level-levelmark .rdelta { font-size: .55em; margin-left: .3em; vertical-align: baseline; }
+.level-levelmark .rdelta > .info-tip-trigger, .level-levelmark .rdelta-up > .info-tip-trigger, .level-levelmark .rdelta-down > .info-tip-trigger, body.dark .level-levelmark .rdelta-up > .info-tip-trigger, body.dark .level-levelmark .rdelta-down > .info-tip-trigger { color: inherit; background: none; padding: 0; border-radius: 0; }
 .rating-empty { padding: 1.2rem 0 .4rem; }
 .rating-empty-text { margin: 0 0 1.4rem; font-size: 1.6rem; line-height: 1.5; max-width: 60rem; }
 

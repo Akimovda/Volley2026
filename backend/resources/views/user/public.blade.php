@@ -382,7 +382,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 								<div class="level-wrap">
 									<div class="level-levelmark levelmark level-{{ $user->classic_level ?? '—' }}">
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-badge :user="$user" dir="classic" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-badge :user="$user" dir="classic" /><x-rating-delta :user-id="$user->id" dir="classic" /></div>
 										<div class="f-11">{{ level_name($user->classic_level, $levelScope) }}</div>
 									</div>
 										
@@ -403,7 +403,6 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 										</ul>
 									</div>
 								</div>
-								<div class="vp-lvl-delta"><x-rating-delta :user-id="$user->id" dir="classic" class="rdelta-below" /></div>
 								<div class="vp-lvl-pend">
 									@include('user._rating_confirm_row', ['dir' => 'classic'])
 								</div>
@@ -417,7 +416,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 								<div class="level-wrap">
 									<div class="level-levelmark levelmark level-{{ $user->beach_level ?? '—' }}">
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-badge :user="$user" dir="beach" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-badge :user="$user" dir="beach" /><x-rating-delta :user-id="$user->id" dir="beach" /></div>
 										<div class="f-11">{{ level_name($user->beach_level, $levelScope) }}</div>
 									</div>
 										
@@ -442,7 +441,6 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 										</ul>
 									</div>
 								</div>
-								<div class="vp-lvl-delta"><x-rating-delta :user-id="$user->id" dir="beach" class="rdelta-below" /></div>
 								<div class="vp-lvl-pend">
 									@include('user._rating_confirm_row', ['dir' => 'beach'])
 								</div>								
