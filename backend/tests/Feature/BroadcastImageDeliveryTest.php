@@ -100,4 +100,17 @@ class BroadcastImageDeliveryTest extends PgsqlTestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendPhoto') && isset($r['caption']) && isset($r['reply_markup']));
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'sendMessage'));
     }
+
+    public function test_app_notifications_api_returns_image_url_for_broadcast(): void
+    {
+        $u = $this->makeUser([]);
+        $with = \App\Models\UserNotification::query()->create(['user_id' => $u->id, 'type' => 'admin_broadcast', 'title' => 'Рейтинг', 'body' => 'Текст',
+            'payload' => ['image_url' => self::IMG, 'button_text' => 'Мой рейтинг', 'button_url' => 'https://volleyplay.club/profile']]);
+        $bad = \App\Models\UserNotification::query()->create(['user_id' => $u->id, 'type' => 'admin_broadcast', 'title' => 'X', 'body' => 'Y',
+            'payload' => ['image_url' => 'javascript:alert(1)']]);
+        $data = collect($this->actingAs($u)->getJson('/api/notifications')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame(self::IMG, $data[$with->id]['image_url']);
+        $this->assertSame('Мой рейтинг', $data[$with->id]['button_text']);
+        $this->assertNull($data[$bad->id]['image_url']);
+    }
 }

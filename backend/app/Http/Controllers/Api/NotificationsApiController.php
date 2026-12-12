@@ -100,6 +100,9 @@ class NotificationsApiController extends Controller
             'created_at_human' => $n->created_at->diffForHumans(),
             'action_url'       => $actionUrl,
             'url'              => $actionUrl,
+            // картинка рассылки (только http/https): приложение рисует её под текстом
+            'image_url'        => (isset($payload['image_url']) && is_string($payload['image_url']) && preg_match('~^https?://~i', $payload['image_url'])) ? $payload['image_url'] : null,
+            'button_text'      => isset($payload['button_text']) && $payload['button_text'] !== '' ? (string) $payload['button_text'] : null,
         ];
     }
 
