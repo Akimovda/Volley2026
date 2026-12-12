@@ -179,7 +179,7 @@ class PlayerRatingChartService
     }
 
     /** Ближайшие турниры в городе игрока, подходящие по диапазону рейтинга (для пустого графика и «Как поднять рейтинг»). */
-    public function nearbyTournaments(User $user, string $dir, int $limit = 3): array
+    public function nearbyTournaments(User $user, string $dir, int $limit = 3, bool $ratedGames = false): array
     {
         $dir = $dir === 'beach' ? 'beach' : 'classic';
         $rating = PlayerRatingService::rating($user, $dir);
@@ -187,7 +187,8 @@ class PlayerRatingChartService
         $q = DB::table('event_occurrences as eo')
             ->join('events as e', 'e.id', '=', 'eo.event_id')
             ->leftJoin('locations as l', 'l.id', '=', 'e.location_id')
-            ->where('e.direction', $dir)->where('e.format', 'tournament')->where('e.visibility', 'public')
+            ->where('e.direction', $dir)->where('e.visibility', 'public')
+            ->when($ratedGames, fn ($w) => $w->where('e.format', 'game')->where('e.stats_rated', true), fn ($w) => $w->where('e.format', 'tournament'))
             ->where('eo.starts_at', '>', now())->whereNull('eo.cancelled_at');
         if ($user->city_id) {
             $q->where('l.city_id', $user->city_id);
@@ -204,5 +205,96 @@ class PlayerRatingChartService
                 'when'  => Carbon::parse($r->starts_at, 'UTC')->setTimezone($tz)->translatedFormat('j F, H:i'),
                 'url'   => url('/events/' . $r->event_id . '?occurrence=' . $r->occurrence_id),
             ])->all();
+    }
+
+    /**
+     * Лента изменений рейтинга для /profile/rating (новые сверху): матчи (турнир / рейтинговая игра, дата, мероприятие, итог, Δ)
+     * и события журнала: старт, корректировка организатором (БЕЗ имени), отмена, подтверждение уровня.
+     *
+     * @return array<int,array{ts:int,kind:string,date:string,title:string,sub:?string,delta:?string,up:?bool}>
+     */
+    public function timeline(User $user, string $dir): array
+    {
+        $dir = $dir === 'beach' ? 'beach' : 'classic';
+        $tz = $user->timezone ?: 'Europe/Moscow';
+        $fmtDate = fn (int $ts) => Carbon::createFromTimestampUTC($ts)->setTimezone($tz)->translatedFormat('j F Y');
+        $rows = [];
+        $seq = 0;
+
+        $games = DB::table('player_rating_history as h')
+            ->join('events as e', 'e.id', '=', 'h.event_id')
+            ->leftJoin('tournament_matches as tm', 'tm.id', '=', 'h.match_id')
+            ->leftJoin('tournament_stages as ts', 'ts.id', '=', 'tm.stage_id')
+            ->where('h.user_id', $user->id)->where('e.direction', $dir)
+            ->get(['h.mu_before', 'h.mu_after', 'e.id as event_id', 'e.title', 'ts.type as stage_type', DB::raw('COALESCE(tm.scored_at, tm.scheduled_at, h.recorded_at) as at')]);
+        foreach ($games as $g) {
+            if (!$g->at) {
+                continue;
+            }
+            $ts = Carbon::parse($g->at, 'UTC')->timestamp;
+            $d = round(RatingScale::toRating((float) $g->mu_after) - RatingScale::toRating((float) $g->mu_before), 2);
+            $rows[] = [
+                'ts' => $ts, 'seq' => $seq++, 'kind' => 'game', 'date' => $fmtDate($ts),
+                'title' => (string) $g->title,
+                'sub' => ($g->stage_type === 'friendly' ? __('dashboard.tl_rated_game') : __('dashboard.tl_tournament')) . ' · ' . ((float) $g->mu_after >= (float) $g->mu_before ? __('dashboard.tl_win') : __('dashboard.tl_loss')),
+                'delta' => $d == 0 ? null : (($d > 0 ? '+' : '−') . number_format(abs($d), 2, '.', '')),
+                'up' => $d == 0 ? null : $d > 0,
+                'url' => url('/events/' . $g->event_id),
+            ];
+        }
+
+        $adj = DB::table('player_rating_adjustments')->where('user_id', $user->id)->where('direction', $dir)->orderBy('id')->get();
+        $first = true;
+        foreach ($adj as $a) {
+            $ts = Carbon::parse($a->created_at, 'UTC')->timestamp;
+            $before = $a->rating_before !== null ? number_format((float) $a->rating_before, 2, '.', '') : null;
+            $after = $a->rating_after !== null ? number_format((float) $a->rating_after, 2, '.', '') : null;
+            if ($a->action === 'confirm') {
+                $rows[] = ['ts' => $ts, 'seq' => $seq++, 'kind' => 'confirm', 'date' => $fmtDate($ts), 'title' => __('dashboard.tl_confirm'), 'sub' => null, 'delta' => null, 'up' => null];
+                continue;
+            }
+            if ($a->action === 'revert') {
+                $rows[] = ['ts' => $ts, 'seq' => $seq++, 'kind' => 'revert', 'date' => $fmtDate($ts), 'title' => __('dashboard.tl_revert'), 'sub' => null, 'delta' => null, 'up' => null];
+                continue;
+            }
+            if ($after === null) {
+                continue;
+            }
+            if ($first) {
+                $title = $a->source === 'self' ? __('dashboard.tl_start_self', ['r' => $after])
+                    : ($a->source === 'test' ? __('dashboard.tl_start_test', ['r' => $after]) : __('dashboard.tl_start', ['r' => $after]));
+                $kind = 'start';
+            } elseif ($a->source === 'organizer') {
+                $title = $before !== null ? __('dashboard.tl_adjust', ['a' => $before, 'b' => $after]) : __('dashboard.tl_adjust_to', ['b' => $after]);
+                $kind = 'adjust';
+            } elseif ($a->source === 'test') {
+                $title = __('dashboard.tl_test', ['r' => $after]);
+                $kind = 'adjust';
+            } else {
+                $title = __('dashboard.tl_self', ['r' => $after]);
+                $kind = 'adjust';
+            }
+            $first = false;
+            $rows[] = ['ts' => $ts, 'seq' => $seq++, 'kind' => $kind, 'date' => $fmtDate($ts), 'title' => $title, 'sub' => null, 'delta' => null, 'up' => null];
+        }
+
+        usort($rows, fn ($x, $y) => [$y['ts'], $y['seq']] <=> [$x['ts'], $x['seq']]);
+
+        return $rows;
+    }
+
+    /**
+     * «Как поднять рейтинг»: ближайшие турниры и рейтинговые игры в городе игрока, подходящие по его рейтингу.
+     *
+     * @return array{tournaments:array,games:array}
+     */
+    public function raiseOptions(User $user, string $dir, int $limit = 3): array
+    {
+        $dir = $dir === 'beach' ? 'beach' : 'classic';
+
+        return [
+            'tournaments' => $this->nearbyTournaments($user, $dir, $limit),
+            'games'       => $this->nearbyTournaments($user, $dir, $limit, true),
+        ];
     }
 }

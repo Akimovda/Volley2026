@@ -208,4 +208,88 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertFalse($r->json('chart.provisional'));
         $this->assertStringNotContainsString('Предварительный рейтинг — мало игр', $r->json('html'));
     }
+
+    private function ratingPage(User $u, string $q = ''): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/rating' . $q);
+    }
+
+    public function test_rating_page_guest_redirects_to_login(): void
+    {
+        $r = $this->get('/profile/rating');
+        $r->assertRedirect();
+        $this->assertStringContainsString('login', (string) $r->headers->get('Location'));
+    }
+
+    public function test_rating_page_without_level_shows_empty_state_and_no_blocks(): void
+    {
+        $html = $this->ratingPage($this->player())->assertOk()->getContent();
+        $this->assertStringContainsString('История рейтинга', $html);
+        $this->assertStringContainsString('Уровень не указан', $html);
+        $this->assertStringContainsString('Указать уровень', $html);
+        $this->assertStringNotContainsString('История изменений', $html);
+        $this->assertStringNotContainsString('Как поднять рейтинг', $html);
+    }
+
+    public function test_rating_page_timeline_start_adjustment_confirm_and_no_organizer_name(): void
+    {
+        $u = $this->player();
+        $admin = $this->makeUser(['first_name' => 'ТайныйАдмин', 'last_name' => 'Секретов', 'role' => 'admin', 'profile_completed_at' => now()]);
+        P::set($u, 'classic', 3.0, 'self', $u);
+        $occ = $this->classic42(['title' => 'Кубок ленты']);
+        $this->game($u, $occ, 3.0, 3.2, 1);
+        $this->game($u, $occ, 3.2, 3.1, 2);
+        P::set($u->fresh(), 'classic', 3.8, 'organizer', $admin);
+        DB::table('player_rating_adjustments')->where('user_id', $u->id)->where('source', 'organizer')->update(['created_at' => now()->addMinutes(10)]);
+
+        $html = $this->ratingPage($u->fresh())->assertOk()->getContent();
+        $this->assertStringContainsString('Старт: самооценка 3.00', $html);
+        $this->assertStringContainsString('Корректировка организатором: 3.00 → 3.80', $html);
+        $this->assertStringContainsString('Кубок ленты', $html);
+        $this->assertStringContainsString('pdash-chart-canvas', $html);
+        $this->assertStringContainsString('Как поднять рейтинг', $html);
+        $this->assertStringContainsString('+0.', $html);   // рост за матч
+        $this->assertStringNotContainsString('ТайныйАдмин', $html);
+        $this->assertStringNotContainsString('Секретов', $html);
+        // новые записи сверху: корректировка организатором раньше «Старта» в разметке
+        $this->assertLessThan(strpos($html, 'Старт: самооценка 3.00'), strpos($html, 'Корректировка организатором'));
+    }
+
+    public function test_rating_page_start_variants_test_and_default(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.4, 'test', $u);
+        $this->assertStringContainsString('Старт: тест 3.40', $this->ratingPage($u->fresh())->getContent());
+
+        $u2 = $this->player();
+        P::set($u2, 'classic', 3.4, 'migration', null);
+        $this->assertStringContainsString('Старт: 3.40', $this->ratingPage($u2->fresh())->getContent());
+    }
+
+    public function test_rating_page_direction_switch_and_fallback(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.0, 'self', $u);
+        P::set($u, 'beach', 4.5, 'self', $u);
+        $html = $this->ratingPage($u->fresh(), '?dir=beach')->assertOk()->getContent();
+        $this->assertStringContainsString('Старт: самооценка 4.50', $html);
+        $this->assertStringContainsString('pdash-tab', $html);
+        $this->assertStringContainsString('dir=classic', $html);
+
+        // направление без рейтинга → падаем на то, где он есть
+        $u2 = $this->player();
+        P::set($u2, 'beach', 4.5, 'self', $u2);
+        $this->assertStringContainsString('Старт: самооценка 4.50', $this->ratingPage($u2->fresh(), '?dir=classic')->getContent());
+    }
+
+    public function test_rating_page_raise_block_lists_nearby_tournament(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.0, 'self', $u);
+        $t = $this->classic42(['title' => 'Турнир для подъёма', 'format' => 'tournament']);
+        DB::table('events')->where('id', $t->event_id)->update(['visibility' => 'public']);
+        $html = $this->ratingPage($u->fresh())->assertOk()->getContent();
+        $this->assertStringContainsString('Как поднять рейтинг', $html);
+        $this->assertStringContainsString('Все турниры', $html);
+    }
 }

@@ -8625,3 +8625,29 @@ body.dark .pdash-chart-delta.is-down { color: #f87171; }
 .level-range-box { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .level-range-num { font-size: 2rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .level-range-box .levelmark--event { height: 2rem; padding: 0 .5rem; font-size: 1rem; }
+/* /profile/rating: переключатель направления, лента изменений рейтинга, «Как поднять рейтинг» */
+.pdash-tabs { display: flex; gap: .6rem; margin: 0 0 1.2rem; flex-wrap: wrap; }
+.pdash-tab { display: inline-flex; align-items: center; min-height: 4rem; padding: 0 1.6rem; border-radius: 2rem; border: 1px solid #1976d2; color: #1976d2; font-weight: 600; text-decoration: none; }
+.pdash-tab.is-active { background: #1976d2; color: #fff; }
+body.dark .pdash-tab { border-color: #FFB171; color: #FFB171; }
+body.dark .pdash-tab.is-active { background: #FFB171; color: #222; }
+.pdash-chart-wrap--page { height: 30rem; }
+.pdash-tl { list-style: none; margin: 0; padding: 0; }
+.pdash-tl-row { display: grid; grid-template-columns: 14rem 1fr auto; gap: .8rem; align-items: baseline; padding: .9rem 0; border-top: 1px solid rgba(0,0,0,.08); }
+.pdash-tl-row:first-child { border-top: 0; }
+body.dark .pdash-tl-row { border-top-color: rgba(255,255,255,.1); }
+.pdash-tl-date { font-size: 1.3rem; opacity: .7; white-space: nowrap; }
+.pdash-tl-main { min-width: 0; overflow-wrap: anywhere; }
+.pdash-tl-sub { display: block; font-size: 1.3rem; opacity: .75; }
+.pdash-tl-delta { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pdash-tl-delta.is-up { color: #16a34a; }
+.pdash-tl-delta.is-down { color: #dc2626; }
+body.dark .pdash-tl-delta.is-up { color: #4ade80; }
+body.dark .pdash-tl-delta.is-down { color: #f87171; }
+.pdash-tl-row.is-start .pdash-tl-main, .pdash-tl-row.is-adjust .pdash-tl-main, .pdash-tl-row.is-confirm .pdash-tl-main, .pdash-tl-row.is-revert .pdash-tl-main { font-style: normal; }
+.pdash-raise-h { font-size: 1.5rem; margin: 1.2rem 0 .6rem; }
+@media (max-width: 575px) {
+	.pdash-tl-row { grid-template-columns: 1fr auto; }
+	.pdash-tl-date { grid-column: 1 / -1; }
+	.pdash-chart-wrap--page { height: 26rem; }
+}
