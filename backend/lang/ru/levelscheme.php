@@ -119,4 +119,6 @@ return [
     'verified_row' => 'Подтверждён · :date',
     'confirm_value_btn' => 'Подтвердить :value',
     'rating_confirmed_label' => 'Рейтинг подтверждён',
+    'rating_confirmed_hint' => 'Включайте, если видели игру игрока и уверены в рейтинге',
+    'edit_rating_aria' => 'Изменить рейтинг',
 ];

@@ -900,7 +900,7 @@
 													</div>
 													<div class="level-picked" id="level-picked-classic" data-type="classic" aria-live="polite"></div>
 													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
-													<div class="mt-1 vp-rating-edit" data-dir="classic">
+													<div class="mt-1 vp-rating-edit" id="rating-classic" data-dir="classic">
 														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
 															<input type="text" name="classic_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('classic_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'classic')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
 														</label>
@@ -908,10 +908,13 @@
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'classic') !== null)
-														<label class="f-14" style="display:flex;gap:.6rem;align-items:center;margin-top:.5rem">
-															<input type="checkbox" name="classic_rating_confirmed" value="1" @checked(\App\Services\PlayerRatingService::organizerVerifiedAt($user, 'classic'))>
-															<span>{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="classic" /></span>
-														</label>
+														@php $__vOn = \App\Services\PlayerRatingService::organizerVerifiedAt($user, 'classic') !== null; @endphp
+														<div class="up-row mt-1" style="padding:0">
+															<span class="up-row-l f-15 b-600">{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="classic" /></span>
+															<input type="hidden" name="classic_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
+															<button type="button" class="up-switch js-rating-confirm-switch {{ $__vOn ? 'is-on' : '' }}" role="switch" aria-checked="{{ $__vOn ? 'true' : 'false' }}" aria-label="{{ __('levelscheme.rating_confirmed_label') }}"><i></i></button>
+														</div>
+														<div class="f-12 text-muted">{{ __('levelscheme.rating_confirmed_hint') }}</div>
 														@endif
 													</div>
 													@endif
@@ -1047,7 +1050,7 @@
 													</div>
 													<div class="level-picked" id="level-picked-beach" data-type="beach" aria-live="polite"></div>
 													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
-													<div class="mt-1 vp-rating-edit" data-dir="beach">
+													<div class="mt-1 vp-rating-edit" id="rating-beach" data-dir="beach">
 														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
 															<input type="text" name="beach_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('beach_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'beach')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
 														</label>
@@ -1055,10 +1058,13 @@
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'beach') !== null)
-														<label class="f-14" style="display:flex;gap:.6rem;align-items:center;margin-top:.5rem">
-															<input type="checkbox" name="beach_rating_confirmed" value="1" @checked(\App\Services\PlayerRatingService::organizerVerifiedAt($user, 'beach'))>
-															<span>{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="beach" /></span>
-														</label>
+														@php $__vOn = \App\Services\PlayerRatingService::organizerVerifiedAt($user, 'beach') !== null; @endphp
+														<div class="up-row mt-1" style="padding:0">
+															<span class="up-row-l f-15 b-600">{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="beach" /></span>
+															<input type="hidden" name="beach_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
+															<button type="button" class="up-switch js-rating-confirm-switch {{ $__vOn ? 'is-on' : '' }}" role="switch" aria-checked="{{ $__vOn ? 'true' : 'false' }}" aria-label="{{ __('levelscheme.rating_confirmed_label') }}"><i></i></button>
+														</div>
+														<div class="f-12 text-muted">{{ __('levelscheme.rating_confirmed_hint') }}</div>
 														@endif
 													</div>
 													@endif
@@ -1915,6 +1921,19 @@
 			if (inRange(v)) { inp.value = parseFloat(v).toFixed(2); setErr(inp, false); pickTile(type, inp.value); }
 			else setErr(inp, true);
 		});
+	});
+})();
+</script>
+<script id="rating-confirm-switch-js">
+(function () {
+	document.addEventListener('click', function (e) {
+		var sw = e.target.closest ? e.target.closest('.js-rating-confirm-switch') : null;
+		if (!sw) return;
+		var on = !sw.classList.contains('is-on');
+		sw.classList.toggle('is-on', on);
+		sw.setAttribute('aria-checked', on ? 'true' : 'false');
+		var h = sw.parentNode.querySelector('input[type=hidden]');
+		if (h) h.value = on ? 1 : 0;
 	});
 })();
 </script>

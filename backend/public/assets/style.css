@@ -8731,3 +8731,6 @@ body.dark .pdash-howconf { color: #FFB171; }
 /* бейдж рядом с крупным числом рейтинга (дашборд, окно графика, /profile/rating) — размером с цифру */
 .pdash-rval .rbadge, .pdash-chart-line .rbadge { width: 2.6rem; height: 2.6rem; margin: 0 .2rem 0 0; vertical-align: middle; }
 .pdash-rval .info-tip, .pdash-chart-line .info-tip { display: inline-flex; align-items: center; }
+/* Якорь на блок рейтинга в редактировании профиля — с отступом под липкой шапкой; карандаш у рейтинга на публичном профиле */
+.vp-rating-edit { scroll-margin-top: 12rem; }
+.vp-rating-pencil { width: 3.2rem; height: 3.2rem; font-size: 1.5rem; }

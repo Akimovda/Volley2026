@@ -33,12 +33,14 @@ class RatingConfirmUiTest extends PgsqlTestCase
 
         foreach ([$admin, $flagged] as $who) {
             $html = $this->actingAs($who)->get(route('users.show', $p))->assertOk()->getContent();
-            $this->assertStringContainsString('Подтвердить 4.50', $html);
-            $this->assertStringNotContainsString('Подтверждён · ', $html);
+            // кнопки «Подтвердить» на публичном профиле больше нет; у имеющих право — карандаш → блок рейтинга в редактировании
+            $this->assertStringNotContainsString('Подтвердить 4.50', $html);
+            $this->assertStringContainsString('vp-rating-pencil', $html);
+            $this->assertStringContainsString('/profile/complete?user_id=' . $p->id . '#rating-classic', $html);
         }
         foreach ([$plainOrg, $plain] as $who) {
             $html = $this->actingAs($who)->get(route('users.show', $p))->assertOk()->getContent();
-            $this->assertStringNotContainsString('Подтвердить 4.50', $html);
+            $this->assertStringNotContainsString('vp-rating-pencil', $html);
         }
         $this->actingAs($plainOrg)->post(route('users.confirm-level', $p), ['direction' => 'classic'])->assertForbidden();
         $this->actingAs($plain)->post(route('users.confirm-level', $p), ['direction' => 'classic'])->assertForbidden();
@@ -55,10 +57,11 @@ class RatingConfirmUiTest extends PgsqlTestCase
         $html = $this->actingAs($admin)->get(route('users.show', $p))->assertOk()->getContent();
         $this->assertStringContainsString('Подтверждён · ' . $date, $html);
         $this->assertStringNotContainsString('Подтвердить 4.50', $html);
-        // остальным — только бейдж (текстовой строки с датой нет), бейдж у числа виден
+        // бейдж и строка «Подтверждён · дата» видят все
         $other = $this->actingAs($this->adult())->get(route('users.show', $p))->getContent();
         $this->assertStringContainsString('class="rbadge"', $other);
-        $this->assertStringNotContainsString('Подтверждён · ' . $date, $other);
+        $this->assertStringContainsString('Подтверждён · ' . $date, $other);
+        $this->assertStringNotContainsString('vp-rating-pencil', $other);
     }
 
     public function test_edit_form_checkbox_visible_and_works_only_with_right(): void
@@ -68,8 +71,10 @@ class RatingConfirmUiTest extends PgsqlTestCase
         $flagged = $this->flaggedOrganizerFor($p);
 
         $form = $this->actingAs($admin)->get('/profile/complete?user_id=' . $p->id)->assertOk()->getContent();
-        $this->assertStringContainsString('name="classic_rating_confirmed"', $form);
-        $this->assertStringNotContainsString('name="classic_rating_confirmed" value="1" checked', $form); // ещё не подтверждён
+        $this->assertStringContainsString('js-rating-confirm-switch', $form);            // переключатель, не галочка
+        $this->assertStringContainsString('name="classic_rating_confirmed" value="0"', $form); // ещё не подтверждён
+        $this->assertStringContainsString('Включайте, если видели игру игрока', $form);
+        $this->assertStringContainsString('id="rating-classic"', $form);                  // якорь для карандаша
 
         // сохранение с галочкой — подтверждение (журнал), без изменения рейтинга
         $this->actingAs($flagged)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating_confirmed' => 1])->assertSessionHasNoErrors()->assertRedirect();
@@ -79,7 +84,22 @@ class RatingConfirmUiTest extends PgsqlTestCase
         $this->assertSame('confirm', P::lastAdjustment($p, 'classic')->action);
 
         $form2 = $this->actingAs($admin)->get('/profile/complete?user_id=' . $p->id)->getContent();
-        $this->assertMatchesRegularExpression('/name="classic_rating_confirmed"[^>]*checked/', $form2); // состояние отражено
+        $this->assertStringContainsString('name="classic_rating_confirmed" value="1"', $form2); // состояние отражено
+    }
+
+    public function test_switch_on_with_edited_number_confirms_the_new_value_and_off_does_not_confirm(): void
+    {
+        $p = $this->player();
+        $flagged = $this->flaggedOrganizerFor($p);
+        // переключатель выключен (0), число не менялось — подтверждения нет
+        $this->actingAs($flagged)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating_confirmed' => 0])->assertSessionHasNoErrors();
+        $this->assertNull(P::organizerVerifiedAt($p->fresh(), 'classic'));
+        // число поправили и переключатель включён — подтверждается НОВОЕ значение
+        $this->actingAs($flagged)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating' => '5.25', 'classic_rating_confirmed' => 1])->assertSessionHasNoErrors();
+        $p->refresh();
+        $this->assertSame(5.25, P::rating($p, 'classic'));
+        $this->assertSame(5.25, (float) $p->classic_rating_confirmed_value);
+        $this->assertNotNull(P::organizerVerifiedAt($p, 'classic'));
     }
 
     public function test_edit_form_checkbox_hidden_and_ignored_for_own_placeholder_without_right(): void

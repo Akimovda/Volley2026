@@ -119,4 +119,6 @@ return [
     'verified_row' => 'Confirmed · :date',
     'confirm_value_btn' => 'Confirm :value',
     'rating_confirmed_label' => 'Rating confirmed',
+    'rating_confirmed_hint' => 'Turn on if you have seen the player in action and are sure of the rating',
+    'edit_rating_aria' => 'Edit rating',
 ];
