@@ -25,7 +25,6 @@ use App\Http\Controllers\YookassaWebhookController;
 	use App\Http\Controllers\UserPhotoController;
 	use App\Http\Controllers\UserSearchController;
 	use App\Http\Controllers\CitySearchController;
-	use App\Http\Controllers\OrganizerRequestController;
 	use App\Http\Controllers\AccountUnlinkController;
 	use App\Http\Controllers\AccountDeleteRequestController;
 	use App\Http\Controllers\ProfileContactPrivacyController;
@@ -717,6 +716,13 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
 		Route::get('/ajax/cities/meta', CityMetaController::class)
         ->name('ajax.cities.meta');
 		
+		// самоназначение организатором (окно с согласием с правилами)
+		Route::get('/organizer/become', [\App\Http\Controllers\OrganizerBecomeController::class, 'show'])
+        ->middleware('no-store-html')
+        ->name('organizer.become');
+		Route::post('/organizer/become', [\App\Http\Controllers\OrganizerBecomeController::class, 'store'])
+        ->name('organizer.become.store');
+
 		// create wizard
 		Route::get('/events/create', [EventCreateController::class, 'choose'])
         ->middleware('no-store-html')
@@ -1033,7 +1039,8 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
 		|--------------------------------------------------------------------------
 	*/
 	
-	Route::post('/organizer/request', [OrganizerRequestController::class, 'store'])
+	// Заявки больше не принимаются: роль выдаётся самоназначением (окно «Хотите стать организатором?»)
+	Route::post('/organizer/request', fn () => redirect()->route('organizer.become'))
     ->name('organizer.request');
 	
 	/*

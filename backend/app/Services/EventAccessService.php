@@ -16,8 +16,7 @@ class EventAccessService
     {
         if ($user && (string) ($user->role ?? 'user') === 'user' && !request()->expectsJson()) {
             throw new \Illuminate\Http\Exceptions\HttpResponseException(
-                redirect()->to(route('profile.settings') . '#organizer-request')
-                    ->with('organizer_request_notice', true)
+                redirect()->route('organizer.become')
             );
         }
         abort(403);

@@ -171,7 +171,6 @@
     // can unlink only if more than one provider linked (чтобы не потерять доступ)
     $canUnlink = $linkedCount > 1;
     
-	$hasPendingOrganizerRequest = (bool)($hasPendingOrganizerRequest ?? ($hasPendingRequest ?? false));
 	
     // UI helpers
     $providerIcon = function (?string $p) {
@@ -255,11 +254,10 @@
 
 				@php
 					$__psetShowPay = auth()->user()->isOrganizer() || auth()->user()->isAdmin();
-					$__psetShowOrg = (($user->role ?? 'user') === 'user');
 					$__psetToc = [
 						['account', 'user'], ['logins', 'link'], ['notifications', 'bell'], ['privacy', 'eye-off'],
 						$__psetShowPay ? ['payment', 'card'] : null, ['app', 'smartphone'], ['game', 'users'],
-						$__psetShowOrg ? ['organizer', 'clipboard-check'] : null, ['delete', 'trash'],
+						['delete', 'trash'],
 					];
 				@endphp
 				<div class="ramka pset-toc-wrap">
@@ -1251,33 +1249,6 @@
 					</div>
 				</details>
 
-				@if($__psetShowOrg)
-				{{-- ===== раздел «organizer» ===== --}}
-				<details class="pset" id="pset-organizer" open>
-					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="clipboard-check" /></span><span class="pset-sum-t">{{ __('profile.pset_organizer_t') }}<small>{{ __('profile.pset_organizer_s') }}</small></span></summary>
-					<div class="pset-body">
-				{{-- ========================= ORGANIZER REQUEST ========================= --}}
-				<div class="ramka form" id="organizer-request">
-					
-					<p>{{ __('profile.org_request_lead') }}</p>
-					
-					@if (!empty($hasPendingOrganizerRequest))
-					<div class="alert alert-info">{{ __('profile.org_request_pending') }}</div>
-					@else
-					<form method="POST" action="{{ route('organizer.request') }}">
-						@csrf
-						<div class="mb-1">
-							<label>{{ __('profile.org_request_comment_label') }}</label>
-							<textarea name="message" rows="3" placeholder="{{ __('profile.org_request_comment_ph') }}"></textarea>
-						</div>
-						<button type="submit" class="btn">{{ __('profile.org_request_submit') }}</button>
-					</form>
-					@endif
-				</div>
-					</div>
-				</details>
-				@endif
-
 				{{-- ===== раздел «delete» ===== --}}
 				<details class="pset" id="pset-delete" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="trash" /></span><span class="pset-sum-t">{{ __('profile.pset_delete_t') }}<small>{{ __('profile.pset_delete_s') }}</small></span></summary>
@@ -1307,7 +1278,7 @@
 		</div>
 	</div>	
 	<script>
-	// Разделы настроек: на узком экране раскрыт только первый, на десктопе все; раздел с целью якоря (#providers, #organizer-request,
+	// Разделы настроек: на узком экране раскрыт только первый, на десктопе все; раздел с целью якоря (#providers,
 	// #delete-account, ?highlight=city_notify) раскрывается всегда. Тап по чипу оглавления тоже раскрывает раздел.
 	(function () {
 		var secs = Array.prototype.slice.call(document.querySelectorAll('details.pset'));
@@ -1332,20 +1303,6 @@
 		});
 	})();
 	</script>
-	@if (session('organizer_request_notice'))
-	<script>
-	document.addEventListener('DOMContentLoaded', function () {
-		var el = document.getElementById('organizer-request');
-		if (el) el.scrollIntoView({ block: 'start' });
-		swal({
-			title: @json(__('profile.org_notice_title')),
-			text: @json(!empty($hasPendingOrganizerRequest) ? __('profile.org_notice_text_pending') : __('profile.org_notice_text')),
-			icon: 'info',
-			button: @json(__('profile.org_notice_ok'))
-		});
-	});
-	</script>
-	@endif
 	<script>
 	(function () {
 		var deleteBtn = document.getElementById('btn-delete-account');
