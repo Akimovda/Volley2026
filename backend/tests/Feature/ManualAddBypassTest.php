@@ -113,8 +113,9 @@ class ManualAddBypassTest extends PgsqlTestCase
     {
         $org = $this->makeUser(['role' => 'organizer']);
         DB::table('users')->where('id', $org->id)->update(['can_adjust_rating' => true]);
+        $org = $org->fresh();
         $prev = $this->organizer;
-        $this->organizer = $org->fresh();
+        $this->organizer = $org;
         $occ = $this->makeGame('classic');
         $this->organizer = $prev;
         DB::table('events')->where('id', $occ->event_id)->update(['stats_rated' => true, 'classic_rating_min' => 4.00, 'classic_rating_max' => 5.00]);
@@ -152,5 +153,39 @@ class ManualAddBypassTest extends PgsqlTestCase
         $this->actingAs($org)->post($url, $body)->assertSessionHas('range_confirm');
         $this->actingAs($org)->post($url, $body + ['range_ok' => 1])->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('team_substitutions')->count());
+    }
+
+    public function test_saved_team_add_warns_per_player_then_adds_and_confirms_only_ticked(): void
+    {
+        $org = $this->makeUser(['role' => 'organizer']);
+        DB::table('users')->where('id', $org->id)->update(['can_adjust_rating' => true]);
+        $org = $org->fresh();
+        $prev = $this->organizer;
+        $this->organizer = $org;
+        $occ = $this->makeGame('classic');
+        $this->organizer = $prev;
+        DB::table('events')->where('id', $occ->event_id)->update(['stats_rated' => true, 'classic_rating_min' => 4.00, 'classic_rating_max' => 5.00]);
+        $ok = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 6, 'classic_rating_confirmed_value' => 4.50, 'classic_rating_confirmed_at' => now()]);
+        $new1 = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0]);
+        $new2 = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0]);
+        $teamId = DB::table('user_teams')->insertGetId(['user_id' => $ok->id, 'name' => 'Сохранённая', 'direction' => 'classic', 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([$ok, $new1, $new2] as $u) {
+            DB::table('user_team_members')->insert(['user_team_id' => $teamId, 'user_id' => $u->id, 'role_code' => 'player', 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $url = route('events.registrations.add', ['event' => $occ->event_id]);
+        $body = ['user_team_id' => $teamId, 'occurrence_id' => $occ->id, 'position' => 'outside'];
+
+        $this->actingAs($org)->post($url, $body)->assertSessionHas('range_confirm');
+        $items = session('range_confirm')['items'];
+        $this->assertCount(2, $items); // только игроки с неподтверждённым рейтингом; подтверждённый — без предупреждения
+        $this->assertEqualsCanonicalizing([$new1->id, $new2->id], array_column($items, 'user_id'));
+        $this->assertSame(0, DB::table('event_registrations')->where('event_id', $occ->event_id)->count());
+
+        // «Да, добавить», галочка подтверждения только у первого
+        $this->actingAs($org)->post($url, $body + ['range_ok' => 1, 'confirm_rating_users' => [$new1->id]]);
+        $this->assertSame(3, DB::table('event_registrations')->where('event_id', $occ->event_id)->count());
+        $this->assertSame(4.50, P::effectiveRating($new1->fresh(), 'classic'));
+        $this->assertSame(3.00, P::effectiveRating($new2->fresh(), 'classic')); // не отмечен — рейтинг НЕ подтверждён
+        $this->assertSame(0, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org->id])->count()); // запросов нет
     }
 }

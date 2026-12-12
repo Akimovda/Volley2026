@@ -110,4 +110,5 @@ return [
     'manual_confirm_rating' => 'Подтвердить рейтинг :value',
     'manual_add_anyway' => 'Да, добавить',
     'manual_add_cancel' => 'Отмена',
+    'manual_warn_team_head' => 'Некоторые игроки команды вне диапазона или с неподтверждённым рейтингом:',
 ];

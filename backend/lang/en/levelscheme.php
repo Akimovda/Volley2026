@@ -110,4 +110,5 @@ return [
     'manual_confirm_rating' => 'Confirm rating :value',
     'manual_add_anyway' => 'Yes, add',
     'manual_add_cancel' => 'Cancel',
+    'manual_warn_team_head' => 'Some team players are outside the range or have an unconfirmed rating:',
 ];

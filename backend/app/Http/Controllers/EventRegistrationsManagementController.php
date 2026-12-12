@@ -477,6 +477,30 @@ class EventRegistrationsManagementController extends Controller
             if (!$memberIds) {
                 return back()->with('error', __('В команде нет участников.'));
             }
+            // Предупреждение по каждому игроку вне диапазона / с неподтверждённым рейтингом; «Да, добавить» — в обход
+            $elig = app(\App\Services\MemberEligibilityService::class);
+            $warnItems = [];
+            $warnByUser = [];
+            foreach ($memberIds as $mid) {
+                $mu = \App\Models\User::find((int) $mid);
+                $w = $mu ? $elig->manualRangeWarning($mu, $event) : null;
+                if ($w) {
+                    $warnByUser[(int) $mid] = $w;
+                    $warnItems[] = [
+                        'message'       => $w['message'],
+                        'user_id'       => (int) $mid,
+                        'confirm_value' => \App\Services\RatingAdjustAccess::canConfirm($authUser, $mu) ? $w['confirm_value'] : null,
+                    ];
+                }
+            }
+            if ($warnItems && !$request->boolean('range_ok')) {
+                return back()->with('range_confirm', [
+                    'items'  => $warnItems,
+                    'action' => route('events.registrations.add', ['event' => $event->id]),
+                    'fields' => array_filter(['user_team_id' => $teamId, 'position' => $pos, 'occurrence_id' => $occurrenceId ?: null], fn ($v) => $v !== null && $v !== ''),
+                ]);
+            }
+            $confirmUsers = array_map('intval', (array) $request->input('confirm_rating_users', []));
             $added = 0;
             $skipped = [];
             foreach ($memberIds as $mid) {
@@ -484,8 +508,11 @@ class EventRegistrationsManagementController extends Controller
                 if ($res['ok']) {
                     $added++;
                     $mu = \App\Models\User::find((int) $mid);
-                    if ($mu && app(\App\Services\MemberEligibilityService::class)->manualRangeWarning($mu, $event)) {
+                    if ($mu && isset($warnByUser[(int) $mid])) {
                         $this->markManualRangeOverride($event, $authUser, (int) $mid, (int) $occurrenceId);
+                        if (in_array((int) $mid, $confirmUsers, true) && \App\Services\RatingAdjustAccess::canConfirm($authUser, $mu)) {
+                            \App\Services\PlayerRatingService::confirm($mu, $warnByUser[(int) $mid]['direction'], $authUser);
+                        }
                     }
                 } else {
                     $u = \App\Models\User::find($mid);
