@@ -168,8 +168,8 @@ final class NotificationDeliverySender
         $service = app(\App\Services\PushNotificationService::class);
         $result = $service->send(
             userId: (int) $user->id,
-            title:  (string) ($payload['title'] ?? 'Уведомление'),
-            body:   $this->cleanBodyForPush((string) ($payload['body'] ?? '')),
+            title:  (string) ($payload['push_title'] ?? $payload['title'] ?? 'Уведомление'),
+            body:   $this->cleanBodyForPush((string) ($payload['push_body'] ?? $payload['body'] ?? '')),
             data:   array_filter([
                 'type'          => $payload['template_code'] ?? null,
                 'event_id'      => $payload['event_id'] ?? null,

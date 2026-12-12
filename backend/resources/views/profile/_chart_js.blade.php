@@ -112,8 +112,8 @@
 					data: { datasets: [{
 						data: pts, parsing: { xAxisKey: 'x', yAxisKey: 'ty' },
 						borderColor: '#E7612F', borderWidth: 2, tension: 0.25, fill: false,
-						pointStyle: function (c) { var k = kindOf(c); return k === 'adjust' ? 'rectRot' : (k === 'revert' ? 'crossRot' : (k === 'confirm' ? 'rect' : 'circle')); },
-						pointRadius: function (c) { var k = kindOf(c); return (k === 'game' && !isLevel(c)) ? 2.5 : (k === 'adjust' ? 7 : 6); },
+						pointStyle: function (c) { var k = kindOf(c); return k === 'adjust' ? 'rectRot' : (k === 'recalc' ? 'triangle' : (k === 'revert' ? 'crossRot' : (k === 'confirm' ? 'rect' : 'circle'))); },
+						pointRadius: function (c) { var k = kindOf(c); return (k === 'game' && !isLevel(c)) ? 2.5 : ((k === 'adjust' || k === 'recalc') ? 7 : 6); },
 						pointHoverRadius: function (c) { return (isMs(c) || isLevel(c)) ? 8 : 5; },
 						pointHitRadius: 16,
 						pointBackgroundColor: function (c) {

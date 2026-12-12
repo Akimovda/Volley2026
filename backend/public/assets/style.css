@@ -8666,7 +8666,7 @@ body.dark .pdash-tl-row { border-top-color: rgba(255,255,255,.1); }
 .pdash-tl-delta.is-down { color: #dc2626; }
 body.dark .pdash-tl-delta.is-up { color: #4ade80; }
 body.dark .pdash-tl-delta.is-down { color: #f87171; }
-.pdash-tl-row.is-start .pdash-tl-main, .pdash-tl-row.is-adjust .pdash-tl-main, .pdash-tl-row.is-confirm .pdash-tl-main, .pdash-tl-row.is-revert .pdash-tl-main { font-style: normal; }
+.pdash-tl-row.is-start .pdash-tl-main, .pdash-tl-row.is-adjust .pdash-tl-main, .pdash-tl-row.is-confirm .pdash-tl-main, .pdash-tl-row.is-revert .pdash-tl-main, .pdash-tl-row.is-recalc .pdash-tl-main { font-style: normal; }
 .pdash-raise-h { font-size: 1.5rem; margin: 1.2rem 0 .6rem; text-align: left; }
 .pdash-chart-nearby { text-align: left; }
 @media (max-width: 575px) {

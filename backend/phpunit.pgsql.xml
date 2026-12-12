@@ -31,6 +31,7 @@
             <file>tests/Feature/ProfileSettingsTest.php</file>
             <file>tests/Feature/OrganizerBecomeTest.php</file>
             <file>tests/Feature/PlayerDashboardTest.php</file>
+            <file>tests/Feature/RatingRecalcAnnouncerTest.php</file>
             <file>tests/Feature/BroadcastImageUploadTest.php</file>
             <file>tests/Feature/BroadcastAudienceFiltersTest.php</file>
             <file>tests/Feature/BrandOrganizerAccessTest.php</file>

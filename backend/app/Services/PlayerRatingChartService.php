@@ -69,6 +69,11 @@ class PlayerRatingChartService
             $last = $after;
         }
 
+        foreach (DB::table('player_rating_recalcs')->where('user_id', $user->id)->where('direction', $dir)->orderBy('id')->get() as $rc) {
+            $series[] = ['ts' => Carbon::parse($rc->applied_at, 'UTC')->timestamp, 'r' => round((float) $rc->rating_after, 2), 'seq' => $seq++, 'kind' => 'recalc', 'ev' => null,
+                'ms' => __('dashboard.ms_recalc', ['a' => number_format((float) $rc->rating_before, 2, '.', ''), 'b' => number_format((float) $rc->rating_after, 2, '.', '')])];
+        }
+
         usort($series, fn ($x, $y) => [$x['ts'], $x['seq']] <=> [$y['ts'], $y['seq']]);
 
         // «confirm» без собственного рейтинга берёт значение предыдущей точки
@@ -277,6 +282,14 @@ class PlayerRatingChartService
             }
             $first = false;
             $rows[] = ['ts' => $ts, 'seq' => $seq++, 'kind' => $kind, 'date' => $fmtDate($ts), 'title' => $title, 'sub' => null, 'delta' => null, 'up' => null];
+        }
+
+        foreach (DB::table('player_rating_recalcs')->where('user_id', $user->id)->where('direction', $dir)->orderBy('id')->get() as $rc) {
+            $ts = Carbon::parse($rc->applied_at, 'UTC')->timestamp;
+            $d = round((float) $rc->rating_after - (float) $rc->rating_before, 2);
+            $rows[] = ['ts' => $ts, 'seq' => $seq++, 'kind' => 'recalc', 'date' => $fmtDate($ts),
+                'title' => __('dashboard.tl_recalc', ['a' => number_format((float) $rc->rating_before, 2, '.', ''), 'b' => number_format((float) $rc->rating_after, 2, '.', '')]),
+                'sub' => null, 'delta' => $d == 0 ? null : (($d > 0 ? '+' : '−') . number_format(abs($d), 2, '.', '')), 'up' => $d == 0 ? null : $d > 0];
         }
 
         usort($rows, fn ($x, $y) => [$y['ts'], $y['seq']] <=> [$x['ts'], $x['seq']]);

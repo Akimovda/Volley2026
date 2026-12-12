@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RecalculateRatingsHistory extends Command
 {
-    protected $signature = 'ratings:recalc-history {--apply : применить (без флага — dry-run с откатом)} {--report= : путь к файлу отчёта (dry-run)}';
+    protected $signature = 'ratings:recalc-history {--apply : применить (без флага — dry-run с откатом)} {--report= : путь к файлу отчёта (dry-run)} {--no-notify : при --apply не слать уведомления (записи «Пересчёт рейтинга» в ленту — всё равно)}';
     protected $description = 'Пересчитать рейтинги игроков (OpenSkill → 1.00–7.00) по истории матчей; без --apply — dry-run с отчётом';
 
     public function handle(TournamentOpenSkillService $service): int
@@ -30,7 +30,10 @@ class RecalculateRatingsHistory extends Command
             $report = $this->buildReport($cur['rows'], $cur['stats'], $legacy, $noRel);
             $res = ['matches' => $cur['stats']['matches'], 'players' => $cur['rows']->count()];
         } else {
+            $before = \App\Services\RatingRecalcAnnouncer::snapshot();
             $res = $service->rebuildAll(false, null, true);
+            $ann = app(\App\Services\RatingRecalcAnnouncer::class)->announce($before, !$this->option('no-notify'));
+            $this->info("Лента «Пересчёт рейтинга»: записей {$ann['changed']}; уведомлений {$ann['notified']} (повышение {$ann['up']}, понижение {$ann['down']})");
         }
 
         $this->info(($apply ? 'ПРИМЕНЕНО' : 'DRY-RUN (откат)') . ": матчей {$res['matches']}, игроков с рейтингом из игр {$res['players']}");

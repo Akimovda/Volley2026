@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\LevelScaleService;
+use App\Services\PlayerRatingService as P;
+use App\Services\RatingRecalcAnnouncer;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\PgsqlTestCase;
+
+/** Итоги пересчёта рейтингов: запись в ленту/график и уведомления о смене уровня. */
+class RatingRecalcAnnouncerTest extends PgsqlTestCase
+{
+    private function player(array $attrs = []): User
+    {
+        return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => now()->subYears(30)->toDateString(), 'classic_level' => null, 'beach_level' => null, 'city_id' => null], $attrs));
+    }
+
+    private function recalc(User $u, string $dir, float $before, float $after, bool $notify = true): array
+    {
+        DB::table('users')->where('id', $u->id)->update(["{$dir}_rating" => $before]);
+        $snap = RatingRecalcAnnouncer::snapshot();
+        DB::table('users')->where('id', $u->id)->update(["{$dir}_rating" => $after]);
+
+        return app(RatingRecalcAnnouncer::class)->announce($snap, $notify);
+    }
+
+    private function notes(User $u)
+    {
+        return DB::table('user_notifications')->where('user_id', $u->id)->where('type', 'rating_recalculated')->get();
+    }
+
+    public function test_level_up_is_recorded_and_notified_with_congratulation(): void
+    {
+        $u = $this->player();
+        $to = (float) LevelScaleService::platformRatingFrom(4);
+        $res = $this->recalc($u, 'classic', $to - 0.10, $to + 0.05);
+        $this->assertSame(1, $res['changed']);
+        $this->assertSame(1, $res['up']);
+        $this->assertDatabaseHas('player_rating_recalcs', ['user_id' => $u->id, 'direction' => 'classic', 'notified' => true]);
+        $n = $this->notes($u)->first();
+        $this->assertNotNull($n);
+        $this->assertStringContainsString('поздравляем', $n->title);
+        $this->assertStringContainsString(number_format($to - 0.10, 2, '.', '') . ' → ' . number_format($to + 0.05, 2, '.', ''), $n->body);
+        $this->assertStringContainsString('Классика', $n->body);
+        $p = json_decode($n->payload, true);
+        $this->assertStringContainsString('/profile/rating', $p['button_url']);
+        $this->assertSame('Мой рейтинг', $p['button_text']);
+        $this->assertStringNotContainsString('Классика: ', $p['push_title']);
+        $this->assertStringContainsString('→', $p['push_body']);
+    }
+
+    public function test_level_down_text_is_gentle(): void
+    {
+        $u = $this->player();
+        $from = (float) LevelScaleService::platformRatingFrom(4);
+        $this->recalc($u, 'classic', $from + 0.05, $from - 0.10);
+        $n = $this->notes($u)->first();
+        $this->assertNotNull($n);
+        $txt = mb_strtolower($n->title . ' ' . $n->body);
+        foreach (['понижен', 'снижен', 'потерял', 'штраф:'] as $bad) {
+            $this->assertStringNotContainsString($bad, $txt);
+        }
+        $this->assertStringContainsString('это не штраф', $txt);
+        $this->assertStringContainsString('будет расти', $txt);
+        $this->assertStringNotContainsString('Мой рейтинг»', $n->body);
+    }
+
+    public function test_no_notification_without_level_change_but_feed_record_exists(): void
+    {
+        $u = $this->player();
+        $f = (float) LevelScaleService::platformRatingFrom(3);
+        $res = $this->recalc($u, 'classic', $f + 0.10, $f + 0.16);
+        $this->assertSame(1, $res['changed']);
+        $this->assertSame(0, $res['notified']);
+        $this->assertCount(0, $this->notes($u));
+        $this->assertDatabaseHas('player_rating_recalcs', ['user_id' => $u->id, 'notified' => false]);
+    }
+
+    public function test_tiny_change_is_ignored_and_no_notify_flag_only_records(): void
+    {
+        $a = $this->player();
+        $this->assertSame(0, $this->recalc($a, 'classic', 3.00, 3.004)['changed']);
+        $b = $this->player();
+        $f = (float) LevelScaleService::platformRatingFrom(5);
+        $res = $this->recalc($b, 'beach', $f - 0.05, $f + 0.05, false);
+        $this->assertSame(1, $res['changed']);
+        $this->assertCount(0, $this->notes($b));
+    }
+
+    public function test_english_user_gets_english_text(): void
+    {
+        $u = $this->player(['locale' => 'en']);
+        $f = (float) LevelScaleService::platformRatingFrom(4);
+        $this->recalc($u, 'beach', $f - 0.1, $f + 0.1);
+        $n = $this->notes($u)->first();
+        $this->assertStringContainsString('congratulations', $n->title);
+        $this->assertStringContainsString('Beach', $n->body);
+    }
+
+    public function test_feed_and_chart_show_recalc_for_player_without_notification(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.66, 'self', $u);
+        DB::table('player_rating_recalcs')->insert(['user_id' => $u->id, 'direction' => 'classic', 'rating_before' => 3.60, 'rating_after' => 3.66,
+            'notified' => false, 'applied_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $page = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/rating?dir=classic')->assertOk()->getContent();
+        $this->assertStringContainsString('Пересчёт рейтинга · 3.60 → 3.66', $page);
+        $this->assertStringContainsString('+0.06', $page);
+        $json = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/rating/chart?dir=classic')->assertOk()->json();
+        $ms = collect($json['chart']['points'])->pluck('ms')->filter()->implode(' | ');
+        $this->assertStringContainsString('Пересчёт рейтинга · 3.60 → 3.66', $ms);
+        $this->assertContains('recalc', collect($json['chart']['points'])->pluck('k')->all());
+    }
+}
