@@ -835,7 +835,7 @@ class OccurrenceAnnouncementMessageBuilder
         $scope = level_terminology_scope_for_event($event);
         $emoji = fn ($r) => $this->levelEmoji(\App\Services\LevelScaleService::platformLevelForRating((string) $r));
         $label = \App\Services\RatingRangeService::label($min, $max, ['scope' => $scope, 'organizer_id' => (int) ($event->organizer_id ?? 0) ?: null]);
-        $e = $emoji($min ?? $max);
+        $e = $emoji(($min === null || $min === '') ? '1.00' : $min);
 
         return trim($e . ' ' . $label);
     }
