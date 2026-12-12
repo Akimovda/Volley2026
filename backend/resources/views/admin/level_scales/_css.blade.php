@@ -18,6 +18,16 @@
 .ls-sw{position:relative;display:block;width:4.4rem;height:3.6rem;border-radius:.6rem;border:.1rem solid rgba(0,0,0,.35);overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 .2rem rgba(255,255,255,.35)}
 .ls-sw input[type=color]{position:absolute;inset:0;width:100%!important;min-width:0!important;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 body.dark .ls-sw{border-color:rgba(255,255,255,.55)}
+.ls-seg2{display:inline-flex;border:.1rem solid rgba(0,0,0,.3);border-radius:.8rem;overflow:hidden}
+.ls-seg2 button{border:0;background:transparent;color:inherit;padding:.6rem 1rem;font-size:1.3rem;cursor:pointer;white-space:nowrap}
+.ls-seg2 button.on{background:#2a62c9;color:#fff}
+.ls-seg2 button:disabled{cursor:default;opacity:.7}
+.ls-c-view .ls-pill{display:inline-block;min-width:4rem;text-align:center}
+.ls-cw{display:block;font-size:1.1rem;color:#b26a00;margin-top:.2rem}
+.ls-cw[hidden]{display:none}
+body.dark .ls-seg2{border-color:rgba(255,255,255,.4)}
+body.dark .ls-seg2 button.on{background:#E7612F;color:#fff}
+body.dark .ls-cw{color:#ffb74d}
 .ls-ctrl button:disabled,#ls-add:disabled,#ls-del:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:576px){
   .ls-table thead{display:none}
@@ -29,7 +39,15 @@ body.dark .ls-sw{border-color:rgba(255,255,255,.55)}
   .ls-table td.ls-c-n::before{display:none}
   .ls-table td.ls-c-n::after{content:' ·'}
   .ls-table td.ls-c-from{flex:1 1 0}
-  .ls-table td.ls-c-color{flex:1 1 calc(50% - 1rem)}
+  .ls-table td.ls-c-color,.ls-table td.ls-c-text{flex:0 0 auto;display:flex;align-items:center;gap:.4rem}
+  .ls-table td.ls-c-color::before,.ls-table td.ls-c-text::before{margin:0;font-size:1rem}
+  .ls-table td.ls-c-view{flex:0 0 auto;display:block}
+  .ls-table td.ls-c-view::before{display:none}
+  .ls-table td.ls-c-text{flex:0 0 auto}
+  .ls-table tr{align-items:center}
+  .ls-sw{width:3.4rem}
+  .ls-seg2 button{padding:.45rem .55rem;font-size:1.1rem}
+  .ls-c-view .ls-pill{min-width:3.2rem;font-size:1.1rem}
   .ls-table input[type=text],.ls-table input[type=number]{width:100%}
   .ls-scroll{overflow-x:visible}
   body.dark .ls-table tr{border-color:rgba(255,255,255,.18)}

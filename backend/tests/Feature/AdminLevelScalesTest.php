@@ -163,4 +163,20 @@ class AdminLevelScalesTest extends PgsqlTestCase
         $this->actingAs($this->admin())->get(route('admin.apps.edit', $this->svs))->assertOk()
             ->assertSee(route('admin.level_scales.edit', ['type' => 'brand', 'ref' => $this->svs->id]), false);
     }
+
+    public function test_editor_has_background_and_text_switch_and_saves_text_color(): void
+    {
+        $a = $this->admin();
+        $p = $this->payload(3);
+        $p['items'][0]['text_color'] = '#1f2937';
+        $p['items'][1]['text_color'] = '#ffffff';
+        $this->actingAs($a)->post(route('admin.level_scales.update', ['type' => 'brand', 'ref' => $this->svs->id]), $p)->assertSessionHasNoErrors();
+        $items = S::scaleOf('brand', (int) $this->svs->id)['items'];
+        $this->assertSame('#1F2937', $items[0]['text_color']);
+        $this->assertSame('#FFFFFF', $items[1]['text_color']);
+        $html = $this->actingAs($a)->get(route('admin.level_scales.edit', ['type' => 'brand', 'ref' => $this->svs->id]))->assertOk()->getContent();
+        $this->assertStringContainsString('Фон', $html);
+        $this->assertStringContainsString('ls-seg2', $html);        // переключатель «Белый / Тёмный» вместо выбора цвета текста
+        $this->assertStringContainsString('id="ls-contrast"', $html); // предупреждение о контрасте < 3:1
+    }
 }

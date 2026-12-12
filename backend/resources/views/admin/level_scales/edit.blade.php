@@ -11,7 +11,7 @@
             'short_ru' => $i['short_ru'] ?? '', 'short_en' => $i['short_en'] ?? '',
             'color' => $i['color'] ?? '#9E9E9E', 'text_color' => $i['text_color'] ?? '',
         ])->all();
-        $__labels = ['from' => __('levelscales.th_from'), 'ru' => __('levelscales.th_ru'), 'en' => __('levelscales.th_en'), 'short' => __('levelscales.th_short'), 'shortEn' => __('levelscales.th_short_en'), 'color' => __('levelscales.th_color'), 'text' => __('levelscales.th_text')];
+        $__labels = ['from' => __('levelscales.th_from'), 'ru' => __('levelscales.th_ru'), 'en' => __('levelscales.th_en'), 'short' => __('levelscales.th_short'), 'shortEn' => __('levelscales.th_short_en'), 'color' => __('levelscales.th_color'), 'text' => __('levelscales.th_text'), 'view' => __('levelscales.th_view'), 'white' => __('levelscales.text_white'), 'dark' => __('levelscales.text_dark'), 'low' => __('levelscales.contrast_low')];
         $__bindText = old('bindings', collect($bindings)->map(fn ($b) => trim(($b['country_code'] ?: '') . ($b['region_name'] ? ' | ' . $b['region_name'] : '')))->implode("\n"));
     @endphp
 
@@ -39,11 +39,12 @@
             <div class="ramka">
                 <div class="ls-scroll">
                     <table class="ls-table">
-                        <thead><tr><th>#</th><th>{{ __('levelscales.th_from') }}</th><th>{{ __('levelscales.th_ru') }}</th><th>{{ __('levelscales.th_en') }}</th><th>{{ __('levelscales.th_short') }}</th><th>{{ __('levelscales.th_short_en') }}</th><th>{{ __('levelscales.th_color') }}</th><th>{{ __('levelscales.th_text') }}</th></tr></thead>
+                        <thead><tr><th>#</th><th>{{ __('levelscales.th_from') }}</th><th>{{ __('levelscales.th_ru') }}</th><th>{{ __('levelscales.th_en') }}</th><th>{{ __('levelscales.th_short') }}</th><th>{{ __('levelscales.th_short_en') }}</th><th>{{ __('levelscales.th_color') }}</th><th>{{ __('levelscales.th_text') }}</th><th>{{ __('levelscales.th_view') }}</th></tr></thead>
                         <tbody id="ls-rows"></tbody>
                     </table>
                 </div>
                 <div class="f-13 ls-warn" id="ls-dup" hidden>{{ __('levelscales.dup_warn_js') }}</div>
+                <div class="f-13 ls-warn" id="ls-contrast" hidden>{{ __('levelscales.contrast_warn') }}</div>
             </div>
 
             <div class="ramka">
@@ -109,7 +110,13 @@
         var LABELS = @json($__labels);
         var items = @json($__items), RO = @json($readonly), MAXL = {{ \App\Services\LevelScaleService::MAX_LEVELS }};
         var band = document.getElementById('ls-band'), rows = document.getElementById('ls-rows');
-        var STEP = 0.05;
+        var STEP = 0.05, WHITE = '#ffffff', DARK = '#1f2937';
+        function rgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16); return isNaN(n) ? [255, 255, 255] : [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+        function dist(a, b) { return Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2); }
+        function nearestText(c) { if (!c) return WHITE; var v = rgb(c); return dist(v, rgb(WHITE)) <= dist(v, rgb(DARK)) ? WHITE : DARK; }
+        function lum(c) { var v = rgb(c).map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+        function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+        items.forEach(function (it) { it.text_color = nearestText(it.text_color); });
         function r2(v) { return Math.round(v * 100) / 100; }
         function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
         function textOn(i) { return items[i].text_color || '#ffffff'; }
@@ -125,7 +132,8 @@
                     + '<td data-label="' + L.ru + '">' + fld('name_ru', 'text', ' maxlength="60" required') + '</td><td data-label="' + L.en + '">' + fld('name_en', 'text', ' maxlength="60"') + '</td>'
                     + '<td data-label="' + L.short + '">' + fld('short_ru', 'text', ' maxlength="20"') + '</td><td data-label="' + L.shortEn + '">' + fld('short_en', 'text', ' maxlength="20"') + '</td>'
                     + '<td class="ls-c-color" data-label="' + L.color + '">' + sw(i, 'color', it.color || '#9e9e9e', d) + '</td>'
-                    + '<td class="ls-c-color" data-label="' + L.text + '">' + sw(i, 'text_color', it.text_color || '#ffffff', d) + '</td>';
+                    + '<td class="ls-c-text" data-label="' + L.text + '"><div class="ls-seg2" role="group"><button type="button" class="' + (it.text_color === WHITE ? 'on' : '') + '" data-i="' + i + '" data-t="' + WHITE + '"' + d + '>' + L.white + '</button><button type="button" class="' + (it.text_color === DARK ? 'on' : '') + '" data-i="' + i + '" data-t="' + DARK + '"' + d + '>' + L.dark + '</button></div><input type="hidden" name="items[' + i + '][text_color]" data-i="' + i + '" data-t-input="1" value="' + esc(it.text_color) + '"></td>'
+                    + '<td class="ls-c-view" data-label="' + L.view + '"><span class="ls-pill" data-view="' + i + '"></span><span class="ls-cw" data-cw="' + i + '" hidden>' + L.low + '</span></td>';
                 rows.appendChild(tr);
             });
         }
@@ -151,9 +159,21 @@
             document.getElementById('ls-count').textContent = items.length;
             var add = document.getElementById('ls-add'), del = document.getElementById('ls-del');
             if (add) add.disabled = items.length >= MAXL; if (del) del.disabled = items.length <= 2;
-            renderSide();
+            renderSide(); renderViews();
         }
         function levelFor(v) { var f = items[0]; items.forEach(function (it) { if (parseFloat(it.rating_from) <= v + 1e-9) f = it; }); return f; }
+        function renderViews() {
+            var any = false;
+            items.forEach(function (it, i) {
+                var pill = rows.querySelector('[data-view="' + i + '"]'), cw = rows.querySelector('[data-cw="' + i + '"]');
+                if (pill) { pill.textContent = it.short_ru || it.name_ru || '—'; pill.style.background = it.color; pill.style.color = it.text_color; }
+                var low = contrast(it.color || '#999999', it.text_color) < 3; if (cw) cw.hidden = !low; if (low) any = true;
+                var btns = rows.querySelectorAll('.ls-seg2 button[data-i="' + i + '"]');
+                Array.prototype.forEach.call(btns, function (b) { b.classList.toggle('on', b.getAttribute('data-t') === it.text_color); });
+                var hid = rows.querySelector('input[data-t-input][data-i="' + i + '"]'); if (hid) hid.value = it.text_color;
+            });
+            document.getElementById('ls-contrast').hidden = !any;
+        }
         function renderSide() {
             var v = parseFloat(document.getElementById('ls-test').value) || 1, it = levelFor(v), i = items.indexOf(it);
             var to = i < items.length - 1 ? r2(parseFloat(items[i + 1].rating_from) - 0.01) : 7;
@@ -164,6 +184,10 @@
             var dup = false; for (var j = 1; j < items.length; j++) if (items[j].name_ru.trim().toLowerCase() === items[j - 1].name_ru.trim().toLowerCase()) dup = true;
             document.getElementById('ls-dup').hidden = !dup;
         }
+        rows.addEventListener('click', function (e) {
+            var b = e.target.closest('.ls-seg2 button'); if (!b || RO) return;
+            items[+b.getAttribute('data-i')].text_color = b.getAttribute('data-t'); renderBand();
+        });
         rows.addEventListener('input', function (e) {
             var t = e.target, i = +t.getAttribute('data-i'), f = t.getAttribute('data-f'); if (f == null) return;
             items[i][f] = t.value; if (t.type === 'color' && t.parentNode) t.parentNode.style.background = t.value; renderBand();
