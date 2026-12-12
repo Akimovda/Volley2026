@@ -161,13 +161,16 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $player = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
         $org = $this->flaggedOrganizerFor($player); // организатор с правом; игрок записан на его игру
         $html = $this->actingAs($org)->get('/org/minors')->assertOk()->getContent();
-        $this->assertStringContainsString('не подтверждён играми', $html);
+        $this->assertStringContainsString('Пока не подтверждено', $html);
+        $this->assertStringContainsString('заявлено 5.00', $html);
+        $this->assertStringContainsString('Подтвердить 5.00', $html);
+        $this->assertStringContainsString('profile/complete?user_id=' . $player->id, $html);
         $this->assertStringContainsString('3.00', $html);
         $this->actingAs($org)->post('/org/minors/confirm-level', ['user_id' => $player->id, 'direction' => 'classic'])->assertRedirect();
         $player->refresh();
         $this->assertSame(5.00, (float) $player->classic_rating_confirmed_value);
         $this->assertSame(5.00, P::effectiveRating($player, 'classic'));
-        $this->assertStringNotContainsString('не подтверждён играми', $this->actingAs($org)->get('/org/minors')->getContent());
+        $this->assertStringNotContainsString('Пока не подтверждено', $this->actingAs($org)->get('/org/minors')->getContent());
     }
 
     public function test_organizer_without_right_cannot_confirm(): void
