@@ -144,7 +144,13 @@ body.dark .gradient-marker-line,
 	background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' x='0px' y='0px' viewBox='0 0 471.098 471.098' style='enable-background:new 0 0 471.098 471.098;' xml:space='preserve'%3e%3cpath d='M403.288,153.454L111.732,45.741v-21.27C111.732,10.961,100.779,0,87.261,0C73.743,0,62.79,10.961,62.79,24.471v422.156 c0,13.51,10.952,24.471,24.471,24.471c13.518,0,24.471-10.961,24.471-24.471V275.555l291.557-107.699 c3.012-1.113,5.019-3.981,5.019-7.2C408.307,157.436,406.3,154.57,403.288,153.454z' fill='%23E7612F'/%3e%3c/svg%3e");
 	transform: scaleX(-1);
 }
-	
+
+/* Кнопки голоса: цвет уровня шкалы, номер уровня */
+.lv-vote-row { gap: .6rem; }
+.lv-vote-btn { width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 0; cursor: pointer; font-weight: 700; font-size: 1.5rem; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.65); line-height: 1; padding: 0; }
+.lv-vote-btn.is-mine { outline: 2px solid var(--cd, #2967BA); outline-offset: 2px; }
+.lv-vote-btn:hover { filter: brightness(1.08); }
+body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 		</style>
 	</x-slot>
 	
@@ -536,151 +542,8 @@ body.dark .gradient-marker-line,
                 @endif
 
                 {{-- ===== ОЦЕНКА УРОВНЯ ===== --}}
-                @php
-				$levelEmojis = [1=>"⚪️",2=>"🟡",3=>"🟠",4=>"🔵",5=>"🟣",6=>"🔴",7=>"⚫️"];
-				$levelColors = [1=>"#e5e7eb",2=>"#fbbf24",3=>"#f97316",4=>"#3b82f6",5=>"#a855f7",6=>"#ef4444",7=>"#1f2937"];
-                @endphp
-				
-                <div class="ramka">
-                    <h2 class="-mt-05 h2-ico"><x-ico name="chart" size="1.2em" /> Оценка уровня игроками</h2>
-                    <div class="row">
-						
-                        {{-- КЛАССИКА --}}
-                        <div class="col-md-6">
-                            <div class="card">
-                                <p class="b-600 mb-1">Классический волейбол</p>
-								
-                                @if(auth()->check() && !$isSelf)
-                                <form method="POST" action="{{ route('user.vote', $user->id) }}">
-                                    @csrf
-                                    <input type="hidden" name="direction" value="classic">
-                                    <div class="f-16">
-                                        @if($myClassicVote) Ваша оценка: <strong>{{ $myClassicVote }}</strong> {{ $levelEmojis[$myClassicVote] }}
-                                        @else Выберите уровень: @endif
-									</div>									
-                                    <div class="text-center d-flex flex-wrap gap-1 mb-2 mt-2">
-                                        @foreach($levelEmojis as $lvl => $emoji)
-                                        <button type="submit" name="level" value="{{ $lvl }}"
-										class="btn btn-small {{ $myClassicVote == $lvl ? '' : 'btn-secondary' }}"
-										title="{{ $lvl }} — {{ level_name($lvl, $levelScope) }}"
-										style="font-size:2rem; padding: 0.6rem; {{ $myClassicVote == $lvl ? 'outline: 2px solid var(--cd)' : '' }}">
-                                            {{ $emoji }}
-										</button>
-                                        @endforeach
-									</div>
+                @include('user._level_votes', ['user' => $user, 'isSelf' => $isSelf, 'levelScope' => $levelScope, 'classicVotes' => $classicVotes, 'beachVotes' => $beachVotes, 'classicAvg' => $classicAvg, 'beachAvg' => $beachAvg, 'myClassicVote' => $myClassicVote, 'myBeachVote' => $myBeachVote])
 
-								</form>
-                                @elseif($isSelf)
-                                <div class="mb-1">Нельзя оценивать себя</div>
-                                @else
-                                <div class="mb-1"><a href="{{ route('login') }}">Войдите</a> чтобы оценить</div>
-                                @endif
-								
-                                {{-- Полоска с указателем --}}
-                                @if($classicAvg !== null)
-                                @php
-								$pct = (($classicAvg - 1) / 6) * 100;
-								$colorIdx = (int)round($classicAvg);
-								$colorIdx = max(1, min(7, $colorIdx));
-                                @endphp
-
-<div class="">
-    <div class="d-flex between mb-1 f-16">
-        <span><span class="b-600 cd">{{ $classicVotes->count() }}</span> {{ trans_choice('оценка|оценки|оценок', $classicVotes->count()) }}</span>
-        <span>Средняя: <span class="b-600 cd">{{ $classicAvg }}</span></span>
-    </div>
-    
-    <div class="gradient-indicator">
-        {{-- Полоска --}}
-        <div class="gradient-bar">
-            @foreach($levelColors as $lvl => $color)
-                <div style="flex:1; background:{{ $color }};"></div>
-            @endforeach
-        </div>
-        
-        {{-- Затемняющий слой (кинь один из классов в зависимости от темы) --}}
-        <div class="gradient-overlay-light" style="left: {{ $pct }}%;"></div>
-        {{-- Или для тёмной темы: <div class="gradient-overlay-dark" style="left: {{ $pct }}%;"></div> --}}
-        
-        {{-- Вертикальная черта --}}
-        <div class="gradient-marker" style="left: {{ $pct }}%;">
-            <div class="gradient-marker-line"></div>
-        </div>
-    </div>
-</div>
-                                @else
-                                <div class="mt-1">Оценок пока нет</div>
-                                @endif
-							</div>
-						</div>
-						
-                        {{-- ПЛЯЖ --}}
-<div class="col-md-6">
-    <div class="card">
-        <p class="b-600 mb-1">Пляжный волейбол</p>
-        
-        @if(auth()->check() && !$isSelf)
-        <form method="POST" action="{{ route('user.vote', $user->id) }}">
-            @csrf
-            <input type="hidden" name="direction" value="beach">
-            <div class="f-16">
-                @if($myBeachVote) Ваша оценка: <strong>{{ $myBeachVote }}</strong> {{ $levelEmojis[$myBeachVote] }}
-                @else Выберите уровень @endif
-            </div>                                    
-            <div class="text-center d-flex flex-wrap gap-1 mb-2 mt-2">
-                @foreach($levelEmojis as $lvl => $emoji)
-                <button type="submit" name="level" value="{{ $lvl }}"
-                class="btn btn-small {{ $myBeachVote == $lvl ? '' : 'btn-secondary' }}"
-                title="{{ $lvl }} — {{ level_name($lvl, $levelScope) }}"
-                style="font-size:2rem; padding: 0.6rem; {{ $myBeachVote == $lvl ? 'outline: 2px solid var(--cd)' : '' }}">
-                    {{ $emoji }}
-                </button>
-                @endforeach
-            </div>
-        </form>
-        @elseif($isSelf)
-        <div class="mb-1">Нельзя оценивать себя</div>
-        @else
-        <div class="mb-1"><a href="{{ route('login') }}">Войдите</a> чтобы оценить</div>
-        @endif
-        
-        @if($beachAvg !== null)
-        @php
-        $pctB = (($beachAvg - 1) / 6) * 100;
-        @endphp
-        
-        <div class="">
-            <div class="d-flex between f-16 mb-1">
-                <span><span class="b-600 cd">{{ $beachVotes->count() }}</span> {{ trans_choice('оценка|оценки|оценок', $beachVotes->count()) }}</span>
-                <span>Средняя: <span class="b-600 cd">{{ $beachAvg }}</span></span>
-            </div>
-            
-            <div class="gradient-indicator">
-                {{-- Полоска --}}
-                <div class="gradient-bar">
-                    @foreach($levelColors as $lvl => $color)
-                        <div style="flex:1; background:{{ $color }};"></div>
-                    @endforeach
-                </div>
-                
-                {{-- Затемняющий слой --}}
-                <div class="gradient-overlay-light" style="left: {{ $pctB }}%;"></div>
-                
-                {{-- Флажок-указатель --}}
-                <div class="gradient-marker" style="left: {{ $pctB }}%;">
-                    <div class="gradient-marker-line"></div>
-                </div>
-            </div>
-        </div>
-        @else
-        <div class="mt-1">Оценок пока нет</div>
-        @endif
-    </div>
-</div>
-						
-					</div>
-				</div>
-				
                 {{-- Турнирная статистика --}}
                 @php
                     $tStats = \App\Models\PlayerTournamentStats::where('user_id', $user->id)
@@ -755,7 +618,7 @@ body.dark .gradient-marker-line,
                     <div class="ts-tab-pane" id="ts-pane-beach">
                         @if($careerBeach && $careerBeach->total_matches > 0)
                         <div class="card p-3 mb-3">
-                            <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="sun" /> Итого</div>
+                            <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="sun" /> Пляж · Итого</div>
                             <div class="stat-grid">
                                 @php $rBeach = $user->beach_rating; $pBeach = (bool) ($user->beach_rating_provisional ?? false); @endphp
                                 @if($rBeach !== null)
@@ -843,7 +706,7 @@ body.dark .gradient-marker-line,
                     <div class="ts-tab-pane" id="ts-pane-classic"@if($hasBeach) style="display:none"@endif>
                         @if($careerClassic && $careerClassic->total_matches > 0)
                         <div class="card p-3 mb-3">
-                            <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="ball" /> Итого</div>
+                            <div class="f-13 b-600 mb-2" style="opacity:.6"><x-ico name="ball" /> Классика · Итого</div>
                             <div class="stat-grid">
                                 @php $rClassic = $user->classic_rating; $pClassic = (bool) ($user->classic_rating_provisional ?? false); @endphp
                                 @if($rClassic !== null)
