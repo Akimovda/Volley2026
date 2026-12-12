@@ -125,9 +125,7 @@
 			<script>
 			(function () {
 				var data = @json($data);
-				window.PdashChart.load(function (err) {
-					if (!err) window.PdashChart.draw(data, document.getElementById('pdash-chart-canvas'));
-				});
+				window.PdashChart.show(data, document.getElementById('pdash-chart-canvas'));
 			})();
 			</script>
 		@endif

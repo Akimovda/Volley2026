@@ -1,10 +1,11 @@
 {{-- Общий JS графика рейтинга (дашборд /profile и /profile/rating): window.PdashChart.load(cb) подгружает Chart.js, .draw(data, canvas) рисует и возвращает экземпляр --}}
 <script>
 (function () {
-			var CHART_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+			var CHART_SRC = '/assets/vendor/chart-4.4.0.umd.min.js';   // локальная копия Chart.js (без CDN: у части игроков jsdelivr недоступен)
+			var errText = @json(__('dashboard.chart_error'));
 			var waiting = null;
 
-			// Chart.js — тот же, что на /user/{id}; подгружаем при первом открытии окна
+			// Chart.js — локальный файл (тот же, что на /user/{id}); подгружаем при первом открытии окна
 			function loadChart(cb) {
 				if (window.Chart) { cb(false); return; }
 				if (waiting) { waiting.push(cb); return; }
@@ -154,6 +155,29 @@
 				return chart;
 			}
 
-			window.PdashChart = { load: loadChart, draw: drawChart };
+			// вместо пустой области — сообщение об ошибке
+			function showError(canvas) {
+				var box = canvas && canvas.parentNode;
+				if (!box) return;
+				box.style.height = 'auto';
+				box.innerHTML = '';
+				var p = document.createElement('p');
+				p.className = 'pdash-chart-empty';
+				p.textContent = errText;
+				box.appendChild(p);
+			}
+
+			// подгрузить Chart.js и нарисовать; при ошибке загрузки или отрисовки — сообщение. onReady(chart) — для destroy при закрытии окна
+			function show(data, canvas, onReady) {
+				loadChart(function (err) {
+					if (err || !window.Chart) { showError(canvas); return; }
+					try {
+						var c = drawChart(data, canvas);
+						if (onReady) onReady(c);
+					} catch (e) { showError(canvas); }
+				});
+			}
+
+			window.PdashChart = { load: loadChart, draw: drawChart, show: show };
 })();
 </script>

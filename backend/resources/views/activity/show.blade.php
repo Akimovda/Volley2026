@@ -286,7 +286,7 @@
 </x-voll-layout>
 
 @if(count($samples) > 0 || ($hasJumps && $jumpEvents->count() > 0))
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/assets/vendor/chart-4.4.0.umd.min.js"></script>
 <script>
 // Общие данные для обоих графиков
 var _sessionStartUtc = @json($session->started_at ? $session->started_at->timestamp : null);

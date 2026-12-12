@@ -198,7 +198,7 @@
 
 
     <x-slot name="script">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="/assets/vendor/chart-4.4.0.umd.min.js"></script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         const data = @json($monthlyVisits);

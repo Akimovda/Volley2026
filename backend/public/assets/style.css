@@ -8075,6 +8075,21 @@ input[type="range"]::-moz-range-thumb {
 input[type="range"]:active::-moz-range-thumb { transform: scale(1.1); }
 input[type="range"]:disabled:active::-moz-range-thumb { transform: none; }
 
+/* Google: тот же значок, что в настройках (google-icon.svg: белый круг, цветная G) вместо кружка с градиентом */
+.auth-btn-google .auth-icon-circle,
+body.dark .auth-btn-google .auth-icon-circle { background: none; }
+.auth-btn-google .auth-icon-circle img.auth-icon-img {
+	display: block;
+	flex: none;
+	width: 4rem !important;
+	height: 4rem !important;
+	min-width: 4rem;
+	max-width: none !important;
+	object-fit: contain;
+	aspect-ratio: 1 / 1;
+	border-radius: 50%;
+}
+
 /* MAX: настоящий значок (квадрат со скруглением) вместо кружка с градиентом */
 .auth-btn-max .auth-icon-circle,
 body.dark .auth-btn-max .auth-icon-circle,

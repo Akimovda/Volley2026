@@ -154,7 +154,6 @@
 		(function () {
 			var busy = false, chart = null;
 			var errText = @json(__('dashboard.chart_error'));
-			var loadChart = window.PdashChart.load;
 
 			$(document).on('click', '.js-pdash-chart', function () {
 				if (busy) return;
@@ -170,7 +169,7 @@
 								hideScrollbar: false, touch: false, toolbar: false, smallBtn: true, autoFocus: false,
 								animationEffect: 'zoom-in-out', transitionEffect: 'zoom-in-out',
 								baseClass: 'level-info-fancybox pdash-chart-fancybox',
-								afterShow: function () { if (res.chart.games > 0) loadChart(function (err) { if (!err) chart = window.PdashChart.draw(res.chart, document.getElementById('pdash-chart-canvas')); }); },
+								afterShow: function () { if (res.chart.games > 0) window.PdashChart.show(res.chart, document.getElementById('pdash-chart-canvas'), function (c) { chart = c; }); },
 								afterClose: function () { if (chart) { chart.destroy(); chart = null; } }
 							}
 						});
