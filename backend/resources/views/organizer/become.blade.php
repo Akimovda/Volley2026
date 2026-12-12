@@ -12,7 +12,7 @@
             <p class="obc-lead">{{ __('organizer.become_lead') }}</p>
 
             @if ($state === 'ok')
-                <form method="POST" action="{{ route('organizer.become.store') }}" id="obc-form">
+                <form method="POST" action="{{ route('organizer.become.store') }}" id="obc-form" class="form">
                     @csrf
                     <label class="checkbox-item mt-1 mb-2">
                         <input type="checkbox" name="accept_rules" value="1" id="obc-accept">
