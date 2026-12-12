@@ -101,7 +101,6 @@
 		<h2 class="-mt-05">{{ __('admin.bcf_title') }}</h2>
 		@php
 			$__f = fn ($k, $d = '') => old('filter_' . $k, $filters[$k] ?? $d);
-			$__lv = \App\Services\LevelScaleService::levelNumbers();
 		@endphp
 		<div class="row">
 			<div class="col-md-4"><div class="card">
@@ -134,18 +133,9 @@
 				</div>
 			</div></div>
 			@foreach(['classic' => 'bcf_classic', 'beach' => 'bcf_beach'] as $__d => $__lk)
-			<div class="col-md-4"><div class="card">
+			<div class="col-md-6"><div class="card">
 				<label>{{ __('admin.' . $__lk) }}</label>
-				<div class="bc-range">
-					@foreach(['min' => 'bcf_from', 'max' => 'bcf_to'] as $__m => $__mk)
-					<select name="filter_{{ $__d }}_{{ $__m }}" class="form-select">
-						<option value="">{{ __('admin.' . $__mk) }}</option>
-						@foreach($__lv as $__n)
-							<option value="{{ $__n }}" {{ (string) $__f($__d . '_' . $__m) === (string) $__n ? 'selected' : '' }}>{{ $__n }} — {{ level_name($__n) }}</option>
-						@endforeach
-					</select>
-					@endforeach
-				</div>
+				<x-rating-slider :min-name="'filter_' . $__d . '_rating_min'" :max-name="'filter_' . $__d . '_rating_max'" :min="$__f($__d . '_rating_min') ?: null" :max="$__f($__d . '_rating_max') ?: null" :ctx="['scope' => 'standard']" />
 			</div></div>
 			@endforeach
 

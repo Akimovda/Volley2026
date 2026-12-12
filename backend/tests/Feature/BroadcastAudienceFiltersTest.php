@@ -62,16 +62,20 @@ class BroadcastAudienceFiltersTest extends PgsqlTestCase
         $this->assertEqualsCanonicalizing([$adult->id, $old->id, $none->id], $this->match($all, ['filter_exclude_minors' => 1]));
     }
 
-    public function test_levels_ranges(): void
+    public function test_rating_ranges_by_decimal_rating(): void
     {
-        $a = $this->u(['classic_level' => 3, 'beach_level' => 6]);
-        $b = $this->u(['classic_level' => 5, 'beach_level' => null]);
-        $c = $this->u(['classic_level' => null, 'beach_level' => 2]);
+        $a = $this->u(['classic_rating' => 3.40, 'beach_rating' => 6.10]);
+        $b = $this->u(['classic_rating' => 5.00, 'beach_rating' => null]);
+        $c = $this->u(['classic_rating' => null, 'beach_rating' => 2.00]);
         $all = [$a, $b, $c];
-        $this->assertSame([$a->id], $this->match($all, ['filter_classic_min' => 2, 'filter_classic_max' => 4]));
-        $this->assertSame([$b->id], $this->match($all, ['filter_classic_min' => 5]));
-        $this->assertEqualsCanonicalizing([$a->id], $this->match($all, ['filter_beach_min' => 5]));
-        $this->assertSame([$c->id], $this->match($all, ['filter_beach_max' => 3]));
+        $this->assertSame([$a->id], $this->match($all, ['filter_classic_rating_min' => '2.00', 'filter_classic_rating_max' => '4.50']));
+        $this->assertSame([$b->id], $this->match($all, ['filter_classic_rating_min' => '5']));
+        $this->assertSame([$a->id], $this->match($all, ['filter_beach_rating_min' => '5,5']));
+        $this->assertSame([$c->id], $this->match($all, ['filter_beach_rating_max' => '3.00']));
+        // границы включительны; без рейтинга в направлении — не попадает
+        $this->assertSame([$a->id], $this->match($all, ['filter_classic_rating_min' => '3.40', 'filter_classic_rating_max' => '3.40']));
+        $this->assertSame(['classic_rating_min' => 2.5], F::normalize(['filter_classic_rating_min' => '2,5']));
+        $this->assertSame([], F::normalize(['filter_classic_rating_min' => '', 'filter_beach_rating_max' => 'abc']));
     }
 
     public function test_premium_yes_no(): void
@@ -124,7 +128,7 @@ class BroadcastAudienceFiltersTest extends PgsqlTestCase
     {
         $admin = $this->makeUser(['role' => 'admin', 'profile_completed_at' => now()]);
         $html = $this->actingAs($admin)->withHeader('Accept-Language', 'ru')->get(route('admin.broadcasts.create'))->assertOk()->getContent();
-        foreach (['filter_city', 'filter_role', 'filter_gender', 'filter_age_min', 'filter_classic_min', 'filter_beach_max', 'filter_premium', 'filter_reg_within', 'filter_no_reg_days', 'filter_joined_from', 'filter_has_push', 'filter_exclude_minors'] as $name) {
+        foreach (['filter_city', 'filter_role', 'filter_gender', 'filter_age_min', 'filter_classic_rating_min', 'filter_beach_rating_max', 'filter_premium', 'filter_reg_within', 'filter_no_reg_days', 'filter_joined_from', 'filter_has_push', 'filter_exclude_minors'] as $name) {
             $this->assertStringContainsString('name="' . $name . '"', $html);
         }
         $this->assertStringContainsString('class="ramka bc-actions"', $html);
@@ -134,9 +138,10 @@ class BroadcastAudienceFiltersTest extends PgsqlTestCase
     public function test_preview_audience_endpoint_counts_with_new_filters(): void
     {
         $admin = $this->makeUser(['role' => 'admin', 'profile_completed_at' => now()]);
-        $this->u(['gender' => 'f', 'classic_level' => 4]);
-        $r = $this->actingAs($admin)->postJson(route('admin.broadcasts.preview_audience'), ['filter_gender' => 'f', 'filter_classic_min' => 4, 'filter_classic_max' => 4])->assertOk();
+        $this->u(['gender' => 'f', 'classic_rating' => 4.00]);
+        $r = $this->actingAs($admin)->postJson(route('admin.broadcasts.preview_audience'), ['filter_gender' => 'f', 'filter_classic_rating_min' => '3.50', 'filter_classic_rating_max' => '4.50'])->assertOk();
         $this->assertGreaterThanOrEqual(1, $r->json('count'));
         $this->actingAs($admin)->postJson(route('admin.broadcasts.preview_audience'), ['filter_role' => 'hacker'])->assertStatus(422);
+        $this->actingAs($admin)->postJson(route('admin.broadcasts.preview_audience'), ['filter_classic_rating_min' => '9'])->assertStatus(422);
     }
 }

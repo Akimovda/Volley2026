@@ -18,7 +18,8 @@ class BroadcastAudienceFilters
     /** Правила валидации (ключи формы filter_*). */
     public static function rules(): array
     {
-        $lvl = ['nullable', 'integer', 'min:1', 'max:' . \App\Services\LevelScaleService::PLATFORM_LEVELS];
+        // рейтинг игрока 1.00–7.00 (поля ползунка допускают запятую: «2,5»)
+        $rat = ['nullable', 'regex:/^[1-7]([.,]\d{1,2})?$/'];
 
         return [
             'filter_city'          => ['nullable', 'string', 'max:255'],
@@ -30,10 +31,10 @@ class BroadcastAudienceFilters
             'filter_gender'        => ['nullable', 'string', 'in:' . implode(',', self::GENDERS)],
             'filter_age_min'       => ['nullable', 'integer', 'min:0', 'max:120'],
             'filter_age_max'       => ['nullable', 'integer', 'min:0', 'max:120'],
-            'filter_classic_min'   => $lvl,
-            'filter_classic_max'   => $lvl,
-            'filter_beach_min'     => $lvl,
-            'filter_beach_max'     => $lvl,
+            'filter_classic_rating_min' => $rat,
+            'filter_classic_rating_max' => $rat,
+            'filter_beach_rating_min'   => $rat,
+            'filter_beach_rating_max'   => $rat,
             'filter_premium'       => ['nullable', 'string', 'in:yes,no'],
             'filter_reg_within'    => ['nullable', 'integer', 'min:1', 'max:3650'],
             'filter_no_reg_days'   => ['nullable', 'integer', 'min:1', 'max:3650'],
@@ -56,10 +57,10 @@ class BroadcastAudienceFilters
             'gender'         => self::str($data['filter_gender'] ?? null),
             'age_min'        => self::int($data['filter_age_min'] ?? null),
             'age_max'        => self::int($data['filter_age_max'] ?? null),
-            'classic_min'    => self::int($data['filter_classic_min'] ?? null),
-            'classic_max'    => self::int($data['filter_classic_max'] ?? null),
-            'beach_min'      => self::int($data['filter_beach_min'] ?? null),
-            'beach_max'      => self::int($data['filter_beach_max'] ?? null),
+            'classic_rating_min' => self::rating($data['filter_classic_rating_min'] ?? null),
+            'classic_rating_max' => self::rating($data['filter_classic_rating_max'] ?? null),
+            'beach_rating_min'   => self::rating($data['filter_beach_rating_min'] ?? null),
+            'beach_rating_max'   => self::rating($data['filter_beach_rating_max'] ?? null),
             'premium'        => self::str($data['filter_premium'] ?? null),
             'reg_within'     => self::int($data['filter_reg_within'] ?? null),
             'no_reg_days'    => self::int($data['filter_no_reg_days'] ?? null),
@@ -120,11 +121,12 @@ class BroadcastAudienceFilters
         }
 
         foreach (['classic', 'beach'] as $dir) {
-            if (isset($f[$dir . '_min'])) {
-                $q->where('users.' . $dir . '_level', '>=', (int) $f[$dir . '_min']);
+            // диапазон рейтинга 1.00–7.00 (как ползунок допуска на мероприятиях); у игрока без рейтинга в этом направлении — не попадает
+            if (isset($f[$dir . '_rating_min'])) {
+                $q->where('users.' . $dir . '_rating', '>=', (float) $f[$dir . '_rating_min']);
             }
-            if (isset($f[$dir . '_max'])) {
-                $q->where('users.' . $dir . '_level', '<=', (int) $f[$dir . '_max']);
+            if (isset($f[$dir . '_rating_max'])) {
+                $q->where('users.' . $dir . '_rating', '<=', (float) $f[$dir . '_rating_max']);
             }
         }
 
@@ -162,6 +164,17 @@ class BroadcastAudienceFilters
         $v = is_string($v) ? trim($v) : null;
 
         return $v === '' ? null : $v;
+    }
+
+    /** Рейтинг 1.00–7.00 из поля формы («2,5» → 2.5); пусто/мусор — null. */
+    private static function rating(mixed $v): ?float
+    {
+        $v = is_string($v) || is_numeric($v) ? str_replace(',', '.', trim((string) $v)) : '';
+        if ($v === '' || !is_numeric($v)) {
+            return null;
+        }
+
+        return round(min(7.0, max(1.0, (float) $v)), 2);
     }
 
     private static function int(mixed $v): ?int
