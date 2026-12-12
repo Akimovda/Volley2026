@@ -86,7 +86,8 @@ class ProfileSettingsTest extends PgsqlTestCase
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
         $this->assertStringContainsString('Личные данные', $html);
         $this->assertStringContainsString('Петров Иван', $html);
-        $this->assertStringContainsString('Мужчина · 21 год', $html);
+        $plain = preg_replace('~\s+~u', ' ', preg_replace('~<[^>]+>~', '', $html));
+        $this->assertStringContainsString('Мужчина · 21 год', $plain);
         $this->assertStringContainsString('+7 916 364-18-14', $html);
         foreach (['Фамилия Имя:', 'Город:', 'Возраст:', 'Пол:', 'Телефон:', 'Почта:'] as $label) {
             $this->assertStringNotContainsString($label, $html);
