@@ -170,7 +170,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
     public function test_empty_direction_shows_empty_state_with_cta(): void
     {
         $html = $this->withHeader('Accept-Language', 'ru')->get('/players/rating?direction=beach')->assertOk()->getContent();
-        $this->assertStringContainsString('Рейтинг по пляжу появится после первых турниров с результатами', $html);
+        $this->assertStringContainsString('Рейтинг по пляжному волейболу появится после первых турниров с результатами', $html);
         $this->assertStringContainsString('Ближайшие пляжные турниры', $html);
         $this->assertStringContainsString('direction=beach&amp;format=tournament', $html);
         $this->assertStringContainsString('data-target="rating-rules-modal"', $html);
