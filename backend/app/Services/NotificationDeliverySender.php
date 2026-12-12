@@ -235,6 +235,26 @@ final class NotificationDeliverySender
         }
 
         if ($rich['image_url'] !== '') {
+            // Подпись к фото в Telegram — не больше 1024 символов: длинный текст (рассылки) идёт отдельным сообщением
+            // под фото вместе с кнопкой, иначе sendPhoto отвечает 400 «message caption is too long».
+            if (mb_strlen($text) > 1024) {
+                $photo = $this->postTelegram($token, 'sendPhoto', array_filter([
+                    'chat_id'           => $chatId,
+                    'message_thread_id' => $threadId,
+                    'photo'             => $rich['image_url'],
+                ], fn ($v) => $v !== null));
+                if (!$photo->ok() || !($photo->json()['ok'] ?? false)) {
+                    throw new \RuntimeException('Telegram sendPhoto HTTP ' . $photo->status() . ': ' . $photo->body());
+                }
+                $image = '';
+            } else {
+                $image = $rich['image_url'];
+            }
+        } else {
+            $image = '';
+        }
+
+        if ($image !== '') {
             $resp = $this->postTelegram($token, 'sendPhoto',
                 array_filter([
                     'chat_id'      => $chatId,
@@ -376,7 +396,7 @@ final class NotificationDeliverySender
             if ($uploadUrl === '') {
                 throw new \RuntimeException('upload server: ' . json_encode($srv['error'] ?? $srv, JSON_UNESCAPED_UNICODE));
             }
-            $up = Http::timeout(30)->attach('photo', $file->body(), 'image.jpg')->post($uploadUrl)->json();
+            $up = Http::timeout(30)->attach('photo', $file->body(), 'image.jpg', ['Content-Type' => 'image/jpeg'])->post($uploadUrl)->json();
             if (empty($up['photo']) || empty($up['server']) || empty($up['hash'])) {
                 throw new \RuntimeException('upload: ' . json_encode($up, JSON_UNESCAPED_UNICODE));
             }

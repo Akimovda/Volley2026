@@ -22,14 +22,14 @@ class BroadcastImageDeliveryTest extends PgsqlTestCase
         config(['services.vk.community_token' => 'vk-token', 'services.max.bot_token' => 'max-token', 'services.max.api_base_url' => 'https://max.test']);
     }
 
-    private function delivery(string $channel, array $userAttrs): int
+    private function delivery(string $channel, array $userAttrs, string $body = 'Текст'): int
     {
         $u = $this->makeUser($userAttrs);
 
         return (int) DB::table('notification_deliveries')->insertGetId([
             'user_id' => $u->id, 'type' => 'admin_broadcast', 'channel' => $channel, 'status' => 'pending',
             'dedupe_key' => 'bc-img-' . $channel . '-' . uniqid(), 'attempts' => 0, 'scheduled_at' => now(),
-            'payload' => json_encode(['template_code' => 'admin_broadcast', 'occurrence_date' => null, 'occurrence_time' => null, 'title' => 'Рейтинг', 'body' => 'Текст', 'image_url' => self::IMG, 'button_text' => 'Мой рейтинг', 'button_url' => 'https://volleyplay.club/profile']),
+            'payload' => json_encode(['template_code' => 'admin_broadcast', 'occurrence_date' => null, 'occurrence_time' => null, 'title' => 'Рейтинг', 'body' => $body, 'image_url' => self::IMG, 'button_text' => 'Мой рейтинг', 'button_url' => 'https://volleyplay.club/profile']),
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }
@@ -76,5 +76,28 @@ class BroadcastImageDeliveryTest extends PgsqlTestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), '/messages') && (($r['attachments'][0]['type'] ?? '') === 'image') && (($r['attachments'][0]['payload']['url'] ?? '') === self::IMG));
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/uploads'));
         $this->assertSame('sent', DB::table('notification_deliveries')->where('id', $id)->value('status'));
+    }
+
+    public function test_telegram_long_text_goes_as_photo_plus_separate_message(): void
+    {
+        config(['services.telegram.bot_token' => 'tg-token']);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200)]);
+        $id = $this->delivery('telegram', ['telegram_notify_chat_id' => '777'], str_repeat('Длинный текст рассылки. ', 60));
+        app(NotificationDeliverySender::class)->sendById($id);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendPhoto') && !isset($r['caption']));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendMessage') && isset($r['reply_markup']) && mb_strlen((string) $r['text']) > 1024);
+        $this->assertSame('sent', DB::table('notification_deliveries')->where('id', $id)->value('status'));
+    }
+
+    public function test_telegram_short_text_keeps_caption(): void
+    {
+        config(['services.telegram.bot_token' => 'tg-token']);
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200)]);
+        $id = $this->delivery('telegram', ['telegram_notify_chat_id' => '777']);
+        app(NotificationDeliverySender::class)->sendById($id);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendPhoto') && isset($r['caption']) && isset($r['reply_markup']));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'sendMessage'));
     }
 }
