@@ -483,6 +483,10 @@ class EventRegistrationsManagementController extends Controller
                 $res = $this->addOnePlayer($event, $authUser, (int) $mid, $pos, (int) $occurrenceId, $addDirection, $addSlots, $addPositions, $addReserveMax);
                 if ($res['ok']) {
                     $added++;
+                    $mu = \App\Models\User::find((int) $mid);
+                    if ($mu && app(\App\Services\MemberEligibilityService::class)->manualRangeWarning($mu, $event)) {
+                        $this->markManualRangeOverride($event, $authUser, (int) $mid, (int) $occurrenceId);
+                    }
                 } else {
                     $u = \App\Models\User::find($mid);
                     $nm = trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) ?: ('#' . $mid);
@@ -498,12 +502,51 @@ class EventRegistrationsManagementController extends Controller
             return $skipped ? $back->with('error', $msg . ' ' . __('Не добавлены:') . ' ' . implode('; ', $skipped)) : $back;
         }
 
+        // Ручное добавление — в обход диапазона и «надёжной силы», но с предупреждением и подтверждением
+        $addTarget = \App\Models\User::find((int) $data['user_id']);
+        $rangeWarn = $addTarget ? app(\App\Services\MemberEligibilityService::class)->manualRangeWarning($addTarget, $event) : null;
+        if ($rangeWarn && !$request->boolean('range_ok')) {
+            return back()->with('range_confirm', [
+                'message'       => $rangeWarn['message'],
+                'action'        => route('events.registrations.add', ['event' => $event->id]),
+                'fields'        => array_filter(['user_id' => (int) $data['user_id'], 'position' => $pos, 'occurrence_id' => $occurrenceId ?: null], fn ($v) => $v !== null && $v !== ''),
+                'confirm_value' => \App\Services\RatingAdjustAccess::canConfirm($authUser, $addTarget) ? $rangeWarn['confirm_value'] : null,
+            ]);
+        }
+
         $res = $this->addOnePlayer($event, $authUser, (int) $data['user_id'], $pos, (int) $occurrenceId, $addDirection, $addSlots, $addPositions, $addReserveMax);
+        if ($res['ok'] && $rangeWarn) {
+            $this->markManualRangeOverride($event, $authUser, (int) $data['user_id'], (int) $occurrenceId);
+            if ($request->boolean('confirm_rating') && \App\Services\RatingAdjustAccess::canConfirm($authUser, $addTarget)) {
+                \App\Services\PlayerRatingService::confirm($addTarget, $rangeWarn['direction'], $authUser);
+            }
+        }
         if ($res['ok']) {
             // Авто увеличение кворума — после записи (safe)
             app(\App\Services\AutoQuorumService::class)->safeMaybeExpand(\App\Models\EventOccurrence::find((int) $occurrenceId));
         }
         return back()->with($res['ok'] ? 'status' : 'error', $res['msg']);
+    }
+
+    /**
+     * Метка «добавлен вручную в обход диапазона»: такой игрок не попадает в «Ждут решения» (решение принято вручную).
+     */
+    private function markManualRangeOverride(Event $event, $actor, int $userId, int $occurrenceId): void
+    {
+        if (!\App\Support\SchemaCache::hasTable('event_registration_logs')) {
+            return;
+        }
+        $regId = DB::table('event_registrations')
+            ->where('event_id', (int) $event->id)->where('user_id', $userId)
+            ->when($occurrenceId, fn ($q) => $q->where('occurrence_id', $occurrenceId))
+            ->whereNull('cancelled_at')->orderByDesc('id')->value('id');
+        if (!$regId) {
+            return;
+        }
+        DB::table('event_registration_logs')->insert([
+            'registration_id' => (int) $regId, 'event_id' => (int) $event->id, 'occurrence_id' => $occurrenceId ?: null,
+            'user_id' => $userId, 'actor_id' => (int) $actor->id, 'action' => 'manual_range_override', 'created_at' => now(),
+        ]);
     }
 
     /**

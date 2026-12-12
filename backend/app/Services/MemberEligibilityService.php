@@ -31,7 +31,7 @@ class MemberEligibilityService
      *        Для остальных вызовов (самостоятельное вступление, заявка команды) —
      *        includeGender=true, поведение не меняется.
      */
-    public function checkMember(User $user, Event $event, bool $includeGender = true): array
+    public function checkMember(User $user, Event $event, bool $includeGender = true, bool $includeRange = true): array
     {
         $issues = [];
 
@@ -40,7 +40,7 @@ class MemberEligibilityService
         // 1. Уровень — от direction (classic / beach)
         $direction = (string) ($event->direction ?? 'classic');
         [$lvMin, $lvMax] = RatingRangeService::bounds(null, $event, $direction);
-        $rrStatus = RatingRangeService::check($user, $direction, $lvMin, $lvMax);
+        $rrStatus = $includeRange ? RatingRangeService::check($user, $direction, $lvMin, $lvMax) : RatingRangeService::OK;
         $rrNow = PlayerRatingService::effectiveRating($user, $direction);
         $rrNowTxt = $rrNow === null ? '' : number_format($rrNow, 2, '.', '');
         if ($rrStatus === RatingRangeService::TOO_LOW) {
@@ -134,6 +134,39 @@ class MemberEligibilityService
      * Проверка всех confirmed-игроков команды против события.
      * Возвращает плоский массив issues.
      */
+    /**
+     * Предупреждение для РУЧНОГО добавления (организатор/помощник/админ): null — диапазон не нарушен.
+     * @return array{code:string,message:string,rating:?float,confirm_value:?float,direction:string}|null
+     */
+    public function manualRangeWarning(User $user, Event $event): ?array
+    {
+        $direction = ((string) ($event->direction ?? 'classic')) === 'beach' ? 'beach' : 'classic';
+        [$lvMin, $lvMax] = RatingRangeService::bounds(null, $event, $direction);
+        $st = RatingRangeService::check($user, $direction, $lvMin, $lvMax);
+        if (!in_array($st, [RatingRangeService::PENDING, RatingRangeService::TOO_LOW, RatingRangeService::TOO_HIGH], true)) {
+            return null;
+        }
+        $name = trim(($user->last_name ?? '') . ' ' . ($user->first_name ?? '')) ?: ($user->name ?? "#{$user->id}");
+        $range = rating_range_text($lvMin, $lvMax);
+        $eff = PlayerRatingService::effectiveRating($user, $direction);
+        $effTxt = $eff === null ? '—' : number_format($eff, 2, '.', '');
+        $declared = PlayerRatingService::rating($user, $direction);
+        $key = match ($st) {
+            RatingRangeService::PENDING => 'levelscheme.manual_warn_pending',
+            RatingRangeService::TOO_LOW => 'levelscheme.manual_warn_low',
+            default => 'levelscheme.manual_warn_high',
+        };
+
+        return [
+            'code' => $st,
+            'direction' => $direction,
+            'rating' => $declared,
+            // галочка «Подтвердить рейтинг X» — только если рейтинг есть и ещё не подтверждён
+            'confirm_value' => ($declared !== null && PlayerRatingService::isLimited($user, $direction)) ? $declared : null,
+            'message' => __($key, ['name' => $name, 'value' => $effTxt, 'range' => $range]),
+        ];
+    }
+
     public function checkTeamMembers(EventTeam $team): array
     {
         $event = $team->event ?: $team->event()->first();
@@ -149,7 +182,9 @@ class MemberEligibilityService
 
         foreach ($members as $member) {
             if (!$member->user) continue;
-            $issues = array_merge($issues, $this->checkMember($member->user, $event));
+            // игрок добавлен вручную организатором/админом в обход диапазона — диапазон не перепроверяем
+            $override = (bool) (($member->meta['range_override'] ?? false));
+            $issues = array_merge($issues, $this->checkMember($member->user, $event, true, !$override));
         }
 
         return $issues;

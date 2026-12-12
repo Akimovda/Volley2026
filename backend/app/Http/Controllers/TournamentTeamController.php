@@ -637,13 +637,27 @@ class TournamentTeamController extends Controller
 
         $player = \App\Models\User::findOrFail((int) $data['user_id']);
 
+        // Ручное добавление идёт в обход диапазона и «надёжной силы», но с предупреждением и подтверждением
+        $rangeWarn = app(\App\Services\MemberEligibilityService::class)->manualRangeWarning($player, $event);
+        $rangeOk = (bool) $request->input('range_ok');
+        if ($rangeWarn && !$rangeOk) {
+            return back()->with('range_confirm', [
+                'message'       => $rangeWarn['message'],
+                'action'        => route('tournamentTeams.addMemberByOrganizer', [$event, $team]),
+                'fields'        => ['user_id' => $player->id, 'team_role' => $data['team_role'], 'position_code' => $data['position_code'] ?? ''],
+                'confirm_value' => \App\Services\RatingAdjustAccess::canConfirm($user, $player) ? $rangeWarn['confirm_value'] : null,
+            ]);
+        }
+
         try {
             $service->addMemberByOrganizer(
                 team:         $team,
                 player:       $player,
                 organizer:    $user,
                 teamRole:     (string) $data['team_role'],
-                positionCode: $data['position_code'] ?? null,
+                positionCode: ($data['position_code'] ?? null) ?: null,
+                overrideRange: (bool) $rangeWarn,
+                confirmRating: (bool) $request->input('confirm_rating'),
             );
             $this->dispatchAnnounceRefresh($event, $team->occurrence_id ? (int) $team->occurrence_id : null);
 

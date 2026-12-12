@@ -826,6 +826,7 @@
 					@endif	
 				</div>
 			</section>	
+			@include('partials.range_confirm')
 			<div class="main-container">		
 				{{-- Sidebar --}}
 				@if(isset($sidebar))

@@ -33,6 +33,7 @@
             <file>tests/Feature/BroadcastAudienceFiltersTest.php</file>
             <file>tests/Feature/BrandOrganizerAccessTest.php</file>
             <file>tests/Feature/ReliableAdmissionTest.php</file>
+            <file>tests/Feature/ManualAddBypassTest.php</file>
             <file>tests/Feature/LevelVotesBlockTest.php</file>
             <file>tests/Feature/LoginRedirectTest.php</file>
         </testsuite>

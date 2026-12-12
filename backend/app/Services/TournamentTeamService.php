@@ -663,7 +663,9 @@ final class TournamentTeamService
         User $player,
         User $organizer,
         string $teamRole = 'player',
-        ?string $positionCode = null
+        ?string $positionCode = null,
+        bool $overrideRange = false,
+        bool $confirmRating = false
     ): EventTeamMember {
         $isAdmin     = ($organizer->role ?? null) === 'admin';
         $isEventOrg  = $team->event?->organizer_id
@@ -687,7 +689,14 @@ final class TournamentTeamService
             positionCode: $positionCode,
             autoConfirm: true,
             enforceGenderEligibility: false,
+            overrideRange: $overrideRange,
         );
+
+        // «Подтвердить рейтинг» — только по праву (RatingAdjustAccess); само добавление рейтинг НЕ подтверждает
+        if ($confirmRating && \App\Services\RatingAdjustAccess::canConfirm($organizer, $player)) {
+            $evDir = (($team->event?->direction ?? 'classic') === 'beach') ? 'beach' : 'classic';
+            \App\Services\PlayerRatingService::confirm($player, $evDir, $organizer);
+        }
 
         // Уведомление игроку
         try {
@@ -730,9 +739,10 @@ final class TournamentTeamService
         string $teamRole = 'player',
         ?string $positionCode = null,
         bool $autoConfirm = false,
-        bool $enforceGenderEligibility = true
+        bool $enforceGenderEligibility = true,
+        bool $overrideRange = false
     ): EventTeamMember {
-        return DB::transaction(function () use ($team, $user, $invitedByUserId, $teamRole, $positionCode, $autoConfirm, $enforceGenderEligibility) {
+        return DB::transaction(function () use ($team, $user, $invitedByUserId, $teamRole, $positionCode, $autoConfirm, $enforceGenderEligibility, $overrideRange) {
             $existing = EventTeamMember::query()
                 ->where('event_team_id', $team->id)
                 ->where('user_id', $user->id)
@@ -752,7 +762,7 @@ final class TournamentTeamService
             // (уровень/возраст/профиль) продолжают блокировать как и раньше.
             $event = $team->event ?: $team->event()->first();
             if ($event) {
-                $issues = app(MemberEligibilityService::class)->checkMember($user, $event, $enforceGenderEligibility);
+                $issues = app(MemberEligibilityService::class)->checkMember($user, $event, $enforceGenderEligibility, !$overrideRange);
                 if (!empty($issues)) {
                     throw new DomainException('Игрок не соответствует требованиям мероприятия: ' . implode('; ', $issues));
                 }
@@ -854,7 +864,8 @@ final class TournamentTeamService
                 'joined_at' => now(),
                 'responded_at' => now(),
                 'confirmed_at' => $autoConfirm ? now() : null,
-                'meta' => null,
+                // ручное добавление в обход диапазона/надёжной силы: помечаем, чтобы подача заявки не отклонила игрока
+                'meta' => $overrideRange ? ['range_override' => true, 'range_override_by' => $invitedByUserId] : null,
             ]);
     
             $this->audit(
@@ -1407,11 +1418,12 @@ final class TournamentTeamService
             $issues[] = 'В команде должен быть капитан';
         }
     
-        // Лимит суммы рейтингов пары (этап 3): сумма effectiveRating подтверждённых игроков по направлению мероприятия
+        // Лимит суммы рейтингов пары: сумма ЗАЯВЛЕННЫХ рейтингов (upperRating, решение 16.12: не «надёжная сила»; подросток без подтверждения — 3.49)
+        // Прежнее описание: сумма effectiveRating подтверждённых игроков по направлению мероприятия
         // (подросток без подтверждения — 3.49). Игрок без рейтинга в сумму не входит.
         if (self::MAX_RATING_SUM_ENABLED && $team->team_kind === 'beach_pair' && $settings?->max_rating_sum !== null && $settings?->max_rating_sum !== '') {
             $totalRating = round($confirmed->sum(fn ($m) => $m->user
-                ? (float) (\App\Services\PlayerRatingService::effectiveRating($m->user, 'beach') ?? 0)
+                ? (float) (\App\Services\PlayerRatingService::upperRating($m->user, 'beach') ?? 0)
                 : 0.0), 2);
             $limitRating = round((float) $settings->max_rating_sum, 2);
 

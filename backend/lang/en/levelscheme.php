@@ -104,4 +104,10 @@ return [
     'rs_clear' => 'No limit',
     'minor_level_notify_title' => 'A teenager stated a level — please confirm',
     'minor_level_notify_body' => 'Player :name, :age, tried to join «:title» with the stated level «:level» (:dir) that awaits your confirmation. Please confirm the level if you know their game.',
+    'manual_warn_pending' => ':name: rating is not yet confirmed by games — :value is used for sign-up, range :range. Add anyway?',
+    'manual_warn_low' => ':name: rating (:value) is below the range :range. Add anyway?',
+    'manual_warn_high' => ':name: rating (:value) is above the range :range. Add anyway?',
+    'manual_confirm_rating' => 'Confirm rating :value',
+    'manual_add_anyway' => 'Yes, add',
+    'manual_add_cancel' => 'Cancel',
 ];

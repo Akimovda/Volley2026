@@ -104,4 +104,10 @@ return [
     'rs_clear' => 'Без ограничения',
     'minor_level_notify_title' => 'Подросток указал уровень — подтвердите',
     'minor_level_notify_body' => 'Игрок :name, :age, пытается записаться на «:title»: указан уровень «:level» (:dir), он ждёт вашего подтверждения. Подтвердите уровень, если знаете его игру.',
+    'manual_warn_pending' => ':name: рейтинг не подтверждён играми — для записи учитывается :value, диапазон :range. Всё равно добавить?',
+    'manual_warn_low' => ':name: рейтинг (:value) ниже диапазона :range. Всё равно добавить?',
+    'manual_warn_high' => ':name: рейтинг (:value) выше диапазона :range. Всё равно добавить?',
+    'manual_confirm_rating' => 'Подтвердить рейтинг :value',
+    'manual_add_anyway' => 'Да, добавить',
+    'manual_add_cancel' => 'Отмена',
 ];

@@ -27,9 +27,39 @@ class TeamSubstitutionController extends Controller
         ]);
 
         $team = EventTeam::findOrFail($data['team_id']);
+        $actor = $request->user();
+        $event = $team->event;
 
-        if ((int) $team->captain_user_id !== (int) auth()->id()) {
+        $isCaptain = (int) $team->captain_user_id === (int) $actor->id;
+        $isManager = $actor->isAdmin() || ($event && (int) $event->organizer_id === (int) $actor->id);
+        if (!$isCaptain && !$isManager) {
             abort(403);
+        }
+
+        $substitute = \App\Models\User::findOrFail((int) $data['substitute_player_id']);
+        if ($event) {
+            $eligibility = app(\App\Services\MemberEligibilityService::class);
+            if ($isManager) {
+                // организатор/админ: в обход диапазона и «надёжной силы», но с предупреждением (как ручное добавление)
+                $warn = $eligibility->manualRangeWarning($substitute, $event);
+                if ($warn && !$request->boolean('range_ok')) {
+                    return back()->with('range_confirm', [
+                        'message'       => $warn['message'],
+                        'action'        => route('leagues.substitutions.store', $league),
+                        'fields'        => $request->only(['occurrence_id', 'team_id', 'original_player_id', 'substitute_player_id', 'substitute_source']),
+                        'confirm_value' => \App\Services\RatingAdjustAccess::canConfirm($actor, $substitute) ? $warn['confirm_value'] : null,
+                    ]);
+                }
+                if ($warn && $request->boolean('confirm_rating') && \App\Services\RatingAdjustAccess::canConfirm($actor, $substitute)) {
+                    \App\Services\PlayerRatingService::confirm($substitute, $warn['direction'], $actor);
+                }
+            } else {
+                // капитан: та же проверка, что при добавлении игрока в команду, с причиной отказа
+                $issues = $eligibility->checkMember($substitute, $event);
+                if ($issues) {
+                    return back()->withErrors(['substitute' => implode('; ', $issues)]);
+                }
+            }
         }
 
         $this->service->inviteSubstitute(
@@ -54,6 +84,14 @@ class TeamSubstitutionController extends Controller
             'team_id'            => 'required|integer|exists:event_teams,id',
             'original_player_id' => 'required|integer|exists:users,id',
         ]);
+
+        $reqTeam = EventTeam::with('event')->findOrFail($data['team_id']);
+        if ($reqTeam->event) {
+            $issues = app(\App\Services\MemberEligibilityService::class)->checkMember($request->user(), $reqTeam->event);
+            if ($issues) {
+                return back()->withErrors(['substitute' => implode('; ', $issues)]);
+            }
+        }
 
         $this->service->requestJoinAsSubstitute(
             $league->id,

@@ -265,6 +265,9 @@ class MinorsAccessService
                     ->whereIn('e.organizer_id', $organizerIds)
                     // только рейтинговые мероприятия: турнир или игра со stats_rated; на обычных играх запроса организатору нет
                     ->where(fn ($r) => $r->where('e.format', 'tournament')->orWhere('e.stats_rated', true))
+                    // добавленные вручную организатором/админом в обход диапазона — решение уже принято, запроса нет
+                    ->whereNotExists(fn ($l) => $l->select(DB::raw(1))->from('event_registration_logs as l')
+                        ->whereColumn('l.registration_id', 'er.id')->where('l.action', 'manual_range_override'))
                     ->where('er.created_at', '>=', now()->subDays(180));
             })
             ->where(fn ($w) => $w->whereNull('birth_date')->orWhereRaw("birth_date <= (CURRENT_DATE - INTERVAL '18 years')"))
