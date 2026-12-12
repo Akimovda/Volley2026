@@ -8588,6 +8588,7 @@ body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,2
 /* Дашборд: шапка с иконками, рейтинг-число */
 .pdash-who { flex: 1; min-width: 0; }
 .pset-acc-meta { margin-top: .4rem; font-size: 1.5rem; opacity: .85; overflow-wrap: anywhere; }
+.pset-acc-part { display: inline-block; max-width: 100%; }
 .pdash-icons { display: flex; gap: .8rem; flex: none; }
 .pdash-ibtn { display: inline-flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; border-radius: 50%; border: 1px solid #2967BA; background: #fff; color: #2967BA; text-decoration: none; font-size: 1.8rem; }
 .pdash-ibtn:hover { border-color: #E7612F; }

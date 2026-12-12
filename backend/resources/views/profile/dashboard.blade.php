@@ -32,9 +32,7 @@
 					<img src="{{ $user->profile_photo_url }}" alt="" class="pdash-ava">
 					<div class="pdash-who">
 						<div class="pdash-name">{{ trim(($user->last_name ?? '') . ' ' . ($user->first_name ?? '')) ?: $user->name }}</div>
-						@if($user->city?->name)
-							<div class="pdash-city"><x-ico name="pin" /> {{ $user->city->name }}</div>
-						@endif
+						@include('profile._person_meta', ['u' => $user])
 					</div>
 					<div class="pdash-icons">
 						<a class="pdash-ibtn" href="{{ route('profile.complete') }}" aria-label="{{ __('dashboard.edit_profile') }}" title="{{ __('dashboard.edit_profile') }}"><x-ico name="pencil" /></a>

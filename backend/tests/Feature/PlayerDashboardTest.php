@@ -328,4 +328,14 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringContainsString('Как поднять рейтинг', $html);
         $this->assertStringContainsString('Все турниры', $html);
     }
+
+    public function test_header_shows_person_meta_gender_age_city_without_phone(): void
+    {
+        $u = $this->player(['gender' => 'm', 'phone' => '89163641814', 'birth_date' => now()->subYears(46)->subDays(3)->toDateString()]);
+        $html = $this->page($u);
+        $plain = preg_replace('~\s+~u', ' ', preg_replace('~<[^>]+>~', '', $html));
+        $this->assertStringContainsString('Мужчина · 46 лет', $plain);
+        $this->assertStringContainsString('pset-acc-meta', $html);
+        $this->assertStringNotContainsString('+7 916 364-18-14', $html);   // телефон — только в настройках
+    }
 }

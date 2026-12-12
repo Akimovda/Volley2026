@@ -272,12 +272,6 @@
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="user" /></span><span class="pset-sum-t">{{ __('profile.pset_account_t') }}<small>{{ __('profile.pset_account_s') }}</small></span></summary>
 					<div class="pset-body">
 				@php
-					$__age = $u->ageYears();
-					$__meta = [];
-					if ($u->gender === 'm') { $__meta[] = ['ico' => 'male', 't' => __('profile.pers_gender_m')]; }
-					elseif ($u->gender === 'f') { $__meta[] = ['ico' => 'female', 't' => __('profile.pers_gender_f')]; }
-					if (!is_null($__age)) { $__meta[] = ['ico' => null, 't' => trans_choice('profile.age_years_n', $__age)]; }
-					if ($u->city?->name) { $__meta[] = ['ico' => null, 't' => $u->city->name]; }
 					$__d = preg_replace('/\D/', '', (string) $u->phone);
 					if (strlen($__d) === 10) { $__d = '7' . $__d; }
 					elseif (strlen($__d) === 11 && $__d[0] === '8') { $__d = '7' . substr($__d, 1); }
@@ -292,11 +286,7 @@
 						<img src="{{ $u->profile_photo_url }}" alt="" class="pdash-ava">
 						<div class="pdash-who">
 							<div class="pdash-name">{{ trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) ?: $u->name }}</div>
-							@if(count($__meta))
-								<div class="pset-acc-meta">
-									@foreach($__meta as $__m){{ $loop->first ? '' : ' · ' }}@if($__m['ico'])<x-ico :name="$__m['ico']" /> @endif{{ $__m['t'] }}@endforeach
-								</div>
-							@endif
+							@include('profile._person_meta', ['u' => $u])
 							@if($__phone !== '')<div class="pset-acc-meta">{{ $__phone }}</div>@endif
 						</div>
 						<div class="pdash-icons">
