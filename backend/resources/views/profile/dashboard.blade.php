@@ -58,15 +58,11 @@
 											<x-rating-delta :user-id="$user->id" :dir="$dk" />
 										</span>
 									</div>
-									<div class="pdash-rrow">
-										<span class="levelmark lvlpill pdash-pill level-{{ $r['level'] }}" style="{{ level_pill_style($r['level'], null) }}">{{ $r['name'] }}</span>
-										@if($r['next'] && $r['left'] !== null)
-											<div class="pdash-rprog">
-												<div class="pdash-bar" style="--pd-c: {{ $r['color'] }}"><span style="width: {{ (int) $r['pct'] }}%"></span></div>
-												<div class="pdash-bar-cap">{{ __('dashboard.to_next', ['level' => $r['next'], 'left' => $r['left']]) }}</div>
-											</div>
-										@endif
-									</div>
+									<div class="pdash-rrow"><span class="levelmark lvlpill pdash-pill level-{{ $r['level'] }}" style="{{ level_pill_style($r['level'], null) }}">{{ $r['name'] }}</span></div>
+									@if($r['next'] && $r['left'] !== null)
+										<div class="pdash-bar level-{{ $r['level'] }}" style="--pd-c: {{ $r['color'] }}"><span style="width: {{ (int) $r['pct'] }}%"></span></div>
+										<div class="pdash-bar-cap">{{ __('dashboard.to_next', ['level' => $r['next'], 'left' => $r['left']]) }}</div>
+									@endif
 								@else
 									<div class="pdash-rtop"><span class="pdash-dir">{{ $dirNames[$dk] }}</span></div>
 									<div class="pdash-rnone">{{ __('dashboard.level_none') }}</div>

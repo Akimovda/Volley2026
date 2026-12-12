@@ -8581,9 +8581,19 @@ body.dark .pdash-ibtn { background: #222333; border-color: rgba(255, 255, 255, .
 .pdash-rval { position: relative; z-index: 2; display: inline-flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
 .pdash-rnumber { font-size: 3rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pdash-rnumber .lvlpill-pend { width: 1.8rem; height: 1.8rem; margin-left: .4rem; vertical-align: baseline; }
+/* Тёмная тема: цвета уровней с контрастом < 3:1 на тёмном фоне (Средний+ 2.5, Сильный 2.4, Профи 1.0) осветляем */
+body.dark .pdash-rnumber.level-5 { color: #CE93D8 !important; }
+body.dark .pdash-rnumber.level-6 { color: #BCAAA4 !important; }
 body.dark .pdash-rnumber.level-8 { color: #f3f4f6 !important; text-shadow: 0 0 .3rem rgba(255, 255, 255, .55), 0 0 .1rem rgba(255, 255, 255, .9); }
+body.dark .pdash-bar.level-5 > span { background: #CE93D8; }
+body.dark .pdash-bar.level-6 > span { background: #BCAAA4; }
 .pdash-rrow { display: flex; align-items: center; gap: 1.2rem; margin-top: 1rem; }
 .pdash-pill { flex: none; height: 2.2rem; font-size: 1.2rem; }
 .pdash-rprog { flex: 1; min-width: 0; }
 .pdash-rcard .rdelta { font-size: 1.5rem; font-weight: 600; }
 .pdash-rcard .pdash-rrow + .pdash-bar-cap, .pdash-rrow .pdash-bar-cap { margin-top: .4rem; }
+
+.pdash-head { align-items: center; }
+.pdash-who { display: flex; flex-direction: column; justify-content: center; }
+.pdash-rrow { margin: .8rem 0 1rem; }
+.pdash-rrow .pdash-pill { align-self: flex-start; }
