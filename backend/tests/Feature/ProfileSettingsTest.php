@@ -69,9 +69,12 @@ class ProfileSettingsTest extends PgsqlTestCase
         $u = $this->player();
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
         $this->assertStringNotContainsString('Навыки в волейболе', $html);
-        $this->assertStringContainsString('Команды, школы, Premium', $html);
+        // команды, школы, тренер, Premium переехали на дашборд; в настройках остался только «Промо»
+        $this->assertStringNotContainsString('Команды, школы, Premium', $html);
         $this->assertStringContainsString('id="pset-game"', $html);
-        $this->assertStringContainsString('Мои команды', $html);
+        $this->assertStringContainsString('Блок «Промо»', $html);
+        $this->assertStringNotContainsString('Мои команды', $html);
+        $this->assertStringNotContainsString('Premium подписка', $html);
 
         $this->actingAs($u)->get('/players/rating')->assertOk()->assertSee('rating-rules-modal', false);
         $this->actingAs($u)->get(route('users.show', $u))->assertOk()->assertSee('rating-rules-modal', false);

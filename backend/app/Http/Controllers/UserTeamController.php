@@ -121,7 +121,7 @@ class UserTeamController extends Controller
             }
         });
 
-        return redirect()->route('profile.settings')->with('status', __('Команда сохранена'));
+        return redirect()->route('profile.dashboard')->with('status', __('Команда сохранена'));
     }
 
     public function update(Request $request, UserTeam $team)
@@ -189,7 +189,7 @@ class UserTeamController extends Controller
         if ($returnTo && str_starts_with($returnTo, '/')) {
             return redirect($returnTo)->with('status', __('Команда обновлена'));
         }
-        return redirect()->route('profile.settings')->with('status', __('Команда обновлена'));
+        return redirect()->route('profile.dashboard')->with('status', __('Команда обновлена'));
     }
 
     public function destroy(Request $request, UserTeam $team)

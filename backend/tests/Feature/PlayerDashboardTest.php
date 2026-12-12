@@ -50,7 +50,6 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringNotContainsString('Приглашения и запросы', $html);
         $this->assertStringNotContainsString('Мои записи', $html);
         $this->assertStringNotContainsString('Организатору', $html);
-        $this->assertStringNotContainsString('Premium', $html);
     }
 
     public function test_player_with_level_and_registration(): void
@@ -105,12 +104,34 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringContainsString('Кабинет организатора', $html);
     }
 
-    public function test_premium_tile_only_when_active(): void
+    public function test_teams_trainer_premium_blocks_moved_from_settings(): void
     {
         $u = $this->player();
-        $this->assertStringNotContainsString('Premium', $this->page($u));
-        $this->makePremium($u);
-        $this->assertStringContainsString('Premium', $this->page($u));
+        $html = $this->page($u);
+        $this->assertStringContainsString('Мои команды', $html);
+        $this->assertStringContainsString('Premium подписка', $html);
+        $this->assertStringContainsString('+ Создать команду', $html);
+        $settings = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
+        $this->assertStringNotContainsString('Мои команды', $settings);
+        $this->assertStringNotContainsString('Premium подписка', $settings);
+    }
+
+    public function test_menus_have_my_profile_first_pointing_to_dashboard(): void
+    {
+        $u = $this->player();
+        $html = $this->page($u);
+        $this->assertStringContainsString('href="' . route('profile.dashboard') . '"', $html);
+        // шапка/шторка: Мой профиль → Редактировать профиль → Настройки профиля
+        $this->assertNotFalse(strpos($html, 'Настройки профиля'));
+        $this->assertLessThan(strpos($html, 'Редактировать профиль'), strpos($html, 'Мой профиль'));
+        $this->assertLessThan(strpos($html, 'Настройки профиля'), strpos($html, 'Редактировать профиль'));
+    }
+
+    public function test_breadcrumbs_my_profile_link_to_dashboard_not_settings(): void
+    {
+        $u = $this->player();
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/notifications')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('~<a href="' . preg_quote(route('profile.dashboard'), '~') . '" itemprop="item">\s*<span itemprop="name">Мой профиль~', $html);
     }
 
     // ───────────── окно с графиком рейтинга ─────────────

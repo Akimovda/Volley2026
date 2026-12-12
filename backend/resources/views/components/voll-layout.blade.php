@@ -485,11 +485,14 @@
 									<span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>
 								</a>
 								@endif
-								<a href="{{ route('profile.settings') }}" class="menu-item">
-									<span class="menu-text"><x-ico name="settings" /> {{ __('ui.menu_settings') }}</span>
+								<a href="{{ route('profile.dashboard') }}" class="menu-item">
+									<span class="menu-text"><x-ico name="user" /> {{ __('ui.menu_my_profile') }}</span>
 								</a>
 								<a href="/profile/complete" class="menu-item">
 									<span class="menu-text"><x-ico name="pencil" /> {{ __('ui.menu_edit_profile') }}</span>
+								</a>
+								<a href="{{ route('profile.settings') }}" class="menu-item">
+									<span class="menu-text"><x-ico name="settings" /> {{ __('ui.menu_settings') }}</span>
 								</a>
 								<a href="/user/photos" class="menu-item">
 									<span class="menu-text"><x-ico name="image" /> {{ __('ui.menu_my_photos') }}</span>

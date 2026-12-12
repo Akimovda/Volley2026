@@ -8652,6 +8652,9 @@ body.dark .pdash-tab.is-active { background: #FFB171; color: #222; }
 .pdash-tl-row:first-child { border-top: 0; }
 .pdash-tl-row[hidden] { display: none; }
 .pdash-tl-toggle { display: flex; justify-content: center; margin-top: 1rem; }
+.pdash-tl-link { background: none; border: 0; padding: .4rem .8rem; font: inherit; color: var(--link-color, #2967BA); cursor: pointer; text-decoration: none; }
+.pdash-tl-link:hover { text-decoration: underline; }
+body.dark .pdash-tl-link { color: #FFB171; }
 body.dark .pdash-tl-row { border-top-color: rgba(255,255,255,.1); }
 .pdash-tl-date { font-size: 1.3rem; opacity: .7; white-space: nowrap; }
 .pdash-tl-main { min-width: 0; overflow-wrap: anywhere; }

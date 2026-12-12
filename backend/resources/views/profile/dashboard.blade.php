@@ -132,6 +132,9 @@
 				</div>
 				@endif
 
+				{{-- 5б. Команды, школы, тренер, Premium (переехали из настроек) --}}
+				@include('profile._game_blocks')
+
 				{{-- 6. Организатору --}}
 				@if($d['organizer'])
 				<div class="ramka">

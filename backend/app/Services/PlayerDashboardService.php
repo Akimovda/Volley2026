@@ -6,7 +6,6 @@ use App\Models\CourtBooking;
 use App\Models\Friendship;
 use App\Models\OrganizerMinorApproval;
 use App\Models\User;
-use App\Models\UserTeam;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -201,10 +200,6 @@ class PlayerDashboardService
             $tiles[] = ['icon' => 'building', 'title' => __('dashboard.tile_courts'), 'sub' => $active > 0 ? trans_choice('dashboard.n_active_f', $active, ['n' => $active]) : __('dashboard.tile_records_history'), 'url' => route('player.my-court-bookings')];
         }
 
-        $teams = UserTeam::where('user_id', $id)->count();
-        if ($teams > 0) {
-            $tiles[] = ['icon' => 'trophy', 'title' => __('dashboard.tile_teams'), 'sub' => trans_choice('dashboard.n_teams', $teams, ['n' => $teams]), 'url' => route('user.teams.index')];
-        }
 
         if ($regTotal > 0) {
             $month = (clone $liveReg())->where('eo.starts_at', '<', now())->where('eo.starts_at', '>=', now()->subDays(30))->count();
@@ -231,19 +226,8 @@ class PlayerDashboardService
             $tiles[] = ['icon' => 'users', 'title' => __('dashboard.tile_friends'), 'sub' => (string) $friends, 'url' => route('friends.index')];
         }
 
-        $schools = $user->schoolMemberships()->count();
-        if ($schools > 0) {
-            $tiles[] = ['icon' => 'building', 'title' => __('dashboard.tile_schools'), 'sub' => trans_choice('dashboard.n_schools', $schools, ['n' => $schools]), 'url' => url('/profile/settings#pset-game')];
-        }
 
-        if ($user->isTrainer()) {
-            $tiles[] = ['icon' => 'user-check', 'title' => __('dashboard.tile_trainer'), 'sub' => __('dashboard.tile_trainer_on'), 'url' => url('/profile/complete?section=trainer#trainer')];
-        }
 
-        $premium = $user->activePremium();
-        if ($premium) {
-            $tiles[] = ['icon' => 'crown', 'title' => 'Premium', 'sub' => __('dashboard.tile_premium_until', ['date' => Carbon::parse($premium->expires_at)->format('d.m.Y')]), 'url' => route('premium.index')];
-        }
 
         return $tiles;
     }

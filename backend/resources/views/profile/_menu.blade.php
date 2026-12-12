@@ -51,12 +51,20 @@
 
             {{-- Таб: Игрок --}}
             <div class="tab-pane active" id="player-menu">
-                <a href="{{ route('users.show', ['user' => $menuUser->id]) }}"
-                   class="menu-item {{ $activeMenu === 'public_profile' ? 'active' : '' }}">
-                    @if($activeMenu === 'public_profile')
-                        <strong class="cd menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</strong>
+                <a href="{{ route('profile.dashboard') }}"
+                   class="menu-item {{ $activeMenu === 'dashboard' ? 'active' : '' }}">
+                    @if($activeMenu === 'dashboard')
+                        <strong class="cd menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</strong>
                     @else
-                        <span class="menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</span>
+                        <span class="menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</span>
+                    @endif
+                </a>
+                <a href="{{ url('/profile/complete') }}"
+                   class="menu-item {{ $activeMenu === 'profile_edit' ? 'active' : '' }}">
+                    @if($activeMenu === 'profile_edit')
+                        <strong class="cd menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</strong>
+                    @else
+                        <span class="menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</span>
                     @endif
                 </a>
                 <a href="{{ route('profile.settings') }}"
@@ -67,12 +75,12 @@
                         <span class="menu-text"><x-ico name="settings" /> {{ __('profile.menu_settings') }}</span>
                     @endif
                 </a>
-                <a href="{{ url('/profile/complete') }}"
-                   class="menu-item {{ $activeMenu === 'profile_edit' ? 'active' : '' }}">
-                    @if($activeMenu === 'profile_edit')
-                        <strong class="cd menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</strong>
+                <a href="{{ route('users.show', ['user' => $menuUser->id]) }}"
+                   class="menu-item {{ $activeMenu === 'public_profile' ? 'active' : '' }}">
+                    @if($activeMenu === 'public_profile')
+                        <strong class="cd menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</strong>
                     @else
-                        <span class="menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</span>
+                        <span class="menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</span>
                     @endif
                 </a>
                 <a href="{{ route('user.photos') }}"
@@ -427,12 +435,20 @@
         <span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>
     </a>
     @endif
-    <a href="{{ route('users.show', ['user' => $menuUser->id]) }}"
-       class="menu-item {{ $activeMenu === 'public_profile' ? 'active' : '' }}">
-        @if($activeMenu === 'public_profile')
-            <strong class="cd menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</strong>
+    <a href="{{ route('profile.dashboard') }}"
+       class="menu-item {{ $activeMenu === 'dashboard' ? 'active' : '' }}">
+        @if($activeMenu === 'dashboard')
+            <strong class="cd menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</strong>
         @else
-            <span class="menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</span>
+            <span class="menu-text"><x-ico name="user" /> {{ __('profile.menu_my_profile') }}</span>
+        @endif
+    </a>
+    <a href="{{ url('/profile/complete') }}"
+       class="menu-item {{ $activeMenu === 'profile_edit' ? 'active' : '' }}">
+        @if($activeMenu === 'profile_edit')
+            <strong class="cd menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</strong>
+        @else
+            <span class="menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</span>
         @endif
     </a>
     <a href="{{ route('profile.settings') }}"
@@ -443,12 +459,12 @@
             <span class="menu-text"><x-ico name="settings" /> {{ __('profile.menu_settings') }}</span>
         @endif
     </a>
-    <a href="{{ url('/profile/complete') }}"
-       class="menu-item {{ $activeMenu === 'profile_edit' ? 'active' : '' }}">
-        @if($activeMenu === 'profile_edit')
-            <strong class="cd menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</strong>
+    <a href="{{ route('users.show', ['user' => $menuUser->id]) }}"
+       class="menu-item {{ $activeMenu === 'public_profile' ? 'active' : '' }}">
+        @if($activeMenu === 'public_profile')
+            <strong class="cd menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</strong>
         @else
-            <span class="menu-text"><x-ico name="pencil" /> {{ __('profile.menu_edit_profile') }}</span>
+            <span class="menu-text"><x-ico name="eye" /> {{ __('profile.menu_public_profile') }}</span>
         @endif
     </a>
     <a href="{{ route('user.photos') }}"

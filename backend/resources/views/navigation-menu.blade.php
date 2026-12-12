@@ -125,6 +125,10 @@
                                 </div>
 
                                 {{-- Jetstream ожидает именно profile.show --}}
+                                <x-dropdown-link href="{{ route('profile.dashboard') }}">
+                                    {{ __('ui.menu_my_profile') }}
+                                </x-dropdown-link>
+
                                 <x-dropdown-link href="{{ route('profile.settings') }}">
                                     {{ __('ui.menu_settings') }}
                                 </x-dropdown-link>
@@ -204,6 +208,10 @@
                 </div>
 
                 <div class="mt-3 space-y-1">
+                    <x-responsive-nav-link href="{{ route('profile.dashboard') }}" :active="request()->routeIs('profile.dashboard')">
+                        {{ __('ui.menu_my_profile') }}
+                    </x-responsive-nav-link>
+
                     <x-responsive-nav-link href="{{ route('profile.settings') }}" :active="request()->routeIs('profile.settings')">
                         {{ __('ui.menu_settings') }}
                     </x-responsive-nav-link>

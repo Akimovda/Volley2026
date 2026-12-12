@@ -15,7 +15,7 @@
     </x-slot>
     <x-slot name="breadcrumbs">
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
-            <a href="{{ route('profile.settings') }}" itemprop="item"><span itemprop="name">Профиль</span></a>
+            <a href="{{ route('profile.dashboard') }}" itemprop="item"><span itemprop="name">{{ __('profile.menu_my_profile') }}</span></a>
             <meta itemprop="position" content="2">
         </li>
         <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">

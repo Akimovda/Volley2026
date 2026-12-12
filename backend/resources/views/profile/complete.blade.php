@@ -161,7 +161,7 @@
 			<x-slot name="breadcrumbs">
 				<li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
 					@if(!$isEditingOther)
-					<a href="{{ route('profile.settings') }}" itemprop="item">
+					<a href="{{ route('profile.dashboard') }}" itemprop="item">
 						<span itemprop="name">{{ __('profile.cp_breadcrumb_self') }}</span>
 					</a>
 					@else

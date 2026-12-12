@@ -87,7 +87,7 @@
 							</ul>
 							@if(count($timeline) > 3)
 								<div class="pdash-tl-toggle">
-									<button type="button" class="btn btn-outline" id="pdash-tl-toggle" aria-expanded="false"
+									<button type="button" class="pdash-tl-link" id="pdash-tl-toggle" aria-expanded="false"
 										data-all="{{ __('dashboard.tl_show_all', ['n' => count($timeline)]) }}" data-less="{{ __('dashboard.tl_collapse') }}">{{ __('dashboard.tl_show_all', ['n' => count($timeline)]) }}</button>
 								</div>
 							@endif

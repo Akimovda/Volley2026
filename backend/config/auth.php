@@ -120,9 +120,9 @@ return [
     'review_login_link' => (bool) env('REVIEW_LOGIN_LINK', false),
 
     /*
-    | Куда вести после входа, если нет адреса возврата (intended / ?return=): false — /events, true — /profile (дашборд).
-    | Включить LOGIN_DEFAULT_TO_PROFILE=true вместе с запуском дашборда /profile. См. App\Support\LoginRedirect.
+    | Куда вести после входа, если нет адреса возврата (intended / ?return=): true — /profile (дашборд), false — /events.
+    | С дашбордом включено по умолчанию (true); LOGIN_DEFAULT_TO_PROFILE=false вернёт /events. См. App\Support\LoginRedirect.
     */
-    'login_default_profile' => (bool) env('LOGIN_DEFAULT_TO_PROFILE', false),
+    'login_default_profile' => (bool) env('LOGIN_DEFAULT_TO_PROFILE', true),
 
 ];
