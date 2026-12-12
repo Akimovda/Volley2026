@@ -27,7 +27,7 @@ return [
     'pset_app_t' => 'Приложение',
     'pset_app_s' => 'Иконка, датчики активности',
     'pset_game_t' => 'Игра и подписки',
-    'pset_game_s' => 'Навыки, команды, школы, Premium',
+    'pset_game_s' => 'Команды, школы, Premium',
     'pset_organizer_t' => 'Организатор',
     'pset_organizer_s' => 'Заявка на статус организатора',
     'pset_delete_t' => 'Удаление аккаунта',

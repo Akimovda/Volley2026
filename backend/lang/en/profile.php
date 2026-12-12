@@ -27,7 +27,7 @@ return [
     'pset_app_t' => 'App',
     'pset_app_s' => 'Icon, activity sensors',
     'pset_game_t' => 'Play & subscriptions',
-    'pset_game_s' => 'Skills, teams, schools, Premium',
+    'pset_game_s' => 'Teams, schools, Premium',
     'pset_organizer_t' => 'Organizer',
     'pset_organizer_s' => 'Apply for organizer status',
     'pset_delete_t' => 'Delete account',

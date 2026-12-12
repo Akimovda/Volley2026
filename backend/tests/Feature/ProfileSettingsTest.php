@@ -63,4 +63,17 @@ class ProfileSettingsTest extends PgsqlTestCase
     {
         $this->assertSame(url('/profile/settings?highlight=city_notify'), route('profile.settings', ['highlight' => 'city_notify']));
     }
+
+    public function test_skills_block_removed_from_settings_but_rating_window_works_elsewhere(): void
+    {
+        $u = $this->player();
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
+        $this->assertStringNotContainsString('Навыки в волейболе', $html);
+        $this->assertStringContainsString('Команды, школы, Premium', $html);
+        $this->assertStringContainsString('id="pset-game"', $html);
+        $this->assertStringContainsString('Мои команды', $html);
+
+        $this->actingAs($u)->get('/players/rating')->assertOk()->assertSee('rating-rules-modal', false);
+        $this->actingAs($u)->get(route('users.show', $u))->assertOk()->assertSee('rating-rules-modal', false);
+    }
 }
