@@ -34,20 +34,9 @@
     
     <x-slot name="h1">{{ __('profile.menu_settings') }}</x-slot>
     
-    <x-slot name="h2">
-        @php
-		$user = auth()->user();
-        @endphp
-        @if(!empty($user->first_name) || !empty($user->last_name))
-		{{ trim($user->first_name . ' ' . $user->last_name) }}
-        @else
-		{{ __('profile.show_user_n', ['id' => $user->id]) }}
-        @endif
-	</x-slot>
+    <x-slot name="h2">{{ __('profile.settings_hero_sub') }}</x-slot>
     
-    <x-slot name="t_description">
-        {{ __('profile.show_t_description') }}
-	</x-slot>
+
     
     
     {{-- FLASH --}}
@@ -217,9 +206,9 @@
     
     $badge = function (bool $ok) {
     if ($ok) {
-    return '<span class="badge badge-success"></span>';
+    return '<span class="provider-card__ok">✓ '.e(__('profile.providers_linked_label')).'</span>';
     }
-    return '<span class="badge badge-muted"></span>';
+    return '';
     };
     
     $miniIcon = function (string $p) {
@@ -287,50 +276,10 @@
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="user" /></span><span class="pset-sum-t">{{ __('profile.pset_account_t') }}<small>{{ __('profile.pset_account_s') }}</small></span></summary>
 					<div class="pset-body">
 				<div class="pset-sub">  
-					{{-- Анкета игрока --}}
-					
-					<div class="row mb-0">
-						<div class="col-sm-6 pb-0">
-							<ul class="list mb-0">	
-								<li><span class="b-600">{{ __('profile.pers_last_name') }}</span> {{ $u->last_name ?? '—' }}</li>
-								<li><span class="b-600">{{ __('profile.pers_first_name') }}</span> {{ $u->first_name ?? '—' }}</li>
-								<li><span class="b-600">{{ __('profile.pers_patronymic') }}</span> {{ $u->patronymic ?? '—' }}</li>
-								<li><span class="b-600">{{ __('profile.pers_phone') }}</span> {{ $u->phone ?? '—' }}</li>
-								<li><span class="b-600">{{ __('profile.pers_email') }}</span> <span style="overflow-wrap:anywhere">{{ $u->email ?? '—' }}</span></li>
-							</ul>	
-						</div>	
-						<div class="col-sm-6 pb-0">
-							<ul class="list mb-0">	
-								<li>
-									<span class="b-600">{{ __('profile.pers_gender') }}</span>		
-									@if($u->gender === 'm') {{ __('profile.pers_gender_m') }}
-									@elseif($u->gender === 'f') {{ __('profile.pers_gender_f') }}
-									@else — @endif
-									
-								</li>
-								<li>
-									<span class="b-600">{{ __('profile.pers_height') }}</span>			
-									
-									{{ !empty($u->height_cm) ? ($u->height_cm.' '.__('profile.pers_height_unit')) : '—' }}
-									
-								</li>
-								<li>
-									<span class="b-600">{{ __('profile.pers_city') }}</span>		
-									
-									@if($u->city)
-									{{ $u->city->name }}@if($u->city->region_display) ({{ $u->city->region_display }})@endif
-									@else
-									—
-									@endif
-									
-								</li>
-								<li><span class="b-600">{{ __('profile.pers_birth') }}</span> {{ $birth }} 					@if(!is_null($age))
-									{{ __('profile.pers_age', ['age' => $age]) }}
-								@endif</li>
-							</ul>								
-						</div>
-					</div>
-					
+					<ul class="list mb-0">
+							<li><span class="b-600">{{ __('profile.pers_email') }}</span> <span style="overflow-wrap:anywhere">{{ $u->email ?? '—' }}</span></li>
+							<li><span class="b-600">{{ __('profile.pers_phone') }}</span> {{ $u->phone ?? '—' }}</li>
+						</ul>
 				</div>
 						<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a></p>
 					</div>
@@ -368,13 +317,13 @@
 					
                     {{-- Привязка провайдеров --}}
 					
-					<h2 class="-mt-05 h2-ico"><x-ico name="link" size="1.2em" /> {{ __('profile.sec_providers') }}</h2>
-					<p>{{ __('profile.providers_lead') }}</p>
-					
+					<p class="pset-note">{{ __('profile.providers_lead') }}</p>
+					@if(!empty($provider) && $provider !== 'password')
 					<p>
                         <span class="text-muted">{{ __('profile.providers_current') }}</span>
                         {!! $providerIcon($provider) !!}
 					</p>
+					@endif
 					
 					@if($allLinked)
 					<p>{{ __('profile.providers_all_linked') }}</p>
@@ -654,12 +603,8 @@
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="bell" /></span><span class="pset-sum-t">{{ __('profile.pset_notifications_t') }}<small>{{ __('profile.pset_notifications_s') }}</small></span></summary>
 					<div class="pset-body">
 				<div class="pset-sub" id="notifications">
-                    <h2 class="-mt-05 h2-ico"><x-ico name="bell" size="1.2em" /> {{ __('profile.sec_notifications') }}</h2>
-
-                    <p class="mb-15">
-                        {{ __('profile.notif_lead') }}
-					</p>
-					<p class="mb-15 f-16" style="opacity:.75">{{ __('profile.notif_channels_hint') }}</p>
+                    
+                    <p class="pset-note">{{ __('profile.notif_channels_hint') }}</p>
 
                     <div class="notif-tiles" id="notif-channels">
                         @php

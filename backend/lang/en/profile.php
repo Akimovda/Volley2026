@@ -13,7 +13,7 @@ return [
     'menu_my_profile'     => 'My profile',
     'menu_settings'       => 'Profile settings',
     'pset_account_t' => 'Account',
-    'pset_account_s' => 'Name, email, phone, city',
+    'pset_account_s' => 'Email and phone',
     'pset_logins_t' => 'Sign-in & security',
     'pset_logins_s' => 'Linked logins, quick sign-in',
     'pset_notifications_t' => 'Notifications',
@@ -117,7 +117,9 @@ return [
 
     // Sign-in providers
     'sec_providers'     => 'Sign-in methods',
-    'providers_lead'    => 'Link additional sign-in methods to the current account.',
+    'providers_lead'    => 'Link your main sign-in accounts so you never lose access to your profile',
+    'settings_hero_sub' => 'Account, notifications, privacy and security',
+    'providers_linked_label' => 'linked',
     'providers_current' => 'Current sign-in:',
     'providers_unknown' => 'Unknown',
     'providers_all_linked' => 'All sign-in methods are already linked!',
