@@ -162,8 +162,8 @@
 						@php
 						$__rrD = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
 						[$__rrMin, $__rrMax] = \App\Services\RatingRangeService::bounds($occurrence ?? null, $event, $__rrD);
-						$levelMin = rating_bound_level($__rrMin);
-						$levelMax = rating_bound_level($__rrMax);
+						$levelMin = rating_bound_level($__rrMin) ?? 1;
+						$levelMax = rating_bound_level($__rrMax) ?? \App\Services\LevelScaleService::PLATFORM_LEVELS;
 						$levelScope = level_terminology_scope_for_event($event);
 						@endphp
 						<div class="event-row between" style="flex-wrap: wrap;gap:.5rem;">
@@ -269,8 +269,8 @@
 					@php
 					$__rrD = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
 					[$__rrMin, $__rrMax] = \App\Services\RatingRangeService::bounds($occurrence ?? null, $event, $__rrD);
-					$levelMin = rating_bound_level($__rrMin);
-					$levelMax = rating_bound_level($__rrMax);
+					$levelMin = rating_bound_level($__rrMin) ?? 1;
+					$levelMax = rating_bound_level($__rrMax) ?? \App\Services\LevelScaleService::PLATFORM_LEVELS;
 					$levelScope = level_terminology_scope_for_event($event);
 					@endphp
 					<div class="event-row" style="flex-direction:column;gap:.5rem;">

@@ -141,9 +141,6 @@ class RatingRangeService
     {
         $lo = self::norm($min);
         $hi = self::norm($max);
-        if ($lo === null && $hi === null) {
-            return '';
-        }
         $scale = LevelScaleService::resolve($ctx);
         $en = app()->getLocale() === 'en';
         $name = function (string $r) use ($scale, $en) {

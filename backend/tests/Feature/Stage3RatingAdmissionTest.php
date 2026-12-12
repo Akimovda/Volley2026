@@ -276,11 +276,11 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertSame('2.00–7.00', rating_range_text('2.00', '7.00'));
         $this->assertSame('1.00–3.99', rating_range_text('1.00', '3.99'));
         $this->assertSame('1.00–7.00', rating_range_text('1.00', '7.00'));
-        // не заданная граница — край шкалы; обе не заданы — без ограничений, текста нет
+        // не заданная граница — край шкалы; обе не заданы (без ограничений) — тоже 1.00–7.00
         $this->assertSame('2.00–7.00', rating_range_text('2.00', null));
         $this->assertSame('1.00–3.50', rating_range_text(null, '3.50'));
-        $this->assertSame('', rating_range_text(null, null));
-        $this->assertSame('', rating_range_text('', ''));
+        $this->assertSame('1.00–7.00', rating_range_text(null, null));
+        $this->assertSame('1.00–7.00', rating_range_text('', ''));
     }
 
     public function test_range_label_shows_open_edges_as_scale_edges(): void
@@ -288,7 +288,7 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertStringContainsString('2.00–7.00', \App\Services\RatingRangeService::label('2.00', null));
         $this->assertStringContainsString('1.00–3.50', \App\Services\RatingRangeService::label(null, '3.50'));
         $this->assertStringContainsString('1.00–7.00', \App\Services\RatingRangeService::label('1.00', '7.00'));
-        $this->assertSame('', \App\Services\RatingRangeService::label(null, null));
+        $this->assertStringContainsString('1.00–7.00', \App\Services\RatingRangeService::label(null, null));
     }
 
     public function test_premium_two_pairs_saved_independently(): void

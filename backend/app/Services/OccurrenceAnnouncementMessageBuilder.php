@@ -827,10 +827,6 @@ class OccurrenceAnnouncementMessageBuilder
         $min = $event->{$d . '_rating_min'} ?? null;
         $max = $event->{$d . '_rating_max'} ?? null;
 
-        if (($min === null || $min === '') && ($max === null || $max === '')) {
-            return '🔘 ' . __('events.channel_announcement_level_any', [], 'ru');
-        }
-
         // «🟣 Средний+ · 3.50–3.99», несколько уровней — «🟣 Средний+ — 🟤 Сильный · 3.50–4.99»; названия по шкале контекста
         $scope = level_terminology_scope_for_event($event);
         $emoji = fn ($r) => $this->levelEmoji(\App\Services\LevelScaleService::platformLevelForRating((string) $r));
