@@ -232,6 +232,18 @@ $dt = $fmtDate($occ);
 			$timeRange = $sLocal
 			? $sLocal->format('H:i') . ($eLocal ? '-' . $eLocal->format('H:i') : '')
 			: '—';
+
+			// Длинные мероприятия (кемпы, 24 ч и больше): вместо «07 февраля 09:19-09:19» — диапазон дат без времени
+			if ($sLocal && $eLocal && (int) $occ->duration_sec >= 86400) {
+			$lastDay = $eLocal->copy()->locale(app()->getLocale());
+			if ($lastDay->format('H:i') === '00:00') { $lastDay->subDay(); }
+			if (!$lastDay->isSameDay($sLocal)) {
+			$dateLong = ($sLocal->format('Y-m') === $lastDay->format('Y-m'))
+			? $sLocal->format('d') . '–' . $lastDay->translatedFormat('d F')
+			: $sLocal->translatedFormat('d F') . ' – ' . $lastDay->translatedFormat('d F');
+			$timeRange = null;
+			}
+			}
 			$tzLabel = $sLocal ? ($sLocal->format('T') . ' (UTC' . $sLocal->format('P') . ')') : ($tzUser);
 			
 			$durLabel = null;
@@ -262,7 +274,8 @@ $dt = $fmtDate($occ);
 			? "<span class=\"levelmark levelmark--event level-{$lvMax}\" style=\"" . e(level_pill_style($lvMax, (int)$event->organizer_id)) . "\">" . e($maxText) . "</span>"
 			: '<span class="levelmark levelmark--event level-minus">—</span>';
 
-			$levelLabel = '<div class="level-range">' . $minSpan . '<span class="level-range-sep">—</span>' . $maxSpan . '</div><div class="f-15 b-600" style="text-align:center">' . e(rating_range_text($__rMinC, $__rMaxC)) . '</div>';
+			$__rangeNum = rating_range_text($__rMinC, $__rMaxC);
+			$levelLabel = '<div class="level-range-box">' . ($__rangeNum !== '' ? '<div class="level-range-num">' . e($__rangeNum) . '</div>' : '') . '<div class="level-range">' . $minSpan . '<span class="level-range-sep">—</span>' . $maxSpan . '</div></div>';
 
 			// Тултип: ВСЕ уровни диапазона (включая промежуточные, не только края!),
 			// полное название на бейдже .levelmark.level-N (та же плашка, что на
@@ -400,7 +413,7 @@ $dt = $fmtDate($occ);
 							<div class="event-col">
 								<div class="event-col-icon icon-calendar"></div>
 								<div class="event-col-data">
-									<span class="d-inline-block">{{ $dateLong }}</span><span class="d-inline-block">{{ $timeRange }}</span>
+									<span class="d-inline-block">{{ $dateLong }}</span>@if($timeRange)<span class="d-inline-block">{{ $timeRange }}</span>@endif
 								</div>
 							</div>
 							<div class="event-col">
