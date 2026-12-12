@@ -68,6 +68,7 @@ return [
     'chart_empty'  => 'The chart will appear after your first games',
     'chart_nearby' => 'Upcoming tournaments',
     'chart_provisional' => 'Provisional rating — few games',
+    'chart_delta'  => ':delta since :date',
     'chart_all'    => 'Full history →',
     'chart_error'  => 'Could not load the chart. Please try again.',
     'ms_self'      => 'Self-assessment :r',

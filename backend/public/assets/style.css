@@ -8611,3 +8611,10 @@ button.pdash-stretch { background: transparent; border: 0; padding: 0; cursor: p
 .pdash-chart-ev small { opacity: .7; white-space: nowrap; }
 .pdash-chart-foot { margin-top: 1.4rem; text-align: center; }
 @media (max-width: 767px) { .pdash-chart-modal { padding: 2rem 1.2rem 1.4rem; } .pdash-chart-wrap { height: 24rem; } }
+
+.pdash-chart-delta { margin: -.6rem 0 1rem; font-size: 1.5rem; font-weight: 600; }
+.pdash-chart-delta.is-up { color: #16a34a; }
+.pdash-chart-delta.is-down { color: #dc2626; }
+body.dark .pdash-chart-delta.is-up { color: #4ade80; }
+body.dark .pdash-chart-delta.is-down { color: #f87171; }
+.pdash-chart-foot.is-empty { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }

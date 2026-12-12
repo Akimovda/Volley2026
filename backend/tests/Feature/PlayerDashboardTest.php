@@ -152,6 +152,9 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringContainsString('График появится после первых игр', $r->json('html'));
         $this->assertStringNotContainsString('pdash-chart-canvas', $r->json('html'));
         $this->assertSame(0, $r->json('chart.games'));
+        $this->assertStringNotContainsString('pdash-chart-delta', $r->json('html'));
+        $this->assertStringContainsString('btn-outline', $r->json('html'));
+        $this->assertStringContainsString('format=tournament', $r->json('html'));
         $this->assertStringContainsString('Тест 3.40', json_encode($r->json('chart.points'), JSON_UNESCAPED_UNICODE));
     }
 
@@ -178,6 +181,13 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringContainsString('Корректировка организатором: 3.00 → 3.80', $pts);
         $this->assertStringNotContainsString('ТайныйАдмин', $r->getContent());
         $this->assertStringNotContainsString('Секретов', $r->getContent());
+        $this->assertEquals(2.0, $r->json('chart.y_min'));   // уровень ниже минимума (Средний) → его нижняя граница
+        $this->assertEquals(5.0, $r->json('chart.y_max'));   // уровень выше максимума (Средний+ → Сильный) → его верхняя граница
+        $this->assertSame('+0.80', $r->json('chart.delta.text'));
+        $this->assertStringContainsString('+0.80 с ', $r->json('html'));
+        $this->assertStringContainsString('≈', $r->json('html'));   // 3 игры — предварительный
+        $this->assertStringContainsString('→ Средний+', $pts);
+        $this->assertSame('Сильный', $r->json('chart.bands.5.name'));
         $this->assertCount(8, $r->json('chart.bands'));
         $this->assertEquals(1.0, $r->json('chart.bands.0.from'));
         $this->assertEquals(7.0, $r->json('chart.bands.7.to'));

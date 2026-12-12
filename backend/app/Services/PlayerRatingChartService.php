@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 class PlayerRatingChartService
 {
     /** Осветлённые цвета уровней для тёмной темы (контраст на тёмном фоне; синхронно с .pdash-rnumber в style.css). */
-    private const DARK_COLORS = [5 => '#CE93D8', 6 => '#BCAAA4', 8 => '#f3f4f6'];
+    private const DARK_COLORS = [5 => '#CE93D8', 6 => '#BCAAA4', 8 => '#BDBDBD'];
 
     public function build(User $user, string $dir): array
     {
@@ -90,6 +90,8 @@ class PlayerRatingChartService
                 $when = Carbon::createFromTimestampUTC($p['ts'])->setTimezone($tz)->translatedFormat('j F');
                 $ms = __('dashboard.ms_level', ['from' => level_name($prevLevel, $scope), 'to' => level_name($lvl, $scope), 'date' => $when]);
                 $p['ms'] = $p['ms'] ? $p['ms'] . "\n" . $ms : $ms;
+                $p['lv'] = $lvl;
+                $p['lvl_label'] = '→ ' . level_name($lvl, $scope);
             }
             $prevLevel = $lvl;
         }
@@ -101,6 +103,11 @@ class PlayerRatingChartService
             'd'  => Carbon::createFromTimestampUTC($p['ts'])->setTimezone($tz)->format('d.m.Y'),
             'ms' => $p['ms'],
             'ev' => $p['ev'],
+            'k'  => $p['kind'],
+            'lv' => $p['lv'] ?? null,
+            'lt' => $p['lvl_label'] ?? null,
+            'lc' => isset($p['lv']) ? level_color($p['lv'], $scope) : null,
+            'ld' => isset($p['lv']) ? (self::DARK_COLORS[$p['lv']] ?? level_color($p['lv'], $scope)) : null,
         ], $series);
 
         $max = LevelScaleService::PLATFORM_LEVELS;
@@ -111,14 +118,54 @@ class PlayerRatingChartService
                 'to'    => $l < $max ? (float) LevelScaleService::platformRatingFrom($l + 1) : 7.0,
                 'color' => level_color($l, $scope),
                 'dark'  => self::DARK_COLORS[$l] ?? level_color($l, $scope),
-                'name'  => level_name_short($l, $scope),
+                'name'  => level_name($l, $scope),
             ];
         }
 
         $rating = PlayerRatingService::rating($user, $dir);
 
+        // Масштаб оси Y: от нижней границы уровня ниже минимума до верхней границы уровня выше максимума (с учётом старта), не уже 1.0
+        $ys = array_column($points, 'y');
+        if ($rating !== null) {
+            $ys[] = $rating;
+        }
+        $yMin = 1.0;
+        $yMax = 7.0;
+        if ($ys) {
+            $loLv = LevelScaleService::platformLevelForRating(min($ys));
+            $hiLv = LevelScaleService::platformLevelForRating(max($ys));
+            $yMin = (float) LevelScaleService::platformRatingFrom(max(1, $loLv - 1));
+            $yMax = $hiLv + 1 >= $max ? 7.0 : (float) LevelScaleService::platformRatingFrom($hiLv + 2);
+            if ($yMax - $yMin < 1.0) {
+                $mid = ($yMax + $yMin) / 2;
+                $yMin = $mid - 0.5;
+                $yMax = $mid + 0.5;
+            }
+            $yMin = max(1.0, $yMin);
+            $yMax = min(7.0, $yMax);
+            if ($yMax - $yMin < 1.0) {
+                $yMin <= 1.0 ? $yMax = min(7.0, $yMin + 1.0) : $yMin = max(1.0, $yMax - 1.0);
+            }
+        }
+
+        // Итог изменения: от первой точки истории до текущего рейтинга («+0.62 с 11 октября»); нет истории / ноль — не показываем
+        $delta = null;
+        if (count($points) >= 2 && $rating !== null) {
+            $d = round($rating - $points[0]['y'], 2);
+            if (abs($d) >= 0.01) {
+                $delta = [
+                    'text'  => ($d > 0 ? '+' : '−') . number_format(abs($d), 2, '.', ''),
+                    'up'    => $d > 0,
+                    'since' => Carbon::createFromTimestampUTC((int) ($points[0]['x'] / 1000))->setTimezone($tz)->translatedFormat('j F'),
+                ];
+            }
+        }
+
         return [
             'dir'         => $dir,
+            'y_min'       => $yMin,
+            'y_max'       => $yMax,
+            'delta'       => $delta,
             'games'       => $gamesCount,
             'provisional' => $gamesCount > 0 && $gamesCount < (int) config('rating.preliminary_min_matches', 5),
             'rating'      => $rating,
