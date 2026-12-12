@@ -15,7 +15,25 @@
 .ls-table td,.ls-table th{padding:.5rem .3rem;text-align:left;font-size:1.3rem;border-top:.1rem solid rgba(0,0,0,.08);vertical-align:middle}
 .ls-table th{font-size:1.1rem;text-transform:uppercase;opacity:.6;border-top:0}
 .ls-table input[type=text],.ls-table input[type=number]{width:100%;min-width:7rem;padding:.5rem .6rem}
-.ls-table input[type=color]{width:4.4rem!important;min-width:4.4rem!important;height:3.6rem;padding:.2rem;border:.1rem solid rgba(0,0,0,.25);border-radius:.6rem;background:transparent;cursor:pointer}
+.ls-sw{position:relative;display:block;width:4.4rem;height:3.6rem;border-radius:.6rem;border:.1rem solid rgba(0,0,0,.35);overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 .2rem rgba(255,255,255,.35)}
+.ls-sw input[type=color]{position:absolute;inset:0;width:100%!important;min-width:0!important;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+body.dark .ls-sw{border-color:rgba(255,255,255,.55)}
+.ls-ctrl button:disabled,#ls-add:disabled,#ls-del:disabled{opacity:.4;cursor:not-allowed}
+@media (max-width:576px){
+  .ls-table thead{display:none}
+  .ls-table,.ls-table tbody{display:block}
+  .ls-table tr{display:flex;flex-wrap:wrap;gap:.8rem 1rem;align-items:flex-end;padding:1.2rem;margin-bottom:1rem;border:.1rem solid rgba(0,0,0,.14);border-radius:1.2rem}
+  .ls-table td{display:block;flex:1 1 100%;border-top:0;padding:0;min-width:0}
+  .ls-table td::before{content:attr(data-label);display:block;font-size:1.1rem;text-transform:uppercase;opacity:.6;margin-bottom:.3rem}
+  .ls-table td.ls-c-n{flex:0 0 auto;font-weight:700;font-size:1.6rem;align-self:center}
+  .ls-table td.ls-c-n::before{display:none}
+  .ls-table td.ls-c-n::after{content:' ·'}
+  .ls-table td.ls-c-from{flex:1 1 0}
+  .ls-table td.ls-c-color{flex:1 1 calc(50% - 1rem)}
+  .ls-table input[type=text],.ls-table input[type=number]{width:100%}
+  .ls-scroll{overflow-x:visible}
+  body.dark .ls-table tr{border-color:rgba(255,255,255,.18)}
+}
 .ls-scroll{overflow-x:auto}
 .ls-journal>div{display:flex;gap:1rem;justify-content:space-between;align-items:center;padding:.6rem 0;border-top:.1rem solid rgba(0,0,0,.08);font-size:1.3rem;flex-wrap:wrap}
 .ls-warn{color:#b26a00}

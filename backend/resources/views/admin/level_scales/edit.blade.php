@@ -11,6 +11,7 @@
             'short_ru' => $i['short_ru'] ?? '', 'short_en' => $i['short_en'] ?? '',
             'color' => $i['color'] ?? '#9E9E9E', 'text_color' => $i['text_color'] ?? '',
         ])->all();
+        $__labels = ['from' => __('levelscales.th_from'), 'ru' => __('levelscales.th_ru'), 'en' => __('levelscales.th_en'), 'short' => __('levelscales.th_short'), 'shortEn' => __('levelscales.th_short_en'), 'color' => __('levelscales.th_color'), 'text' => __('levelscales.th_text')];
         $__bindText = old('bindings', collect($bindings)->map(fn ($b) => trim(($b['country_code'] ?: '') . ($b['region_name'] ? ' | ' . $b['region_name'] : '')))->implode("\n"));
     @endphp
 
@@ -27,7 +28,7 @@
                 <p class="f-13">{{ __('levelscales.strip') }}</p>
                 <div class="ls-band" id="ls-band"></div>
                 <div class="d-flex gap-1 flex-wrap" style="align-items:center">
-                    <span>{{ __('levelscales.levels_count') }}: <b id="ls-count">0</b></span>
+                    <span>{{ __('levelscales.levels_count') }}: <b id="ls-count">0</b> <span class="ls-note">({{ __('levelscales.levels_range', ['min' => 2, 'max' => \App\Services\LevelScaleService::MAX_LEVELS]) }})</span></span>
                     @unless($readonly)
                         <button type="button" class="btn btn-secondary btn-small" id="ls-add">{{ __('levelscales.add_level') }}</button>
                         <button type="button" class="btn btn-secondary btn-small" id="ls-del">{{ __('levelscales.remove_level') }}</button>
@@ -105,6 +106,7 @@
     @include('admin.level_scales._css')
     <script>
     (function () {
+        var LABELS = @json($__labels);
         var items = @json($__items), RO = @json($readonly), MAXL = {{ \App\Services\LevelScaleService::MAX_LEVELS }};
         var band = document.getElementById('ls-band'), rows = document.getElementById('ls-rows');
         var STEP = 0.05;
@@ -112,16 +114,18 @@
         function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
         function textOn(i) { return items[i].text_color || '#ffffff'; }
 
+        function sw(i, f, v, d) { return '<label class="ls-sw" style="background:' + esc(v) + '"><input type="color" name="items[' + i + '][' + f + ']" data-i="' + i + '" data-f="' + f + '" value="' + esc(v) + '"' + d + '></label>'; }
         function buildRows() {
             rows.innerHTML = '';
             items.forEach(function (it, i) {
                 var tr = document.createElement('tr'), d = RO ? ' disabled' : '';
                 var fld = function (f, type, extra) { return '<input type="' + type + '" name="items[' + i + '][' + f + ']" data-i="' + i + '" data-f="' + f + '" value="' + esc(it[f]) + '"' + d + (extra || '') + '>'; };
-                tr.innerHTML = '<td>' + (i + 1) + '</td><td>' + (i === 0 ? '<input type="text" name="items[0][rating_from]" value="1.00" readonly data-i="0" data-f="rating_from" style="opacity:.6">' : fld('rating_from', 'number', ' step="0.01" min="1" max="6.99"')) + '</td>'
-                    + '<td>' + fld('name_ru', 'text', ' maxlength="60" required') + '</td><td>' + fld('name_en', 'text', ' maxlength="60"') + '</td>'
-                    + '<td>' + fld('short_ru', 'text', ' maxlength="20"') + '</td><td>' + fld('short_en', 'text', ' maxlength="20"') + '</td>'
-                    + '<td><input type="color" name="items[' + i + '][color]" data-i="' + i + '" data-f="color" value="' + esc(it.color || '#9e9e9e') + '"' + d + '></td>'
-                    + '<td><input type="color" name="items[' + i + '][text_color]" data-i="' + i + '" data-f="text_color" value="' + esc(it.text_color || '#ffffff') + '"' + d + '></td>';
+                var L = LABELS;
+                tr.innerHTML = '<td class="ls-c-n" data-label="#">' + (i + 1) + '</td><td class="ls-c-from" data-label="' + L.from + '">' + (i === 0 ? '<input type="text" name="items[0][rating_from]" value="1.00" readonly data-i="0" data-f="rating_from" style="opacity:.6">' : fld('rating_from', 'number', ' step="0.01" min="1" max="6.99"')) + '</td>'
+                    + '<td data-label="' + L.ru + '">' + fld('name_ru', 'text', ' maxlength="60" required') + '</td><td data-label="' + L.en + '">' + fld('name_en', 'text', ' maxlength="60"') + '</td>'
+                    + '<td data-label="' + L.short + '">' + fld('short_ru', 'text', ' maxlength="20"') + '</td><td data-label="' + L.shortEn + '">' + fld('short_en', 'text', ' maxlength="20"') + '</td>'
+                    + '<td class="ls-c-color" data-label="' + L.color + '">' + sw(i, 'color', it.color || '#9e9e9e', d) + '</td>'
+                    + '<td class="ls-c-color" data-label="' + L.text + '">' + sw(i, 'text_color', it.text_color || '#ffffff', d) + '</td>';
                 rows.appendChild(tr);
             });
         }
@@ -137,6 +141,12 @@
                     var h = document.createElement('div'); h.className = 'ls-hd'; h.style.left = left; h.textContent = from.toFixed(2); band.appendChild(h);
                     if (!RO) { var g = document.createElement('div'); g.className = 'ls-grip'; g.style.left = left; g.setAttribute('data-i', i); band.appendChild(g); }
                 }
+            });
+            var g0 = band.querySelector('.ls-grip'), gw = g0 ? g0.offsetWidth : 0;
+            Array.prototype.forEach.call(band.querySelectorAll('.ls-seg'), function (seg) {
+                var t = seg.textContent; if (!t) return;
+                var sp = document.createElement('span'); sp.textContent = t; seg.textContent = ''; seg.appendChild(sp);
+                if (sp.offsetWidth + gw + 8 > seg.clientWidth) seg.textContent = '';
             });
             document.getElementById('ls-count').textContent = items.length;
             var add = document.getElementById('ls-add'), del = document.getElementById('ls-del');
@@ -156,7 +166,7 @@
         }
         rows.addEventListener('input', function (e) {
             var t = e.target, i = +t.getAttribute('data-i'), f = t.getAttribute('data-f'); if (f == null) return;
-            items[i][f] = t.value; renderBand();
+            items[i][f] = t.value; if (t.type === 'color' && t.parentNode) t.parentNode.style.background = t.value; renderBand();
         });
         document.getElementById('ls-test').addEventListener('input', renderSide);
         var add = document.getElementById('ls-add'), del = document.getElementById('ls-del');
