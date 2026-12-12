@@ -64,7 +64,7 @@ class BiometricController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return response()->json(['ok' => true, 'redirect' => '/events']);
+        return response()->json(['ok' => true, 'redirect' => \App\Support\LoginRedirect::afterLogin($request, (string) $request->input('return_to', ''))]);
     }
 
     /** С biometric_token — отключает только это устройство, без него — все устройства пользователя. */

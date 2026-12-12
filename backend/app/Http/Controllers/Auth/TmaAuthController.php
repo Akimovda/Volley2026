@@ -50,7 +50,7 @@ class TmaAuthController extends Controller
 
         return response()->json([
             'ok'       => true,
-            'redirect' => $data['redirect'] ?? url('/events'),
+            'redirect' => \App\Support\LoginRedirect::afterLogin($request, (string) ($data['redirect'] ?? '')),
         ]);
     }
 }

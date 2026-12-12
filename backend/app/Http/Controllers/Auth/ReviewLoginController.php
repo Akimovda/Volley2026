@@ -23,7 +23,7 @@ class ReviewLoginController extends Controller
         if (Auth::attempt($request->only('email', 'password'))) {
             $request->session()->regenerate();
             $isApp = preg_match('/VolleyPlayApp|SVSVolleyApp/', (string) $request->userAgent()) === 1;
-            return redirect($isApp ? '/' : '/events');
+            return $isApp ? redirect('/') : redirect()->to(\App\Support\LoginRedirect::afterLogin($request));
         }
 
         return back()->withErrors(['email' => __('auth.review_login_failed')]);

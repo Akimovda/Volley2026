@@ -40,10 +40,10 @@
     <div class="container">
                 <div class="ramka">
   					@php
-					// Приоритет: ?return= в URL → url.intended (поставил Authenticate middleware) → /events
-					$returnUrl = filled(request()->query('return'))
-					    ? request()->query('return')
-					    : (session('url.intended') ?: url('/events'));
+					// Приоритет: ?return= в URL → url.intended (поставил Authenticate middleware) → адрес по умолчанию (/events или /profile по флагу)
+					$returnUrl = \App\Support\LoginRedirect::sanitize((string) request()->query('return'))
+					    ?? \App\Support\LoginRedirect::peekIntended(request())
+					    ?? \App\Support\LoginRedirect::defaultUrl();
 					@endphp
 					@include('auth._oauth_buttons', ['returnUrl' => $returnUrl])
 						{{--

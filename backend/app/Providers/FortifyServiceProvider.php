@@ -39,15 +39,13 @@ class FortifyServiceProvider extends ServiceProvider
 
         /*
         |--------------------------------------------------------------------------
-        | КЛЮЧЕВОЕ: куда редиректить после логина
+        | Куда редиректить после логина (пароль и 2FA) — App\Http\Responses\LoginResponse:
+        | intended → адрес по умолчанию (/events или /profile по флагу), общий helper App\Support\LoginRedirect.
+        | (Прежний Fortify::redirects('login', fn) ничего не делал: замыкание Fortify не вызывает, шёл fortify.home.)
         |--------------------------------------------------------------------------
-        | 1. Если пользователь шёл на защищённую страницу — вернём туда
-        | 2. Если нет intended — fallback на /events (роута 'dashboard' нет,
-        |    тот же fallback, что и в OAuth-контроллерах, см. GoogleAuthController::sanitizeReturnTo)
         */
-        Fortify::redirects('login', function (Request $request) {
-            return redirect()->intended('/events');
-        });
+        $this->app->singleton(\Laravel\Fortify\Contracts\LoginResponse::class, \App\Http\Responses\LoginResponse::class);
+        $this->app->singleton(\Laravel\Fortify\Contracts\TwoFactorLoginResponse::class, \App\Http\Responses\LoginResponse::class);
 
         /*
         |--------------------------------------------------------------------------

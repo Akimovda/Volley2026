@@ -50,7 +50,7 @@ class MaxAuthController extends Controller
         [$attempt, $secret] = MaxLoginAttempt::start(
             $intent,
             Auth::id(),
-            $this->sanitizeReturnTo((string) ($request->query('return') ?: '')),
+            \App\Support\LoginRedirect::sanitize((string) $request->query('return')) ?? \App\Support\LoginRedirect::peekIntended($request),
             $request->ip(),
             $request->userAgent()
         );
@@ -175,7 +175,7 @@ class MaxAuthController extends Controller
         $request->session()->put('auth_provider_id', $mid);
         $this->authSuccess('max', $isNew);
 
-        $redirect = $isNew ? route('profile.complete') : ($a->return_to ?: url('/events'));
+        $redirect = $isNew ? route('profile.complete') : \App\Support\LoginRedirect::afterLogin($request, (string) $a->return_to);
         if ($isNew) {
             $request->session()->flash('welcome', true);
         }

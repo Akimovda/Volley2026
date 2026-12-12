@@ -2,6 +2,15 @@
 
 _Вынесено из CLAUDE.md 2026-10-23 без изменения содержания. Полный исходник: docs/archive/CLAUDE.full-2026-10-23.md_
 
+## Куда вести после входа (2026-12-12) — `App\Support\LoginRedirect`
+Один helper для всех способов входа (пароль и 2FA — `App\Http\Responses\LoginResponse`; VK/Яндекс/Google/Apple web — `OAuthCallbackSupport`; Telegram, MAX, TMA exchange, Apple native, биометрия `/auth/biometric-login`, review-login).
+- Порядок: явный `?return=` → `url.intended` (кладёт `Authenticate`, когда гостя не пустили) → страница, откуда пришёл (корень «/» не считается) → адрес по умолчанию.
+- Адрес по умолчанию: `/events`; при `LOGIN_DEFAULT_TO_PROFILE=true` (`config('auth.login_default_profile')`) — `/profile`. Включать вместе с запуском дашборда `/profile`. Тот же адрес — после первого заполнения анкеты без `return_to`.
+- Пропускаются только наши относительные пути/наш хост; служебные (`/login`, `/logout`, `/register`, `/auth/*`, `/api/*`, `/oauth*`, сброс пароля, 2FA, `/lang/*`) и чужие домены заменяются адресом по умолчанию.
+- Новый игрок с незаполненной анкетой: каждый провайдер ведёт на `/profile/complete` (как раньше); у пароля — `EnsureProfileCompleted`.
+- Раньше `Fortify::redirects('login', fn)` в провайдере ничего не делал (замыкание Fortify не вызывает) — реально шёл `fortify.home`.
+- Тесты: `tests/Feature/LoginRedirectTest.php` (каждый способ: с intended, без, с флагом, враждебный адрес, новый игрок).
+
 ## Google OAuth
 - Провайдер: Laravel Socialite driver('google'); конфиг: config/services.php (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
 - Колонка: users.google_id; контроллер: GoogleAuthController; отвязка: AccountUnlinkController::google

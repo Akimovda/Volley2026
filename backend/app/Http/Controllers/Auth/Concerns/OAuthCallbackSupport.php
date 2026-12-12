@@ -21,41 +21,27 @@ use Illuminate\Support\Str;
  */
 trait OAuthCallbackSupport
 {
+    /** Куда вернуть после входа: ?return= → intended (гостя не пустили на страницу) → страница, откуда пришёл → по умолчанию. */
     private function storeReturnTo(Request $request): void
     {
-        $returnTo = (string) ($request->query('return') ?: url()->previous() ?: '');
-        $request->session()->put('oauth_return_to', $this->sanitizeReturnTo($returnTo));
+        $returnTo = \App\Support\LoginRedirect::sanitize((string) $request->query('return'))
+            ?? \App\Support\LoginRedirect::peekIntended($request)
+            ?? \App\Support\LoginRedirect::sanitizeReferrer((string) url()->previous())
+            ?? \App\Support\LoginRedirect::defaultUrl();
+        $request->session()->put('oauth_return_to', $returnTo);
     }
 
-    /** Только свой хост (или относительный путь) и не служебные страницы входа/выхода. */
+    /** Только наш хост (или относительный путь) и не служебные страницы; иначе — адрес по умолчанию. */
     private function sanitizeReturnTo(string $url): string
     {
-        $fallback = url('/events');
-        $url = trim($url);
-        if ($url === '') return $fallback;
-
-        // относительный путь допустим, но не «//host» (протокол-относительный адрес чужого хоста)
-        if ($url[0] === '/' && !str_starts_with($url, '//')) {
-            $absolute = url($url);
-        } else {
-            $appHost = parse_url(config('app.url'), PHP_URL_HOST);
-            $urlHost = parse_url($url, PHP_URL_HOST);
-            $scheme  = strtolower((string) parse_url($url, PHP_URL_SCHEME));
-            if (!$urlHost || !$appHost || strcasecmp($urlHost, $appHost) !== 0 || !in_array($scheme, ['http', 'https'], true)) {
-                return $fallback;
-            }
-            $absolute = $url;
-        }
-        foreach (['/auth/', '/logout', '/login', '/register'] as $bad) {
-            if (str_contains($absolute, $bad)) return $fallback;
-        }
-
-        return $absolute;
+        return \App\Support\LoginRedirect::resolve($url);
     }
 
     private function popReturnTo(Request $request): string
     {
-        return (string) $request->session()->pull('oauth_return_to', url('/events'));
+        $request->session()->forget('url.intended');
+
+        return \App\Support\LoginRedirect::resolve((string) $request->session()->pull('oauth_return_to', ''));
     }
 
     /**

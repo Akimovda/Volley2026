@@ -35,25 +35,23 @@ class TelegramAuthController extends Controller
 
     private function storeReturnTo(Request $request): void
     {
-        $returnTo = (string) (
-            $request->query('return')
-            ?: url()->previous()
-            ?: url('/events')
-        );
-        $request->session()->put('oauth_return_to', $this->sanitizeReturnTo($returnTo));
+        $returnTo = \App\Support\LoginRedirect::sanitize((string) $request->query('return'))
+            ?? \App\Support\LoginRedirect::peekIntended($request)
+            ?? \App\Support\LoginRedirect::sanitizeReferrer((string) url()->previous())
+            ?? \App\Support\LoginRedirect::defaultUrl();
+        $request->session()->put('oauth_return_to', $returnTo);
     }
 
     private function popReturnTo(Request $request): string
     {
         $fromSession = (string) $request->session()->pull('oauth_return_to', '');
-        if ($fromSession !== '') return $fromSession;
+        $request->session()->forget('url.intended');
+        if ($fromSession !== '') return $this->sanitizeReturnTo($fromSession);
 
         $fromQuery = (string) $request->query('return', '');
         if ($fromQuery !== '') return $this->sanitizeReturnTo($fromQuery);
 
-        return $this->sanitizeReturnTo(
-            (string) (url()->previous() ?: url('/events'))
-        );
+        return \App\Support\LoginRedirect::resolve(\App\Support\LoginRedirect::sanitizeReferrer((string) url()->previous()));
     }
 
     /* ── PKCE helpers ── */
@@ -92,7 +90,7 @@ class TelegramAuthController extends Controller
         Cache::put("tg_oidc_{$state}", [
             'verifier'  => $codeVerifier,
             'intent'    => $intent,
-            'return_to' => $request->session()->get('oauth_return_to', url('/events')),
+            'return_to' => \App\Support\LoginRedirect::resolve((string) $request->session()->get('oauth_return_to', '')),
         ], now()->addMinutes(10));
 
         // Явно сохраняем сессию до ухода на Telegram — гарантирует, что state
@@ -166,7 +164,7 @@ class TelegramAuthController extends Controller
         $name     = trim(($userData['first_name'] ?? '') . ' ' . ($userData['last_name'] ?? ''));
         $username = $userData['username'] ?? null;
 
-        $returnTo = $this->sanitizeReturnTo((string) $request->input('return_to', url('/events')));
+        $returnTo = \App\Support\LoginRedirect::afterLogin($request, (string) $request->input('return_to', ''));
         $intent   = Auth::check() ? 'link' : 'login';
 
         Log::info('TG_WEBAPP_AUTH', ['tg_id' => $tgId, 'name' => $name, 'intent' => $intent]);
@@ -222,7 +220,7 @@ class TelegramAuthController extends Controller
                 $savedState   = $state;   // state совпадает с ключом — CSRF-защита сохранена
                 $codeVerifier = $cached['verifier'];
                 $intent       = $cached['intent'];
-                $returnTo     = $cached['return_to'] ?: $returnTo;
+                $returnTo     = $this->sanitizeReturnTo((string) ($cached['return_to'] ?: $returnTo));
                 Log::info('TG_OIDC: cache fallback used (session cookie lost)');
             } else {
                 return $this->authFailTo('telegram', $returnTo, 'Telegram: неверный state');
@@ -431,7 +429,7 @@ class TelegramAuthController extends Controller
     public function miniapp(Request $request)
     {
         $initData = (string) $request->input('init_data', '');
-        $returnTo = $this->sanitizeReturnTo((string) $request->input('return_to', url('/events')));
+        $returnTo = \App\Support\LoginRedirect::afterLogin($request, (string) $request->input('return_to', ''));
 
         if ($initData === '') {
             return response()->json(['error' => 'No init_data'], 400);

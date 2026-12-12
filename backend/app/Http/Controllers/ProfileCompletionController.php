@@ -218,12 +218,15 @@
 				$request->session()->forget('profile_return_to');
 			}
 
+			// адрес возврата — только наш (не чужой домен и не служебный адрес)
+			$returnTo = (string) \App\Support\LoginRedirect::sanitize($returnTo);
+
 			if ($isFirstCompletion) {
 				if (!empty($returnTo)) {
 					return redirect($returnTo)
 						->with('success', __('Профиль заполнен! Теперь вы можете записаться на мероприятие.'));
 				}
-				return redirect()->route('events.index')
+				return redirect()->to(\App\Support\LoginRedirect::defaultUrl())
 					->with('success', __('Профиль заполнен! Добро пожаловать 🏐'));
 			}
 

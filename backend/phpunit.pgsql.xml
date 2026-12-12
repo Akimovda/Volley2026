@@ -27,6 +27,7 @@
             <file>tests/Feature/Stage6LevelsPageTest.php</file>
             <file>tests/Feature/ProfileSettingsTest.php</file>
             <file>tests/Feature/OrganizerBecomeTest.php</file>
+            <file>tests/Feature/LoginRedirectTest.php</file>
         </testsuite>
     </testsuites>
     <source>

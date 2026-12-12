@@ -302,7 +302,7 @@ class AppleAuthController extends Controller
         return response()->json([
             'success'  => true,
             'is_new'   => $isNewUser,
-            'redirect' => $isNewUser ? route('profile.complete') : url('/events'),
+            'redirect' => $isNewUser ? route('profile.complete') : \App\Support\LoginRedirect::afterLogin($request, (string) $request->input('return_to', '')),
             'user'     => [
                 'id'   => $user->id,
                 'name' => $user->first_name ?: $user->name,
