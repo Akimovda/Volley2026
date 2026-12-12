@@ -264,6 +264,9 @@ $dt = $fmtDate($occ);
 			$levelLabel = null;
 			$levelTooltipHtml = null;
 			if ($lvMin !== null || $lvMax !== null) {
+			// Открытый верх/низ диапазона («от 2.00», «до 3.50») — крайний уровень шкалы, как при 1.00–7.00 («Нач — Проф»)
+			$lvMin ??= 1;
+			$lvMax ??= \App\Services\LevelScaleService::PLATFORM_LEVELS;
 			$minText = $lvMin !== null ? level_name_short($lvMin, $levelScope, (int)$event->organizer_id) : '—';
 			$maxText = $lvMax !== null ? level_name_short($lvMax, $levelScope, (int)$event->organizer_id) : '—';
 			$minSpan = $lvMin !== null
