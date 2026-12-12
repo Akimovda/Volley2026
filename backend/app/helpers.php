@@ -507,6 +507,50 @@ if (! function_exists('level_color')) {
     }
 }
 
+if (! function_exists('level_tile_bg')) {
+    /** Плоский фон плитки уровня (hex): цвет шкалы, если он задан, иначе середина CSS-градиента .levelmark.level-N. */
+    function level_tile_bg($level): ?string
+    {
+        $level = (int) $level;
+        if ($level < 1 || $level > \App\Services\LevelScaleService::PLATFORM_LEVELS) {
+            return null;
+        }
+        if (level_pill_style($level, null) !== '') {
+            return level_color($level);
+        }
+
+        return [1 => '#f8f8f8', 2 => '#ffe200', 3 => '#ff9a19', 4 => '#0f80f0', 5 => '#9e7fe5', 6 => '#806659', 7 => '#ff2626', 8 => '#191919'][$level] ?? null;
+    }
+}
+
+if (! function_exists('rating_delta_color')) {
+    /** Цвет изменения рейтинга на фоне $bg: лучший из двух оттенков с контрастом ≥ 3:1, иначе null (текст плитки + треугольник). */
+    function rating_delta_color(?string $bg, bool $up): ?string
+    {
+        if (! $bg || ! preg_match('/^#?([0-9a-f]{6})$/i', trim($bg), $m)) {
+            return null;
+        }
+        $lum = function (string $hex): float {
+            $c = array_map(fn ($v) => ($v = hexdec($v) / 255) <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4, str_split(ltrim($hex, '#'), 2));
+
+            return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+        };
+        $lb = $lum($m[1]);
+        $best = null;
+        $bestRatio = 0.0;
+        foreach ($up ? ['#b9f6ca', '#1b5e20'] : ['#ffcdd2', '#b71c1c'] as $cand) {
+            $lc = $lum($cand);
+            $ratio = (max($lb, $lc) + 0.05) / (min($lb, $lc) + 0.05);
+            if ($ratio > $bestRatio) {
+                $bestRatio = $ratio;
+                $best = $cand;
+            }
+        }
+
+        return $bestRatio >= 3.0 ? $best : null;
+    }
+}
+
 if (! function_exists('volley_scheme_label')) {
     /**
      * Обозначение схемы/формата игры: 4x2 → «4-2», 5x1 → «5-1»,

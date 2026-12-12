@@ -380,9 +380,9 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 								<p class="b-600 mb-1">Классический волейбол</p>
 								
 								<div class="level-wrap">
-									<div class="level-levelmark levelmark level-{{ $user->classic_level ?? '—' }}">
+									<div class="level-levelmark levelmark level-{{ $user->classic_level ?? '—' }}" @if($user->classic_level) style="{{ level_pill_style($user->classic_level, null) }}" @endif>
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-badge :user="$user" dir="classic" /><x-rating-delta :user-id="$user->id" dir="classic" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-badge :user="$user" dir="classic" /><x-rating-delta :user-id="$user->id" dir="classic" :tile-level="$user->classic_level" /></div>
 										<div class="f-11">{{ level_name($user->classic_level, $levelScope) }}</div>
 									</div>
 										
@@ -414,9 +414,9 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 								
 								
 								<div class="level-wrap">
-									<div class="level-levelmark levelmark level-{{ $user->beach_level ?? '—' }}">
+									<div class="level-levelmark levelmark level-{{ $user->beach_level ?? '—' }}" @if($user->beach_level) style="{{ level_pill_style($user->beach_level, null) }}" @endif>
 										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-badge :user="$user" dir="beach" /><x-rating-delta :user-id="$user->id" dir="beach" /></div>
+										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-badge :user="$user" dir="beach" /><x-rating-delta :user-id="$user->id" dir="beach" :tile-level="$user->beach_level" /></div>
 										<div class="f-11">{{ level_name($user->beach_level, $levelScope) }}</div>
 									</div>
 										
