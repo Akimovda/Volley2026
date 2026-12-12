@@ -275,11 +275,11 @@
 					<div class="pset-body">
 				<div class="ramka">  
 					<ul class="list mb-0">
-							<li><span class="b-600">{{ __('profile.pers_email') }}</span> <span style="overflow-wrap:anywhere">{{ $u->email ?? '—' }}</span></li>
+							<li><span class="b-600">{{ __('profile.pers_fullname') }}</span> <span style="overflow-wrap:anywhere">{{ trim(($u->last_name ?? '').' '.($u->first_name ?? '')) ?: '—' }}</span></li>
 							<li><span class="b-600">{{ __('profile.pers_phone') }}</span> {{ $u->phone ?? '—' }}</li>
 						</ul>
 				</div>
-						<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a></p>
+						<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a> <a href="{{ url('/user/photos?user_id=' . $u->id) }}" class="btn btn-small btn-secondary">{{ __('profile.menu_edit_photo_btn') }}</a></p>
 					</div>
 				</details>
 
