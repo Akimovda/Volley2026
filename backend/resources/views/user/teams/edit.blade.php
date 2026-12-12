@@ -97,7 +97,7 @@ if (request()->has('event_id') || session('return_event_id')) {
                             <option value="4x2" @selected($curSubtype==='4x2')>4-2</option>
                             <option value="5x1" @selected($curSubtype==='5x1')>5-1</option>
                         </optgroup>
-                        <optgroup label="Пляж">
+                        <optgroup label="Пляжка">
                             <option value="2x2" @selected($curSubtype==='2x2')>2×2</option>
                             <option value="3x3" @selected($curSubtype==='3x3')>3×3</option>
                             <option value="4x4b" @selected($curSubtype==='4x4b')>4×4 (пляж)</option>

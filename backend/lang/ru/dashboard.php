@@ -7,7 +7,7 @@ return [
     'public_profile' => 'Мой публичный профиль',
     'my_rating'    => 'Мой рейтинг',
     'dir_classic'  => 'Классика',
-    'dir_beach'    => 'Пляж',
+    'dir_beach'    => 'Пляжка',
     'rating_history' => 'История рейтинга',
     'level_none'   => 'Уровень не указан',
     'level_set'    => 'Указать уровень',

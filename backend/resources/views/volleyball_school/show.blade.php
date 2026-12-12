@@ -10,7 +10,7 @@
 	$dirLabel = match($school->direction) {
 	'classic' => 'Классический волейбол',
 	'beach'   => 'Пляжный волейбол',
-	'both'    => 'Классика и пляж',
+	'both'    => 'Классика и пляжка',
 	default   => ''
 	};
 	$organizer    = $school->organizer;

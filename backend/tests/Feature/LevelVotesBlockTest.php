@@ -88,7 +88,7 @@ class LevelVotesBlockTest extends PgsqlTestCase
     public function test_tournament_stats_totals_are_labelled_by_direction(): void
     {
         $src = file_get_contents(base_path('resources/views/user/public.blade.php'));
-        $this->assertStringContainsString('Пляж · Итого', $src);
+        $this->assertStringContainsString('Пляжка · Итого', $src);
         $this->assertStringContainsString('Классика · Итого', $src);
     }
 }

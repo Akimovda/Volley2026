@@ -144,7 +144,7 @@ return [
     'last_date'              => 'Дата',
     'filter_all'             => 'Все',
     'filter_classic'         => 'Классика',
-    'filter_beach'           => 'Пляж',
+    'filter_beach'           => 'Пляжка',
     'hr_curve'               => 'Кривая ЧСС',
     'hr_chart_x_axis'        => 'Время',
     'session_free_training'  => 'Свободная тренировка',

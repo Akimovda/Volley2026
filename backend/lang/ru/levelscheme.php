@@ -30,7 +30,7 @@ return [
     'rating_reverted' => 'Правка откачена.',
     'rating_reverted_mark' => 'откачено',
     'dir_classic' => 'Классика',
-    'dir_beach' => 'Пляж',
+    'dir_beach' => 'Пляжка',
     'rating_src_self' => 'самоопределение',
     'rating_src_test' => 'тест',
     'rating_src_organizer' => 'организатор',
