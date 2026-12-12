@@ -1835,6 +1835,9 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
     Route::get('/org/tournament-analytics', [\App\Http\Controllers\OrgTournamentAnalyticsController::class, 'index'])
         ->middleware('organizer.pro')
         ->name('org.tournament-analytics');
+    // «Профиль игрока» — дашборд (меню «Мой профиль»).
+    Route::get('/profile', [\App\Http\Controllers\PlayerProfileDashboardController::class, 'show'])
+        ->name('profile.dashboard');
     // «Моя статистика»: бывший /player/dashboard (301 бессрочно, с query).
     Route::get('/profile/stats', [\App\Http\Controllers\PlayerDashboardController::class, 'index'])
         ->name('profile.stats');
