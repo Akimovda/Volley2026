@@ -904,7 +904,7 @@
 														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
 															<input type="text" name="classic_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('classic_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'classic')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
 														</label>
-														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
+														<div class="vp-rating-note">{{ __('levelscheme.rating_hint') }}</div>
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'classic') !== null)
@@ -914,7 +914,7 @@
 															<input type="hidden" name="classic_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
 															<button type="button" class="up-switch js-rating-confirm-switch {{ $__vOn ? 'is-on' : '' }}" role="switch" aria-checked="{{ $__vOn ? 'true' : 'false' }}" aria-label="{{ __('levelscheme.rating_confirmed_label') }}"><i></i></button>
 														</div>
-														<div class="f-12 text-muted">{{ __('levelscheme.rating_confirmed_hint') }}</div>
+														<div class="vp-rating-note">{{ __('levelscheme.rating_confirmed_hint') }}</div>
 														@endif
 													</div>
 													@endif
@@ -1054,7 +1054,7 @@
 														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
 															<input type="text" name="beach_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('beach_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'beach')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
 														</label>
-														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
+														<div class="vp-rating-note">{{ __('levelscheme.rating_hint') }}</div>
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'beach') !== null)
@@ -1064,7 +1064,7 @@
 															<input type="hidden" name="beach_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
 															<button type="button" class="up-switch js-rating-confirm-switch {{ $__vOn ? 'is-on' : '' }}" role="switch" aria-checked="{{ $__vOn ? 'true' : 'false' }}" aria-label="{{ __('levelscheme.rating_confirmed_label') }}"><i></i></button>
 														</div>
-														<div class="f-12 text-muted">{{ __('levelscheme.rating_confirmed_hint') }}</div>
+														<div class="vp-rating-note">{{ __('levelscheme.rating_confirmed_hint') }}</div>
 														@endif
 													</div>
 													@endif

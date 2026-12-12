@@ -8734,3 +8734,6 @@ body.dark .pdash-howconf { color: #FFB171; }
 /* Якорь на блок рейтинга в редактировании профиля — с отступом под липкой шапкой; карандаш у рейтинга на публичном профиле */
 .vp-rating-edit { scroll-margin-top: 12rem; }
 .vp-rating-pencil { width: 3.2rem; height: 3.2rem; font-size: 1.5rem; }
+
+/* подсказки под полем рейтинга и переключателем подтверждения в форме редактирования игрока */
+.vp-rating-note { font-size: .85em; line-height: 1.35; opacity: .65; margin-top: .3rem; }
