@@ -481,7 +481,7 @@
 								@endif
 								@if((auth()->user()->role ?? 'user') === 'user')
 								{{-- Обычному пользователю: /events/create отправит на заявку организатора в профиле --}}
-								<a href="/events/create" class="menu-item">
+								<a href="/events/create" class="menu-item js-open-level-info" data-target="organizer-become-modal">
 									<span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>
 								</a>
 								@endif
@@ -1376,5 +1376,6 @@
 
 		} catch (e) { console.error('[brand custom js]', e); } })({slug: @json($brand->slug), path: location.pathname});</script>
 		@endif
+	<x-organizer-become-modal />
 	</body>
 </html>					

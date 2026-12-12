@@ -3,7 +3,7 @@
 return [
     // Notifications page
     'page_title'      => 'Notifications',
-    'breadcrumb_profile' => 'Your profile',
+    'breadcrumb_profile' => 'My profile',
     'breadcrumb_self' => 'Notifications',
     'unread_count'    => 'Unread:',
     'mark_all_read'   => 'Mark all read',

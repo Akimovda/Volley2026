@@ -5,7 +5,7 @@ return [
     'become_lead'    => 'You will be able to create games and tournaments, keep statistics, launch live streams and much more.',
     'accept_prefix'  => 'I agree to the',
     'accept_link'    => 'organizer rules',
-    'yes'            => 'Yes, become an organizer',
+    'yes'            => 'Yes, I do!',
     'not_now'        => 'Not now',
     'must_accept'    => 'Please confirm that you agree to the organizer rules.',
     'minor_text'     => 'The organizer role for players under 18 is assigned manually — please contact us.',

@@ -37,7 +37,7 @@ class OrganizerBecomeTest extends PgsqlTestCase
         $this->actingAs($u)->get('/events/create')->assertRedirect(route('organizer.become'));
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/organizer/become')->assertOk()->getContent();
         $this->assertStringContainsString('Хотите стать организатором?', $html);
-        $this->assertStringContainsString('Да, стать организатором', $html);
+        $this->assertStringContainsString('Да, хочу!', $html);
         $this->assertStringContainsString('Не сейчас', $html);
         $this->assertStringContainsString('#organizer-rules', $html);
     }
@@ -61,6 +61,8 @@ class OrganizerBecomeTest extends PgsqlTestCase
             $this->assertNotNull($n, 'уведомление админу #' . $a->id);
             $this->assertStringContainsString((string) $u->id, (string) $n->title);
             $this->assertStringContainsString(route('admin.users.show', $u), (string) $n->payload);
+            $this->assertStringContainsString('Открыть профиль игрока', (string) $n->payload);
+            $this->assertStringNotContainsString('http', (string) $n->body, 'в тексте нет ссылки — только кнопка');
         }
 
         $audit = DB::table('admin_audits')->where('action', 'user.role.self_assign')->where('target_id', (string) $u->id)->first();
@@ -80,7 +82,7 @@ class OrganizerBecomeTest extends PgsqlTestCase
     {
         $u = $this->player(['birth_date' => now()->subYears(15)->toDateString()]);
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/organizer/become')->assertOk()->getContent();
-        $this->assertStringNotContainsString('Да, стать организатором', $html);
+        $this->assertStringNotContainsString('Да, хочу!', $html);
         $this->assertStringContainsString('младше 18 назначается вручную', $html);
         $this->assertStringContainsString(route('help'), $html);
 
@@ -92,7 +94,7 @@ class OrganizerBecomeTest extends PgsqlTestCase
     {
         $u = $this->player(['birth_date' => null]);
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/organizer/become')->assertOk()->getContent();
-        $this->assertStringNotContainsString('Да, стать организатором', $html);
+        $this->assertStringNotContainsString('Да, хочу!', $html);
         $this->assertStringContainsString('укажите дату рождения', $html);
         $this->actingAs($u)->post('/organizer/become', ['accept_rules' => '1'])->assertRedirect(route('organizer.become'));
         $this->assertSame('user', $u->fresh()->role);
@@ -126,5 +128,39 @@ class OrganizerBecomeTest extends PgsqlTestCase
         $html = $this->actingAs($u)->get('/profile/settings')->assertOk()->getContent();
         $this->assertStringNotContainsString('organizer-request', $html);
         $this->actingAs($u)->post('/organizer/request')->assertRedirect(route('organizer.become'));
+    }
+
+    public function test_player_gets_popup_modal_on_any_page_organizer_does_not(): void
+    {
+        $u = $this->player();
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/events')->assertOk()->getContent();
+        $this->assertStringContainsString('id="organizer-become-modal"', $html);
+        $this->assertStringContainsString('data-target="organizer-become-modal"', $html);
+        $this->assertStringContainsString('Да, хочу!', $html);
+
+        $u->forceFill(['role' => 'organizer'])->save();
+        $html = $this->actingAs($u->fresh())->get('/events')->assertOk()->getContent();
+        $this->assertStringNotContainsString('id="organizer-become-modal"', $html);
+    }
+
+    public function test_modal_states_minor_and_no_birth_date(): void
+    {
+        $minor = $this->player(['birth_date' => now()->subYears(15)->toDateString()]);
+        $html = $this->actingAs($minor)->withHeader('Accept-Language', 'ru')->get('/events')->getContent();
+        $this->assertStringContainsString('id="organizer-become-modal"', $html);
+        $this->assertStringContainsString('младше 18 назначается вручную', $html);
+
+        $nobd = $this->player(['birth_date' => null]);
+        $html = $this->actingAs($nobd)->withHeader('Accept-Language', 'ru')->get('/events')->getContent();
+        $this->assertStringContainsString('Заполнить профиль', $html);
+    }
+
+    public function test_notifications_breadcrumb_is_my_profile_and_links_to_settings(): void
+    {
+        $u = $this->player();
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/notifications')->assertOk()->getContent();
+        $this->assertStringContainsString('Мой профиль', $html);
+        $this->assertStringNotContainsString('Ваши профиль', $html);
+        $this->assertStringNotContainsString('/user/profile"', $html);
     }
 }

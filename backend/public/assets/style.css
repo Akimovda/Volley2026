@@ -8509,3 +8509,13 @@ body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,2
 /* /profile/settings: подзаголовок hero — обычный мелкий текст под h1, не вторая строка заголовка */
 .pset-page .top-section .title-description { font-size: 1.4rem; line-height: 1.4; margin: .6rem .2rem 0; opacity: .8; }
 
+
+/* ── Окно «Хотите стать организатором?» (всплывающее и запасная страница): префикс obc- ── */
+.obc-modal { max-width: 46rem; }
+.obc-title { margin: 0 0 1.2rem; text-align: center; }
+.obc-lead { font-size: 1.6rem; line-height: 1.45; margin-bottom: 1.6rem; }
+.obc-actions { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 1.4rem; }
+.obc-actions .btn { min-height: 4.4rem; }
+.obc-actions .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.obc-card { max-width: 60rem; margin: 0 auto; }
+.organizer-become-page .obc-title { display: none; }

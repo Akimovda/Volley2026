@@ -3,7 +3,7 @@
 return [
     // Страница уведомлений
     'page_title'      => 'Уведомления',
-    'breadcrumb_profile' => 'Ваши профиль',
+    'breadcrumb_profile' => 'Мой профиль',
     'breadcrumb_self' => 'Уведомления',
     'unread_count'    => 'Непрочитанных:',
     'mark_all_read'   => 'Прочитать все',

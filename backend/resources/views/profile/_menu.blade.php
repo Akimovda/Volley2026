@@ -423,7 +423,7 @@
 <nav class="menu-nav sidebar-menu">
     @if(($menuUser->role ?? 'user') === 'user')
     {{-- /events/create отправит обычного пользователя на заявку организатора в профиле --}}
-    <a href="/events/create" class="menu-item">
+    <a href="/events/create" class="menu-item js-open-level-info" data-target="organizer-become-modal">
         <span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>
     </a>
     @endif

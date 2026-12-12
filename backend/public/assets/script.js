@@ -907,7 +907,7 @@ $(document).on('click', function() {
 // Уровень мероприятия на карточке — поп-ап (fancybox), а не inline-тултип:
 // при диапазоне 3+ уровней описание не помещается и не скроллится на экране
 // внутри position:absolute блока, а .fancybox-content уже умеет overflow:auto.
-$(document).on('click', '.js-open-level-info', function(e) {
+function handleOpenLevelInfo(e) {
 	e.preventDefault();
 	const targetId = $(this).data('target');
 	if (!targetId || !window.jQuery) return;
@@ -919,7 +919,11 @@ $(document).on('click', '.js-open-level-info', function(e) {
 		return;
 	}
 	openLevelInfoModal(targetId);
-});
+}
+$(document).on('click', '.js-open-level-info', handleOpenLevelInfo);
+// Меню шапки гасят всплытие клика (allMenus.on('click', stopPropagation)) — до document делегирование не доходит,
+// поэтому пункты меню с окном (напр. «Создать мероприятие» → окно организатора) привязываем напрямую.
+allMenus.find('.js-open-level-info').on('click', handleOpenLevelInfo);
 function openLevelInfoModal(targetId) {
 	jQuery.fancybox.open({
 		src: '#' + targetId,

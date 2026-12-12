@@ -24,7 +24,7 @@ class OrganizerBecomeController extends Controller
             return redirect()->route('events.create');
         }
 
-        return view('organizer.become', ['state' => $this->state($user)]);
+        return view('organizer.become', ['state' => self::stateFor($user)]);
     }
 
     public function store(Request $request)
@@ -35,7 +35,7 @@ class OrganizerBecomeController extends Controller
             return redirect()->route('events.create');
         }
 
-        if ($this->state($user) !== 'ok') {
+        if (self::stateFor($user) !== 'ok') {
             return redirect()->route('organizer.become');
         }
 
@@ -66,7 +66,7 @@ class OrganizerBecomeController extends Controller
     }
 
     /** ok — можно предложить роль; need_birth_date — нет даты рождения; minor — младше 18. */
-    private function state(User $user): string
+    public static function stateFor(User $user): string
     {
         $age = $user->ageYears();
         if ($age === null) {
@@ -95,8 +95,8 @@ class OrganizerBecomeController extends Controller
                     userId:   (int) $adminId,
                     type:     'organizer_self_assigned',
                     title:    $title,
-                    body:     "Роль выдана автоматически после согласия с правилами организаторов.\n🔗 {$url}",
-                    payload:  ['button_text' => 'Профиль · Отозвать роль', 'button_url' => $url, 'user_id' => $user->id],
+                    body:     'Роль выдана автоматически после согласия с правилами организаторов.',
+                    payload:  ['button_text' => 'Открыть профиль игрока', 'button_url' => $url, 'user_id' => $user->id],
                     channels: ['in_app', 'telegram', 'vk', 'max'],
                 );
             }
