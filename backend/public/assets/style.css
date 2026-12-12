@@ -8595,7 +8595,7 @@ body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,2
 body.dark .pdash-ibtn { background: #222333; border-color: rgba(255, 255, 255, .45); color: #cacaca; }
 .pdash-city { display: flex; align-items: center; gap: .4rem; }
 .pdash-rtop { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.pdash-rval { position: relative; z-index: 2; display: inline-flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
+.pdash-rval { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
 .pdash-rnumber { font-size: 3rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pdash-rnumber .lvlpill-pend { width: 1.8rem; height: 1.8rem; margin-left: .4rem; vertical-align: baseline; }
 /* Тёмная тема: цвета уровней с контрастом < 3:1 на тёмном фоне (Средний+ 2.5, Сильный 2.4, Профи 1.0) осветляем */
@@ -8629,7 +8629,7 @@ button.pdash-stretch { background: transparent; border: 0; padding: 0; cursor: p
 .pdash-chart-foot { margin-top: 1.4rem; text-align: center; }
 @media (max-width: 767px) { .pdash-chart-modal { padding: 2rem 1.2rem 1.4rem; } .pdash-chart-wrap { height: 24rem; } }
 
-.pdash-chart-line { display: flex; align-items: baseline; justify-content: center; gap: .8rem; flex-wrap: nowrap; max-width: 100%; white-space: nowrap; }
+.pdash-chart-line { display: flex; align-items: center; justify-content: center; gap: .8rem; flex-wrap: nowrap; max-width: 100%; white-space: nowrap; }
 .pdash-chart-delta { font-size: clamp(1.1rem, 3.5vw, 1.5rem); font-weight: 600; }
 .pdash-chart-delta { position: relative; cursor: help; }
 .pdash-chart-delta:hover::after, .pdash-chart-delta:focus::after { content: attr(data-tip); position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: .3rem; padding: .3rem .6rem; border-radius: .5rem; background: #222; color: #fff; font-size: .8rem; font-weight: 500; white-space: nowrap; z-index: 5; }
@@ -8729,5 +8729,5 @@ body.dark .rbadge-bg { fill: #5b8def; }
 .pdash-howconf:hover { color: #E7612F; }
 body.dark .pdash-howconf { color: #FFB171; }
 /* бейдж рядом с крупным числом рейтинга (дашборд, окно графика, /profile/rating) — размером с цифру */
-.pdash-rval .rbadge, .pdash-chart-line .rbadge { width: 2.6rem; height: 2.6rem; margin-left: .5rem; vertical-align: middle; }
+.pdash-rval .rbadge, .pdash-chart-line .rbadge { width: 2.6rem; height: 2.6rem; margin: 0 .2rem 0 0; vertical-align: middle; }
 .pdash-rval .info-tip, .pdash-chart-line .info-tip { display: inline-flex; align-items: center; }

@@ -44,7 +44,7 @@
 					@if($card)
 						<div class="pdash-chart-cur">
 							<div class="pdash-chart-line">
-								<span class="pdash-rnumber level-{{ $card['level'] }}" style="color: {{ $card['color'] }}">{{ $__num }}</span><x-rating-badge :at="$card['verified_at']" />
+								<x-rating-badge :at="$card['verified_at']" /><span class="pdash-rnumber level-{{ $card['level'] }}" style="color: {{ $card['color'] }}">{{ $__num }}</span>
 								@if($data['games'] > 0 && !empty($data['delta']))
 									<span class="pdash-chart-delta {{ $data['delta']['up'] ? 'is-up' : 'is-down' }}" tabindex="0" role="note" title="{{ __('dashboard.chart_delta_tip') }}" data-tip="{{ __('dashboard.chart_delta_tip') }}">{{ $data['delta']['text'] }}</span>
 								@endif
