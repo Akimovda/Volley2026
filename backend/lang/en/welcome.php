@@ -67,7 +67,7 @@ return [
 
     'become_org_title' => 'Become an organizer',
     'become_org_lead'  => 'Want to run training sessions through the service?',
-    'become_org_li_1'  => 'Apply for organizer status',
+    'become_org_li_1'  => 'Click “Create event” and agree to the rules',
     'become_org_li_2'  => 'Free access to the toolset',
     'become_org_li_3'  => 'Your events appear in the public catalog',
     'become_org_li_4'  => 'Support from the platform team',

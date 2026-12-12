@@ -6,8 +6,8 @@
 
 @php
     $notNow = $modal
-        ? '<button type="button" class="btn btn-secondary" data-fancybox-close>'.e(__('organizer.not_now')).'</button>'
-        : '<a href="'.e(route('events.index')).'" class="btn btn-secondary">'.e(__('organizer.not_now')).'</a>';
+        ? '<button type="button" class="btn btn-outline" data-fancybox-close>'.e(__('organizer.not_now')).'</button>'
+        : '<a href="'.e(route('events.index')).'" class="btn btn-outline">'.e(__('organizer.not_now')).'</a>';
 @endphp
 
 @if ($state === 'ok')
