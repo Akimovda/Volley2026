@@ -662,95 +662,40 @@ final class NotificationDeliverySender
     // Вспомогательные методы (без изменений)
     // -------------------------------------------------------------------------
 
+    /**
+     * Картинка в MAX отдельным сообщением. MAX принимает вложение image с payload {url} — ему достаточно публичной
+     * ссылки (проверено на проде 12.12.2026). Прежний путь «загрузить файл через /uploads и передать photos»
+     * отвечал 400 proto.payload «Can't deserialize body», поэтому картинки в MAX не доходили.
+     */
     private function sendMaxImageByUrl(string $token, string $chatId, string $imageUrl): void
     {
-        $file = Http::timeout(30)->get($imageUrl);
-        if (!$file->ok()) {
-            throw new \RuntimeException('MAX image download HTTP ' . $file->status());
-        }
-
-        $uploadMeta = Http::timeout(20)
-            ->withHeaders(['Authorization' => $token])
-            ->post(config('services.max.api_base_url') . '/uploads?type=image');
-
-        if (!$uploadMeta->ok()) {
-            throw new \RuntimeException('MAX uploads HTTP ' . $uploadMeta->status() . ': ' . $uploadMeta->body());
-        }
-
-        $uploadJson = $uploadMeta->json();
-        $uploadUrl  = (string) ($uploadJson['url'] ?? '');
-        if ($uploadUrl === '') {
-            throw new \RuntimeException('MAX uploads не вернул url.');
-        }
-
-        $tmp = tmpfile();
-        if ($tmp === false) {
-            throw new \RuntimeException('Не удалось создать tmpfile для MAX image.');
-        }
-
-        fwrite($tmp, $file->body());
-        $meta = stream_get_meta_data($tmp);
-        $path = $meta['uri'];
-
-        $uploaded = Http::timeout(30)
-            ->attach('data', file_get_contents($path), 'image.jpg')
-            ->post($uploadUrl);
-
-        fclose($tmp);
-
-        if (!$uploaded->ok()) {
-            throw new \RuntimeException('MAX upload image HTTP ' . $uploaded->status() . ': ' . $uploaded->body());
-        }
-
-        $uploadPayload = $uploaded->json();
-        if (!is_array($uploadPayload) || empty($uploadPayload)) {
-            throw new \RuntimeException('MAX upload image вернул пустой payload.');
-        }
-
-        usleep(700000);
-
-        $resp = Http::timeout(20)
+        $send = fn () => Http::timeout(20)
             ->withHeaders([
                 'Authorization' => $token,
                 'Content-Type'  => 'application/json',
             ])
             ->post(config('services.max.api_base_url') . '/messages?chat_id=' . urlencode($chatId), [
-                'text'        => '',
                 'attachments' => [[
                     'type'    => 'image',
-                    'payload' => $uploadPayload,
+                    'payload' => ['url' => $imageUrl],
                 ]],
             ]);
 
+        $resp = $send();
         if ($resp->ok()) {
             return;
         }
 
-        $body = (string) $resp->body();
-        if (str_contains($body, 'attachment.not.ready')) {
+        // картинка ещё обрабатывается на стороне MAX — одна повторная попытка
+        if (str_contains((string) $resp->body(), 'attachment.not.ready')) {
             usleep(1500000);
-
-            $retry = Http::timeout(20)
-                ->withHeaders([
-                    'Authorization' => $token,
-                    'Content-Type'  => 'application/json',
-                ])
-                ->post(config('services.max.api_base_url') . '/messages?chat_id=' . urlencode($chatId), [
-                    'text'        => '',
-                    'attachments' => [[
-                        'type'    => 'image',
-                        'payload' => $uploadPayload,
-                    ]],
-                ]);
-
-            if ($retry->ok()) {
+            $resp = $send();
+            if ($resp->ok()) {
                 return;
             }
-
-            throw new \RuntimeException('MAX image retry HTTP ' . $retry->status() . ': ' . $retry->body());
         }
 
-        throw new \RuntimeException('MAX image message HTTP ' . $resp->status() . ': ' . $body);
+        throw new \RuntimeException('MAX image message HTTP ' . $resp->status() . ': ' . $resp->body());
     }
 
     private function buildRichPayload(array $payload): array
