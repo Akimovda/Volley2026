@@ -37,6 +37,9 @@
 				}
 				
 				$target = User::query()->findOrFail($targetId);
+				if (!$actor->isAdmin() && !\Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $target)) {
+					return redirect()->route('profile.complete');
+				}
 			}
 			
 			// -------------------------------------------------

@@ -35,7 +35,7 @@ class UserPolicy
         }
 
         // организатор — чужих
-        if ($actor->isOrganizer() && $actor->id !== $target->id) {
+        if ($actor->id !== $target->id && \App\Services\RatingAdjustAccess::can($actor, $target)) {
             return true;
         }
 

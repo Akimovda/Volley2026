@@ -225,7 +225,7 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertEquals($cur, (float) $u->fresh()->classic_rating);
         $this->assertSame(1, DB::table('player_rating_anchors')->where('user_id', $u->id)->where('source', 'self')->count(), 'только исходный якорь');
 
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         P::set($u->fresh(), 'classic', 5.50, 'organizer', $org);
         $this->assertSame(1, DB::table('player_rating_anchors')->where('user_id', $u->id)->where('source', 'organizer')->count());
         $this->rebuild();
@@ -457,7 +457,7 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertNull(RatingDeltaService::get($a[0]->id, 'beach'), 'по направлению');
 
         // ручная правка организатора в изменение не входит (в history её нет)
-        P::set($a[0]->fresh(), 'classic', 6.0, 'organizer', $this->organizer());
+        P::set($a[0]->fresh(), 'classic', 6.0, 'organizer', $this->ratingActor());
         RatingDeltaService::flush();
         $this->assertEqualsWithDelta(round($exp, 2), RatingDeltaService::get($a[0]->id, 'classic')['delta'], 0.0001);
 

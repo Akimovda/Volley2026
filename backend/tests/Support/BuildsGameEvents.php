@@ -32,6 +32,31 @@ trait BuildsGameEvents
         return $this->organizer ??= $this->makeUser(['first_name' => 'Орг', 'last_name' => 'Тестовый', 'role' => 'organizer']);
     }
 
+    protected ?User $ratingActor = null;
+
+    /** Актор для правок рейтинга в тестах механики (админ — без ограничений права can_adjust_rating; само право — RatingAdjustAccessTest). */
+    protected function ratingActor(): User
+    {
+        return $this->ratingActor ??= $this->makeUser(['first_name' => 'Админ', 'last_name' => 'Рейтинга', 'role' => 'admin']);
+    }
+
+    /** Организатор с правом can_adjust_rating, у которого $player записан на мероприятие (связь для правки рейтинга). */
+    protected function flaggedOrganizerFor(User $player): User
+    {
+        $org = $this->makeUser(['role' => 'organizer']);
+        DB::table('users')->where('id', $org->id)->update(['can_adjust_rating' => true]);
+        $prev = $this->organizer;
+        $this->organizer = $org;
+        $occ = $this->makeGame('classic');
+        $this->organizer = $prev;
+        DB::table('event_registrations')->insert([
+            'event_id' => $occ->event_id, 'user_id' => $player->id, 'occurrence_id' => $occ->id,
+            'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $org->fresh();
+    }
+
     protected ?int $locationId = null;
 
     protected function locationId(): int

@@ -48,6 +48,30 @@ class AdminRoleController extends Controller
         return back()->with('status', "Роль обновлена: {$oldRole} → {$newRole}");
     }
 
+    /** Право «Корректировать рейтинг» у организатора: выдаёт/снимает только админ, действие — в аудит. */
+    public function updateRatingAdjust(Request $request, User $user)
+    {
+        abort_unless($user->isOrganizer(), 422, 'Право выдаётся только организатору.');
+        $old = (bool) $user->can_adjust_rating;
+        $new = $request->boolean('can_adjust_rating');
+        if ($old === $new) {
+            return back()->with('status', 'Право «Корректировать рейтинг» не изменилось.');
+        }
+        $user->can_adjust_rating = $new;
+        $user->save();
+
+        AdminAuditLogger::log(
+            'user.can_adjust_rating.update',
+            'user',
+            (string) $user->id,
+            ['old' => $old, 'new' => $new],
+            $new ? 'выдано право «Корректировать рейтинг»' : 'снято право «Корректировать рейтинг»',
+            $request
+        );
+
+        return back()->with('status', $new ? 'Право «Корректировать рейтинг» выдано.' : 'Право «Корректировать рейтинг» снято.');
+    }
+
     public function updateClubManager(Request $request, User $user)
     {
         $data = $request->validate([

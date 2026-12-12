@@ -36,7 +36,7 @@ class PlayerRatingGuardsTest extends PgsqlTestCase
         $this->assertSame(3, (int) $u->fresh()->classic_level, 'update() не меняет classic_level');
 
         // сервис — меняет
-        P::set($u->fresh(), 'classic', 6.0, 'organizer', $this->organizer());
+        P::set($u->fresh(), 'classic', 6.0, 'organizer', $this->ratingActor());
         $this->assertSame(8, (int) $u->fresh()->classic_level);
         $this->assertSame('6.00', number_format((float) $u->fresh()->classic_rating, 2, '.', ''));
     }

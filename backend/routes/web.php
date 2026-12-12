@@ -1132,6 +1132,7 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
         Route::post('/users/{user}/role', [AdminRoleController::class, 'updateUserRole'])->name('users.role.update');
+        Route::post('/users/{user}/rating-adjust', [AdminRoleController::class, 'updateRatingAdjust'])->name('users.rating-adjust.update');
         Route::post('/users/{user}/club-manager', [AdminRoleController::class, 'updateClubManager'])->name('users.club-manager.update');
         Route::post('/users/{user}/brand', [AdminRoleController::class, 'updateUserBrand'])->name('users.brand.update');
         Route::post('/users/{user}/pro', [\App\Http\Controllers\Admin\AdminSubscriptionController::class, 'grantPro'])->name('users.pro.grant');

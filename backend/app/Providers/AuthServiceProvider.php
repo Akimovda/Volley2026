@@ -83,8 +83,10 @@ class AuthServiceProvider extends ServiceProvider
         /**
          * Редактирование уровней игрока
          */
-        Gate::define('edit-player-levels', fn (?User $u) =>
-            $u && ($u->isAdmin() || $u->isOrganizer())
+        // Правка/подтверждение рейтинга: админ; организатор или его помощник только при праве can_adjust_rating
+        // у организатора и только для игроков, бывших на его мероприятиях (RatingAdjustAccess)
+        Gate::define('edit-player-levels', fn (?User $u, ?User $target = null) =>
+            \App\Services\RatingAdjustAccess::can($u, $target)
         );
 
         /**

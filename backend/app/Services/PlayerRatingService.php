@@ -83,7 +83,16 @@ class PlayerRatingService
     private static function canAdjust(?User $actor, User $target): bool
     {
         return $actor && (int) $actor->id !== (int) $target->id
-            && Gate::forUser($actor)->allows('edit-player-levels');
+            && Gate::forUser($actor)->allows('edit-player-levels', $target);
+    }
+
+    /** Жёсткая защита: правку/подтверждение чужого рейтинга делает только тот, у кого есть право (иначе 403). */
+    private static function guardOther(?User $actor, User $target, string $source = 'organizer'): void
+    {
+        if ($actor && (int) $actor->id !== (int) $target->id && $source === 'organizer'
+            && !Gate::forUser($actor)->allows('edit-player-levels', $target)) {
+            abort(403, 'Нет права корректировать рейтинг этого игрока.');
+        }
     }
 
     /**
@@ -96,6 +105,7 @@ class PlayerRatingService
     public static function set(User $user, string $direction, ?float $rating, string $source, ?User $actor = null): ?int
     {
         $d = self::dir($direction);
+        self::guardOther($actor, $user, $source);
         if ($rating !== null) {
             if ($rating < 1.0 || $rating > 7.0 || abs($rating * 100 - round($rating * 100)) > 1e-6) {
                 self::bad('Рейтинг — число от 1.00 до 7.00 с шагом 0.01.');
@@ -198,6 +208,7 @@ class PlayerRatingService
     public static function confirm(User $user, string $direction, User $actor): ?int
     {
         $d = self::dir($direction);
+        self::guardOther($actor, $user);
         if ($user->{$d . '_rating'} === null && ($user->{$d . '_level'} ?? null) === null) {
             return null;
         }

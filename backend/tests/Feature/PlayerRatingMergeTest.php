@@ -14,7 +14,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 {
     private function merge(User $primary, User $secondary, ?User $actor = null): array
     {
-        $actor ??= $this->organizer();
+        $actor ??= $this->ratingActor();
         $this->actingAs($actor); // AdminAuditLogger пишет автора из текущей сессии
 
         return app(UserMergeService::class)->merge($primary->fresh(), $secondary->fresh(), $actor);
@@ -32,7 +32,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 
     public function test_placeholder_with_organizer_rating_beats_player_self_rating(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $ph = $this->ph();
         P::set($ph, 'classic', 4.80, 'organizer', $org);
         $real = $this->makeUser();
@@ -62,7 +62,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 
         $c = $this->makeUser();
         $d = $this->makeUser();
-        P::set($c, 'beach', 5.00, 'organizer', $this->organizer());
+        P::set($c, 'beach', 5.00, 'organizer', $this->ratingActor());
         P::set($d, 'beach', 2.00, 'self', $d);
         $this->merge($c, $d);
         $this->assertSame('5.00', $this->r($c, 'beach'), 'secondary слабее — primary не меняется');
@@ -95,7 +95,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
         $sec = $this->makeUser();
         $pri = $this->makeUser();
         $target = $this->makeUser();
-        $id1 = (int) P::set($target, 'classic', 4.0, 'organizer', $sec->forceFill(['role' => 'organizer']));
+        $id1 = (int) P::set($target, 'classic', 4.0, 'organizer', $sec->forceFill(['role' => 'admin']));
         // откат записью админа-secondary
         DB::table('player_rating_adjustments')->where('id', $id1)->update(['reverted_by' => $sec->id, 'reverted_at' => now()]);
         $own = (int) P::set($sec, 'beach', 3.0, 'self', $sec);
@@ -146,7 +146,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 
     public function test_unconfirmed_teen_inherits_confirmation_of_same_rating_and_organizer_source_is_confirmed(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString()]);
         P::setFromLevel($teen, 'classic', 6, 'self', $teen);                 // 4.50 self, ждёт подтверждения
         $this->assertTrue(P::needsConfirmation($teen->fresh(), 'classic'));
@@ -178,7 +178,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 
     public function test_chain_merge_keeps_everything_on_last_primary(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $a = $this->makeUser(); $b = $this->makeUser(); $c = $this->makeUser();
         P::set($a, 'classic', 4.10, 'organizer', $org);
         P::set($b, 'classic', 3.00, 'self', $b);
@@ -195,7 +195,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 
     public function test_organizer_rating_edit_of_placeholder_goes_through_service_and_journal(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $ph = $this->ph();
         P::applyInput($ph, ['classic_rating' => '4.80'], $org, true);
         $ph = $ph->fresh();
@@ -206,7 +206,7 @@ class PlayerRatingMergeTest extends PgsqlTestCase
 
     public function test_placeholder_service_merge_into_passes_actor_and_rating_plan_shows_result(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $ph = $this->ph(['created_by_user_id' => $org->id]);
         P::set($ph, 'classic', 4.80, 'organizer', $org);
         $real = $this->makeUser();

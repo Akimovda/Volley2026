@@ -61,7 +61,7 @@ class PlayerRatingTest extends PgsqlTestCase
             }
         }
         P::set($u, 'beach', 3.0, 'self', $u);
-        P::set($u, 'beach', null, 'organizer', $this->organizer());
+        P::set($u, 'beach', null, 'organizer', $this->ratingActor());
         $this->assertNull($u->fresh()->beach_level);
         $this->assertNull($u->fresh()->beach_rating);
     }
@@ -73,7 +73,7 @@ class PlayerRatingTest extends PgsqlTestCase
         $this->assertSame('3.75', number_format((float) $u->fresh()->classic_rating, 2, '.', ''));
         $this->assertSame('self', $u->fresh()->classic_rating_source);
 
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         P::set($u->fresh(), 'classic', 3.62, 'organizer', $org);
         // повторное сохранение формы с тем же уровнем (5) не затирает точный рейтинг
         P::applyInput($u->fresh(), ['classic_level' => 5], $u->fresh(), false);
@@ -102,7 +102,7 @@ class PlayerRatingTest extends PgsqlTestCase
         $this->assertSame(4, S::effectiveLevel($t, 'classic'));
         $this->assertSame('4.50', level_rating_text($t, 'classic'));
 
-        P::confirm($t, 'classic', $this->organizer());
+        P::confirm($t, 'classic', $this->ratingActor());
         $t = $t->fresh();
         $this->assertFalse(P::needsConfirmation($t, 'classic'));
         $this->assertSame(4.5, P::effectiveRating($t, 'classic'));
@@ -128,7 +128,7 @@ class PlayerRatingTest extends PgsqlTestCase
 
     public function test_organizer_edit_confirms_and_logs(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $t = $this->teen();
         P::setFromLevel($t, 'beach', 7, 'self', $t);
         $id = P::set($t->fresh(), 'beach', 5.75, 'organizer', $org);
@@ -143,7 +143,7 @@ class PlayerRatingTest extends PgsqlTestCase
 
     public function test_revert_is_admin_only_last_only_and_restores_rating_and_confirmation(): void
     {
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $admin = $this->admin();
         $t = $this->teen();
         P::setFromLevel($t, 'classic', 6, 'self', $t);       // 4.50, не подтверждён
@@ -152,7 +152,7 @@ class PlayerRatingTest extends PgsqlTestCase
 
         // организатор откатывать не может, старую запись откатить нельзя
         try {
-            P::revert($second, $org);
+            P::revert($second, $this->organizer());
             $this->fail('организатор откатил');
         } catch (\InvalidArgumentException) {
             $this->assertTrue(true);
@@ -180,7 +180,7 @@ class PlayerRatingTest extends PgsqlTestCase
     {
         $t = $this->teen();
         P::setFromLevel($t, 'classic', 6, 'self', $t);
-        $cid = P::confirm($t->fresh(), 'classic', $this->organizer());
+        $cid = P::confirm($t->fresh(), 'classic', $this->ratingActor());
         $this->assertFalse(P::needsConfirmation($t->fresh(), 'classic'));
         P::revert($cid, $this->admin());
         $this->assertTrue(P::needsConfirmation($t->fresh(), 'classic'));
@@ -194,11 +194,11 @@ class PlayerRatingTest extends PgsqlTestCase
 
         $this->actingAs($p)->get(route('users.rating-history', $t))->assertForbidden();
         $this->actingAs($t)->get(route('users.rating-history', $t))->assertForbidden();
-        $this->actingAs($this->organizer())->get(route('users.rating-history', $t))->assertOk();
+        $this->actingAs($this->ratingActor())->get(route('users.rating-history', $t))->assertOk();
 
         $html = $this->actingAs($p)->get(route('users.show', $t))->getContent();
         $this->assertStringNotContainsString(__('levelscheme.rating_journal_title'), $html);
-        $htmlOrg = $this->actingAs($this->organizer())->get(route('users.show', $t))->getContent();
+        $htmlOrg = $this->actingAs($this->flaggedOrganizerFor($t))->get(route('users.show', $t))->getContent();
         $this->assertStringContainsString(__('levelscheme.rating_journal_title'), $htmlOrg);
         $this->assertStringContainsString('4.50', $html, 'число рейтинга видят все');
     }
@@ -206,7 +206,7 @@ class PlayerRatingTest extends PgsqlTestCase
     public function test_revert_endpoint_admin_only(): void
     {
         $t = $this->teen();
-        $id = (int) P::set($t, 'classic', 4.0, 'organizer', $this->organizer());
+        $id = (int) P::set($t, 'classic', 4.0, 'organizer', $this->ratingActor());
         $this->actingAs($this->organizer())->post(route('rating-adjustments.revert', $id))->assertForbidden();
         $this->actingAs($this->admin())->post(route('rating-adjustments.revert', $id))->assertRedirect();
         $this->assertNotNull(\DB::table('player_rating_adjustments')->find($id)->reverted_at);
@@ -217,7 +217,7 @@ class PlayerRatingTest extends PgsqlTestCase
         $t = $this->teen();
         P::setFromLevel($t, 'classic', 6, 'self', $t);
         $this->actingAs($this->makeUser())->post(route('users.confirm-level', $t), ['direction' => 'classic'])->assertForbidden();
-        $this->actingAs($this->organizer())->post(route('users.confirm-level', $t), ['direction' => 'classic'])->assertRedirect();
+        $this->actingAs($this->ratingActor())->post(route('users.confirm-level', $t), ['direction' => 'classic'])->assertRedirect();
         $this->assertSame('confirm', P::lastAdjustment($t, 'classic')->action);
     }
 
@@ -230,8 +230,8 @@ class PlayerRatingTest extends PgsqlTestCase
 
     public function test_organizer_form_has_rating_field_and_saves_it(): void
     {
-        $org = $this->organizer();
         $t = $this->teen(['profile_completed_at' => now()]);
+        $org = $this->flaggedOrganizerFor($t);
         P::setFromLevel($t, 'classic', 6, 'self', $t);
 
         $html = $this->actingAs($org)->get('/profile/complete?user_id=' . $t->id)->assertOk()->getContent();

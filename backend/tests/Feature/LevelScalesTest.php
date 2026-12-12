@@ -201,7 +201,7 @@ class LevelScalesTest extends PgsqlTestCase
     public function test_rating_service_self_reset_and_organizer_confirm(): void
     {
         $P = \App\Services\PlayerRatingService::class;
-        $org = $this->organizer();
+        $org = $this->ratingActor();
         $u = $this->teen(3, ['classic_rating' => 2.25, 'classic_rating_confirmed_at' => now()]);
 
         // подросток сам выбирает «Сильный» → подтверждение сброшено
@@ -228,7 +228,7 @@ class LevelScalesTest extends PgsqlTestCase
         $this->actingAs($plain)->post(route('users.confirm-level', $teen), ['direction' => 'classic'])->assertForbidden();
         $this->assertNull($teen->fresh()->classic_rating_confirmed_at);
 
-        $this->actingAs($this->organizer())->post(route('users.confirm-level', $teen), ['direction' => 'classic'])->assertRedirect();
+        $this->actingAs($this->ratingActor())->post(route('users.confirm-level', $teen), ['direction' => 'classic'])->assertRedirect();
         $this->assertNotNull($teen->fresh()->classic_rating_confirmed_at);
     }
 

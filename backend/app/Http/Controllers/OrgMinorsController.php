@@ -68,6 +68,7 @@ class OrgMinorsController extends Controller
         $row = MinorsAccessService::unconfirmedLevels($orgIds)
             ->first(fn ($r) => (int) $r->user->id === (int) $data['user_id'] && $r->direction === $data['direction']);
         abort_unless($row, 404);
+        abort_unless(\Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $row->user), 403);
 
         PlayerRatingService::confirm($row->user, $data['direction'], $actor);
 

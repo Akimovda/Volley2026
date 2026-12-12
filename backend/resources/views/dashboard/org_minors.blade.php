@@ -62,10 +62,12 @@
                         <x-ico name="{{ $row->direction === 'beach' ? 'beach' : 'ball' }}" /> <x-level-pill :user="$u" :dir="$row->direction" :full="true" />
                     </div>
                     <div class="d-flex gap-1 mt-2 flex-wrap">
+                        @can('edit-player-levels', $u)
                         <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
                             <input type="hidden" name="user_id" value="{{ $u->id }}">
                             <input type="hidden" name="direction" value="{{ $row->direction }}">
                             <button class="btn btn-primary btn-sm">{{ __('levelscheme.minors_btn_confirm') }}</button></form>
+                        @endcan
                     </div>
                 </div>
             @endforeach

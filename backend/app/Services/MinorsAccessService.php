@@ -180,7 +180,8 @@ class MinorsAccessService
             $user = User::query()->find($approval->user_id);
             if ($user) {
                 $dir = $approval->requested_direction === 'beach' ? 'beach' : 'classic';
-                if (PlayerRatingService::needsConfirmation($user, $dir)) {
+                if (PlayerRatingService::needsConfirmation($user, $dir) && \Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $user)) {
+                    // уровень подтверждается только при праве «Корректировать рейтинг»; без права — одобрение без подтверждения
                     PlayerRatingService::confirm($user, $dir, $actor);
                 }
             }

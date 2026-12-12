@@ -359,6 +359,12 @@
 							<div class="small text-muted mt-2">Самоназначение: согласие с правилами {{ \Illuminate\Support\Carbon::parse($user->organizer_rules_accepted_at)->format('d.m.Y H:i') }} UTC</div>
 							@endif
 						</form>
+						<form method="POST" action="{{ route('admin.users.rating-adjust.update', $user) }}" class="form mt-2">
+							@csrf
+							<input type="hidden" name="can_adjust_rating" value="{{ $user->can_adjust_rating ? 0 : 1 }}">
+							<button class="btn {{ $user->can_adjust_rating ? 'btn-outline' : 'btn-secondary' }} w-100" type="submit">{{ $user->can_adjust_rating ? 'Снять право «Корректировать рейтинг»' : 'Выдать право «Корректировать рейтинг»' }}</button>
+							<div class="small text-muted mt-2">{{ $user->can_adjust_rating ? 'Право есть: организатор и его помощники правят рейтинг игроков со своих мероприятий (последние 6 месяцев).' : 'Права нет: правка и подтверждение рейтинга недоступны.' }}</div>
+						</form>
 						@endif
 					</div>
 				</div>
