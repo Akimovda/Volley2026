@@ -99,7 +99,7 @@ class ReliableAdmissionTest extends PgsqlTestCase
     {
         $new = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0]);
         $this->assertSame(R::PENDING, R::check($new, 'classic', 4.00, 5.00));
-        $this->assertSame(R::OK, R::check($new, 'classic', 2.00, 3.50));
+        $this->assertSame(R::TOO_HIGH, R::check($new, 'classic', 2.00, 3.50)); // верхняя граница — по заявленному 4.50
         $this->assertSame(R::TOO_LOW, R::check($new, 'classic', 5.00, 6.00)); // и настоящий рейтинг не проходит
         $msg = R::pendingMessage($new, 'classic');
         $this->assertStringContainsString('3.00', $msg);
@@ -109,6 +109,25 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'classic_rating' => 4.50, 'classic_rating_games' => 6]);
         $this->assertSame(R::PENDING, R::check($teen, 'classic', 4.00, 5.00));
         $this->assertSame(__('levelscheme.err_level_pending'), R::pendingMessage($teen, 'classic'));
+    }
+
+    public function test_upper_bound_uses_declared_rating_not_the_shrunk_one(): void
+    {
+        $new = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]); // заявил 5.00, надёжная сила 3.00
+        $this->assertSame(3.00, P::effectiveRating($new, 'classic'));
+        $this->assertSame(R::TOO_HIGH, R::check($new, 'classic', null, 3.50), 'в игры «до 3.50» заявивший 5.00 не попадает');
+        $this->assertSame(R::TOO_HIGH, R::check($new, 'classic', 2.00, 4.00));
+        $this->assertSame(R::OK, R::check($new, 'classic', null, 5.50));
+        $this->assertSame(R::PENDING, R::check($new, 'classic', 4.50, 5.50));
+        // подросток: потолок 3.49 для верхней границы сохранён (как раньше)
+        $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'classic_rating' => 5.00, 'classic_rating_games' => 6]);
+        $this->assertSame(R::OK, R::check($teen, 'classic', null, 3.50));
+        // SQL: рассылка/списки по «до 3.50» не включает заявившего 5.00
+        $q = User::query()->whereIn('id', [$new->id, $teen->id]);
+        \App\Jobs\NotifyCityAboutNewEventJob::applyLevelRange($q, 'classic', null, '3.50', false);
+        $this->assertSame([$teen->id], $q->pluck('id')->all());
+        [$sql, $bind] = R::sqlCondition('classic', null, 3.50);
+        $this->assertSame([$teen->id], DB::table('users')->whereIn('id', [$new->id, $teen->id])->whereRaw($sql, $bind)->pluck('id')->all());
     }
 
     public function test_sql_expression_matches_php_for_all_cases(): void

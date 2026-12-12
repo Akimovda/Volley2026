@@ -60,13 +60,18 @@ class RatingRangeService
         if ($real === null) {
             return self::NO_RATING;
         }
+        // нижняя граница — по «надёжной силе» (effective), верхняя — по заявленному рейтингу (потолок подростка сохранён)
         $eff = PlayerRatingService::effectiveRating($user, $d);
-        $status = self::statusFor($eff, $lo, $hi);
-        if ($status !== self::OK && self::statusFor($real, $lo, $hi) === self::OK && PlayerRatingService::isLimited($user, $d)) {
-            return self::PENDING;
+        $up = PlayerRatingService::upperRating($user, $d);
+        if ($hi !== null && (int) round($up * 100) > $hi) {
+            return self::TOO_HIGH;
+        }
+        if ($lo !== null && (int) round($eff * 100) < $lo) {
+            // не прошёл только из-за ограничения (рейтинг в диапазон попадает) — ждёт подтверждения; иначе — слишком низкий
+            return self::statusFor($real, $lo, $hi) === self::OK && PlayerRatingService::isLimited($user, $d) ? self::PENDING : self::TOO_LOW;
         }
 
-        return $status;
+        return self::OK;
     }
 
     private static function statusFor(float $r, ?int $lo, ?int $hi): string
@@ -138,10 +143,22 @@ class RatingRangeService
             . "AND {$table}.{$d}_rating_confirmed_at IS NULL AND {$c} > {$cap} THEN LEAST({$rel}, {$cap}) ELSE {$rel} END)";
     }
 
+    /** SQL «рейтинг для верхней границы»: заявленный, у подростка без подтверждения — не выше 3.49 (см. PlayerRatingService::upperRating). */
+    public static function upperRatingSql(string $direction, string $table = 'users'): string
+    {
+        $d = self::dir($direction);
+        $c = "{$table}.{$d}_rating";
+        $cap = number_format(PlayerRatingService::UNCONFIRMED_CAP, 2, '.', '');
+
+        return "(CASE WHEN {$c} > {$cap} AND {$table}.birth_date IS NOT NULL AND {$table}.birth_date > (CURRENT_DATE - INTERVAL '18 years') "
+            . "AND {$table}.{$d}_rating_confirmed_at IS NULL THEN {$cap} ELSE {$c} END)";
+    }
+
     /** Условие SQL «игрок попадает в диапазон»; игроки без рейтинга НЕ попадают, если граница есть. @return array{0:string,1:array} */
     public static function sqlCondition(string $direction, $min, $max, string $table = 'users'): array
     {
         $expr = self::effectiveRatingSql($direction, $table);
+        $upper = self::upperRatingSql($direction, $table);
         $sql = [];
         $bind = [];
         if (self::cents($min) !== null) {
@@ -149,7 +166,7 @@ class RatingRangeService
             $bind[] = self::norm($min);
         }
         if (self::cents($max) !== null) {
-            $sql[] = "$expr <= ?";
+            $sql[] = "$upper <= ?";
             $bind[] = self::norm($max);
         }
 

@@ -112,6 +112,20 @@ class PlayerRatingService
         return self::needsConfirmation($user, $direction) ? min($rel, self::UNCONFIRMED_CAP) : $rel;
     }
 
+    /**
+     * Рейтинг для проверки ВЕРХНЕЙ границы диапазона: заявленный (настоящий) рейтинг; сжатие по надёжной силе его не занижает
+     * (иначе заявивший 5.00 без матчей попал бы в игры «до 3.50»). Потолок подростка без подтверждения 3.49 — прежний.
+     */
+    public static function upperRating(object $user, string $direction): ?float
+    {
+        $r = self::rating($user, $direction);
+        if ($r === null) {
+            return null;
+        }
+
+        return self::needsConfirmation($user, $direction) ? min($r, self::UNCONFIRMED_CAP) : $r;
+    }
+
     /** Для допуска учитывается меньше настоящего рейтинга (потолок подростка и/или сжатие по надёжной силе). */
     public static function isLimited(object $user, string $direction): bool
     {

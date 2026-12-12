@@ -166,10 +166,11 @@ class NotifyCityAboutNewEventJob implements ShouldQueue
         $expr = \App\Services\RatingRangeService::effectiveRatingSql($direction === 'beach' ? 'beach' : 'classic', 'users');
         $min = ($min === null || $min === '') ? null : number_format((float) $min, 2, '.', '');
         $max = ($max === null || $max === '') ? null : number_format((float) $max, 2, '.', '');
-        $inRange = function ($q) use ($column, $expr, $min, $max) {
+        $upper = \App\Services\RatingRangeService::upperRatingSql($direction === 'beach' ? 'beach' : 'classic', 'users');
+        $inRange = function ($q) use ($column, $expr, $upper, $min, $max) {
             $q->whereNotNull($column)
                 ->when($min !== null, fn ($q2) => $q2->whereRaw("$expr >= ?", [$min]))
-                ->when($max !== null, fn ($q2) => $q2->whereRaw("$expr <= ?", [$max]));
+                ->when($max !== null, fn ($q2) => $q2->whereRaw("$upper <= ?", [$max]));
         };
 
         if ($includeUnrated) {
