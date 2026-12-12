@@ -24,6 +24,7 @@ class OrgMinorsController extends Controller
         $requests = Approval::query()->with(['user', 'requestedEvent'])
             ->whereIn('organizer_id', $orgIds)->where('status', Approval::PENDING)->orderBy('updated_at', 'desc')->get();
         $levels = MinorsAccessService::unconfirmedLevels($orgIds);
+        $adults = MinorsAccessService::unconfirmedAdultLevels($orgIds);
         $approved = Approval::query()->with('user')
             ->whereIn('organizer_id', $orgIds)->where('status', Approval::APPROVED)->orderBy('decided_at', 'desc')->get();
 
@@ -31,7 +32,8 @@ class OrgMinorsController extends Controller
             'requests' => $requests,
             'levels' => $levels,
             'approved' => $approved,
-            'waitCount' => $requests->count() + $levels->count(),
+            'adults' => $adults,
+            'waitCount' => $requests->count() + $levels->count() + $adults->count(),
         ]);
     }
 
@@ -65,7 +67,7 @@ class OrgMinorsController extends Controller
         abort_if(empty($orgIds), 403);
 
         // подтверждать можно только тех, кто в списке этого организатора
-        $row = MinorsAccessService::unconfirmedLevels($orgIds)
+        $row = MinorsAccessService::unconfirmedLevels($orgIds)->merge(MinorsAccessService::unconfirmedAdultLevels($orgIds))
             ->first(fn ($r) => (int) $r->user->id === (int) $data['user_id'] && $r->direction === $data['direction']);
         abort_unless($row, 404);
         abort_unless(\Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $row->user), 403);

@@ -48,7 +48,7 @@ class MemberEligibilityService
         } elseif ($rrStatus === RatingRangeService::TOO_HIGH) {
             $issues[] = "{$userLabel}: рейтинг выше максимального ({$rrNowTxt} > {$lvMax})";
         } elseif ($rrStatus === RatingRangeService::PENDING) {
-            $issues[] = "{$userLabel}: " . __('levelscheme.err_level_pending');
+            $issues[] = "{$userLabel}: " . RatingRangeService::pendingMessage($user, $direction);
         }
 
         // 2. Возраст

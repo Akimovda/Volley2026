@@ -73,7 +73,7 @@ class UserTeamValidationService
                 } elseif ($st === \App\Services\RatingRangeService::TOO_HIGH) {
                     $issues[] = "рейтинг {$rTitle} ({$nowTxt}) выше максимума ({$rMax})";
                 } elseif ($st === \App\Services\RatingRangeService::PENDING) {
-                    $issues[] = __('levelscheme.err_level_pending');
+                    $issues[] = \App\Services\RatingRangeService::pendingMessage($user, $dirKey);
                 }
             }
 

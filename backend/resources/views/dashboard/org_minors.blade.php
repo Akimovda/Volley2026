@@ -72,7 +72,29 @@
                 </div>
             @endforeach
 
-            @if ($requests->isEmpty() && $levels->isEmpty())
+            @foreach ($adults as $row)
+                @php $u = $row->user; @endphp
+                <div class="card mb-1">
+                    <div class="b-600" style="overflow-wrap:anywhere">
+                        <a href="{{ route('users.show', $u->id) }}">{{ trim($u->last_name.' '.$u->first_name) }}</a>
+                    </div>
+                    <div class="f-14 mt-1">
+                        {{ __('levelscheme.adults_row_level') }}:
+                        <x-ico name="{{ $row->direction === 'beach' ? 'beach' : 'ball' }}" /> <x-level-pill :user="$u" :dir="$row->direction" :full="true" />
+                        · {{ __('levelscheme.adults_row_counted', ['value' => number_format($row->effective, 2, '.', '')]) }}
+                    </div>
+                    <div class="d-flex gap-1 mt-2 flex-wrap">
+                        @can('edit-player-levels', $u)
+                        <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
+                            <input type="hidden" name="user_id" value="{{ $u->id }}">
+                            <input type="hidden" name="direction" value="{{ $row->direction }}">
+                            <button class="btn btn-primary btn-sm">{{ __('levelscheme.minors_btn_confirm') }}</button></form>
+                        @endcan
+                    </div>
+                </div>
+            @endforeach
+
+            @if ($requests->isEmpty() && $levels->isEmpty() && $adults->isEmpty())
                 <div class="f-14" style="opacity:.7">{{ __('levelscheme.minors_wait_empty') }}</div>
             @endif
         </div>

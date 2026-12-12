@@ -67,15 +67,58 @@ class PlayerRatingService
         return LevelScaleService::isMinor($user);
     }
 
-    /** Рейтинг для ДОПУСКА и РАССЫЛОК: до подтверждения — 3.49, иначе настоящий. Показ — всегда настоящий. */
-    public static function effectiveRating(object $user, string $direction): ?float
+    /** Середина «нейтрального» рейтинга для надёжной силы (допуск по «надёжной силе»). */
+    public const RELIABLE_BASE = 3.00;
+
+    /** Число учтённых матчей, с которого рейтинг считается надёжным (как порог «предварительного»). */
+    public static function reliableMatches(): int
     {
-        $r = self::rating($user, $direction);
+        return max(1, (int) config('rating.preliminary_min_matches', 5));
+    }
+
+    /**
+     * «Надёжная сила» игрока для допуска: у игрока с n < N учтёнными матчами неподтверждённый рейтинг сжимается ТОЛЬКО вниз:
+     * min(рейтинг, max(подтверждённое значение, 3.00 + (рейтинг − 3.00)·n/N)). Подтверждение (организатор с правом, админ,
+     * миграция) задаёт подтверждённое значение; у заявивших ниже 3.00 и у игроков с N+ матчами — рейтинг как есть.
+     * Без подтверждённого значения (новый игрок) сжатие идёт от 3.00.
+     */
+    public static function reliableRating(object $user, string $direction): ?float
+    {
+        $d = self::dir($direction);
+        $r = self::rating($user, $d);
         if ($r === null) {
             return null;
         }
+        $n = max(0, (int) ($user->{$d . '_rating_games'} ?? 0));
+        $need = self::reliableMatches();
+        if ($n >= $need) {
+            return $r;
+        }
+        $shrunk = min($r, self::RELIABLE_BASE + ($r - self::RELIABLE_BASE) * $n / $need);
+        $cv = $user->{$d . '_rating_confirmed_value'} ?? null;
+        $limit = ($cv === null || $cv === '') ? $shrunk : max((float) $cv, $shrunk);
 
-        return self::needsConfirmation($user, $direction) ? self::UNCONFIRMED_CAP : $r;
+        return round(min($r, $limit), 2);
+    }
+
+    /** Рейтинг для ДОПУСКА и РАССЫЛОК: надёжная сила, у подростка без подтверждения — не выше 3.49 (берётся меньшее). Показ — всегда настоящий. */
+    public static function effectiveRating(object $user, string $direction): ?float
+    {
+        $rel = self::reliableRating($user, $direction);
+        if ($rel === null) {
+            return null;
+        }
+
+        return self::needsConfirmation($user, $direction) ? min($rel, self::UNCONFIRMED_CAP) : $rel;
+    }
+
+    /** Для допуска учитывается меньше настоящего рейтинга (потолок подростка и/или сжатие по надёжной силе). */
+    public static function isLimited(object $user, string $direction): bool
+    {
+        $r = self::rating($user, $direction);
+        $e = self::effectiveRating($user, $direction);
+
+        return $r !== null && $e !== null && $e < $r - 0.004;
     }
 
     // ───────────────────────── запись ─────────────────────────
@@ -131,6 +174,7 @@ class PlayerRatingService
         $confBefore = [
             'at' => $user->{$d . '_rating_confirmed_at'} ? (string) $user->{$d . '_rating_confirmed_at'} : null,
             'by' => $user->{$d . '_rating_confirmed_by'},
+            'value' => $user->{$d . '_rating_confirmed_value'} !== null ? (float) $user->{$d . '_rating_confirmed_value'} : null,
         ];
 
         if ($before === $rating) {
@@ -153,12 +197,20 @@ class PlayerRatingService
             if ($rating === null) {
                 $user->{$d . '_rating_confirmed_at'} = null;
                 $user->{$d . '_rating_confirmed_by'} = null;
+                $user->{$d . '_rating_confirmed_value'} = null;
             } elseif ($byOther) {
                 $user->{$d . '_rating_confirmed_at'} = now();
                 $user->{$d . '_rating_confirmed_by'} = $actor->id;
+                $user->{$d . '_rating_confirmed_value'} = $rating;
             } elseif (LevelScaleService::isMinor($user) && $rating > self::UNCONFIRMED_CAP) {
                 $user->{$d . '_rating_confirmed_at'} = null;
                 $user->{$d . '_rating_confirmed_by'} = null;
+            }
+            // понижение самооценки подтверждение не снимает: подтверждённое значение не выше нового рейтинга;
+            // повышение — неподтверждённый прирост (учитывается по надёжной силе, см. reliableRating)
+            $cvNow = $user->{$d . '_rating_confirmed_value'};
+            if (!$byOther && $rating !== null && $cvNow !== null && (float) $cvNow > $rating) {
+                $user->{$d . '_rating_confirmed_value'} = $rating;
             }
             $user->save();
 
@@ -226,11 +278,13 @@ class PlayerRatingService
         $confBefore = [
             'at' => $user->{$d . '_rating_confirmed_at'} ? (string) $user->{$d . '_rating_confirmed_at'} : null,
             'by' => $user->{$d . '_rating_confirmed_by'},
+            'value' => $user->{$d . '_rating_confirmed_value'} !== null ? (float) $user->{$d . '_rating_confirmed_value'} : null,
         ];
 
         return DB::transaction(function () use ($user, $d, $actor, $r, $confBefore) {
             $user->{$d . '_rating_confirmed_at'} = now();
             $user->{$d . '_rating_confirmed_by'} = $actor->id;
+            $user->{$d . '_rating_confirmed_value'} = $r;
             $user->save();
 
             return self::log($user, $d, $r, $r, (string) ($user->{$d . '_rating_source'} ?: 'self'), 'confirm', $actor->id, [
@@ -268,18 +322,19 @@ class PlayerRatingService
         $takeSecondary = $rs !== null && ($rp === null || self::sourceRank($ss) > self::sourceRank($sp));
         if ($takeSecondary) {
             $out = ['rating' => $rs, 'source' => $ss, 'confirmed_at' => $secondary->{$d . '_rating_confirmed_at'} ?? null,
-                'confirmed_by' => $secondary->{$d . '_rating_confirmed_by'} ?? null, 'from' => 'secondary', 'other' => $primary, 'other_rating' => $rp];
+                'confirmed_by' => $secondary->{$d . '_rating_confirmed_by'} ?? null, 'confirmed_value' => $secondary->{$d . '_rating_confirmed_value'} ?? null, 'from' => 'secondary', 'other' => $primary, 'other_rating' => $rp];
         } elseif ($rp !== null) {
             $out = ['rating' => $rp, 'source' => $sp, 'confirmed_at' => $primary->{$d . '_rating_confirmed_at'} ?? null,
-                'confirmed_by' => $primary->{$d . '_rating_confirmed_by'} ?? null, 'from' => 'primary', 'other' => $secondary, 'other_rating' => $rs];
+                'confirmed_by' => $primary->{$d . '_rating_confirmed_by'} ?? null, 'confirmed_value' => $primary->{$d . '_rating_confirmed_value'} ?? null, 'from' => 'primary', 'other' => $secondary, 'other_rating' => $rs];
         } else {
-            return ['rating' => null, 'source' => null, 'confirmed_at' => null, 'confirmed_by' => null, 'from' => 'none'];
+            return ['rating' => null, 'source' => null, 'confirmed_at' => null, 'confirmed_by' => null, 'confirmed_value' => null, 'from' => 'none'];
         }
         // подтверждение не теряется, если тот же рейтинг подтверждён на другой учётке
         if ($out['confirmed_at'] === null && $out['other_rating'] !== null && abs($out['other_rating'] - $out['rating']) < 0.005
             && ($out['other']->{$d . '_rating_confirmed_at'} ?? null) !== null) {
             $out['confirmed_at'] = $out['other']->{$d . '_rating_confirmed_at'};
             $out['confirmed_by'] = $out['other']->{$d . '_rating_confirmed_by'} ?? null;
+            $out['confirmed_value'] = $out['other']->{$d . '_rating_confirmed_value'} ?? $out['rating'];
         }
         unset($out['other'], $out['other_rating']);
 
@@ -310,6 +365,7 @@ class PlayerRatingService
             $primary->{$d . '_level'} = LevelScaleService::platformLevelForRating($plan['rating']);
             $primary->{$d . '_rating_confirmed_at'} = $plan['confirmed_at'];
             $primary->{$d . '_rating_confirmed_by'} = $plan['confirmed_by'];
+            $primary->{$d . '_rating_confirmed_value'} = $plan['confirmed_at'] !== null ? ($plan['confirmed_value'] ?? $plan['rating']) : ($plan['confirmed_value'] ?? null);
             $primary->save();
             self::log($primary, $d, $before, $plan['rating'], (string) $plan['source'], $changed ? 'set' : 'confirm', $actor?->id, [
                 'merge' => true, 'merged_from_user_id' => $secondary->id,
@@ -454,6 +510,9 @@ class PlayerRatingService
             $cb = $meta['confirmed_before'] ?? ['at' => null, 'by' => null];
             $user->{$d . '_rating_confirmed_at'} = $cb['at'] ?? null;
             $user->{$d . '_rating_confirmed_by'} = $cb['by'] ?? null;
+            if (array_key_exists('value', $cb)) {
+                $user->{$d . '_rating_confirmed_value'} = $cb['value'];
+            }
             $user->save();
 
             $id = self::log($user, $d, $cur, $target, (string) $adj->source, 'revert', $admin->id, ['reverts' => $adj->id], (int) $adj->id);

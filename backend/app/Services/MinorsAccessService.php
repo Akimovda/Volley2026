@@ -248,6 +248,38 @@ class MinorsAccessService
         return $rows;
     }
 
+    /**
+     * Взрослые игроки, чей рейтинг ещё не подтверждён играми или организатором (для допуска учитывается меньше заявленного,
+     * см. PlayerRatingService::reliableRating) и которые записывались на мероприятия организатора за последние 180 дней.
+     * @return \Illuminate\Support\Collection<int,object> {user, direction, rating, effective}
+     */
+    public static function unconfirmedAdultLevels(array $organizerIds): \Illuminate\Support\Collection
+    {
+        if (!$organizerIds) {
+            return collect();
+        }
+        $users = User::query()
+            ->whereIn('id', function ($q) use ($organizerIds) {
+                $q->select('er.user_id')->from('event_registrations as er')
+                    ->join('events as e', 'e.id', '=', 'er.event_id')
+                    ->whereIn('e.organizer_id', $organizerIds)
+                    ->where('er.created_at', '>=', now()->subDays(180));
+            })
+            ->where(fn ($w) => $w->whereNull('birth_date')->orWhereRaw("birth_date <= (CURRENT_DATE - INTERVAL '18 years')"))
+            ->get();
+
+        $rows = collect();
+        foreach ($users as $u) {
+            foreach (['classic', 'beach'] as $d) {
+                if (PlayerRatingService::isLimited($u, $d)) {
+                    $rows->push((object) ['user' => $u, 'direction' => $d, 'rating' => PlayerRatingService::rating($u, $d), 'effective' => PlayerRatingService::effectiveRating($u, $d)]);
+                }
+            }
+        }
+
+        return $rows;
+    }
+
     /** Число строк в «Ждут решения» (запросы pending + неподтверждённые уровни) — бейдж меню. */
     public static function pendingCount(User $actor): int
     {
@@ -257,7 +289,7 @@ class MinorsAccessService
         }
         $reqs = Approval::query()->whereIn('organizer_id', $ids)->where('status', Approval::PENDING)->count();
 
-        return $reqs + self::unconfirmedLevels($ids)->count();
+        return $reqs + self::unconfirmedLevels($ids)->count() + self::unconfirmedAdultLevels($ids)->count();
     }
 
     /**

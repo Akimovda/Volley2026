@@ -62,7 +62,7 @@ class RatingRangeService
         }
         $eff = PlayerRatingService::effectiveRating($user, $d);
         $status = self::statusFor($eff, $lo, $hi);
-        if ($status !== self::OK && self::statusFor($real, $lo, $hi) === self::OK && PlayerRatingService::needsConfirmation($user, $d)) {
+        if ($status !== self::OK && self::statusFor($real, $lo, $hi) === self::OK && PlayerRatingService::isLimited($user, $d)) {
             return self::PENDING;
         }
 
@@ -104,15 +104,38 @@ class RatingRangeService
         return $a <= $d && $b >= $c;
     }
 
-    /** SQL «рейтинг для допуска» по колонкам таблицы пользователей (подросток без подтверждения — 3.49). */
+    /**
+     * Сообщение при PENDING: подросток без подтверждения — «ждёт подтверждения организатором»; остальные (рейтинг ещё не
+     * подтверждён играми) — с числом, которое учитывается для записи.
+     */
+    public static function pendingMessage(object $user, string $direction): string
+    {
+        $d = self::dir($direction);
+        if (PlayerRatingService::needsConfirmation($user, $d)) {
+            return __('levelscheme.err_level_pending');
+        }
+        $e = PlayerRatingService::effectiveRating($user, $d);
+
+        return __('levelscheme.err_level_unreliable', ['value' => $e === null ? '' : number_format($e, 2, '.', '')]);
+    }
+
+    /**
+     * SQL «рейтинг для допуска» по колонкам таблицы пользователей: надёжная сила (см. PlayerRatingService::reliableRating)
+     * и потолок 3.49 у подростка без подтверждения — берётся меньшее.
+     */
     public static function effectiveRatingSql(string $direction, string $table = 'users'): string
     {
         $d = self::dir($direction);
         $c = "{$table}.{$d}_rating";
         $cap = number_format(PlayerRatingService::UNCONFIRMED_CAP, 2, '.', '');
+        $n = PlayerRatingService::reliableMatches();
+        $g = "COALESCE({$table}.{$d}_rating_games, 0)";
+        $cv = "COALESCE({$table}.{$d}_rating_confirmed_value, 1.00)";
+        $base = number_format(PlayerRatingService::RELIABLE_BASE, 2, '.', '');
+        $rel = "(CASE WHEN {$g} >= {$n} THEN {$c} ELSE LEAST({$c}, GREATEST({$cv}, {$base} + ({$c} - {$base}) * {$g} / {$n}.0)) END)";
 
-        return "(CASE WHEN {$c} > {$cap} AND {$table}.birth_date IS NOT NULL AND {$table}.birth_date > (CURRENT_DATE - INTERVAL '18 years') "
-            . "AND {$table}.{$d}_rating_confirmed_at IS NULL THEN {$cap} ELSE {$c} END)";
+        return "(CASE WHEN {$table}.birth_date IS NOT NULL AND {$table}.birth_date > (CURRENT_DATE - INTERVAL '18 years') "
+            . "AND {$table}.{$d}_rating_confirmed_at IS NULL AND {$c} > {$cap} THEN LEAST({$rel}, {$cap}) ELSE {$rel} END)";
     }
 
     /** Условие SQL «игрок попадает в диапазон»; игроки без рейтинга НЕ попадают, если граница есть. @return array{0:string,1:array} */
