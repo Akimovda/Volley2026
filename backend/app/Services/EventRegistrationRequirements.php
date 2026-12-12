@@ -38,7 +38,7 @@ class EventRegistrationRequirements
                 abort(403, __("Ваш рейтинг в {$title} выше допустимого."));
             }
             if ($st === RatingRangeService::PENDING) {
-                abort(403, RatingRangeService::pendingMessage($user, $d));
+                abort(403, RatingRangeService::pendingMessage($user, $d, $min, $max));
             }
         }
     }

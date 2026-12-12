@@ -113,7 +113,7 @@ class RatingRangeService
      * Сообщение при PENDING: подросток без подтверждения — «ждёт подтверждения организатором»; остальные (рейтинг ещё не
      * подтверждён играми) — с числом, которое учитывается для записи.
      */
-    public static function pendingMessage(object $user, string $direction): string
+    public static function pendingMessage(object $user, string $direction, $min = null, $max = null): string
     {
         $d = self::dir($direction);
         if (PlayerRatingService::needsConfirmation($user, $d)) {
@@ -121,7 +121,10 @@ class RatingRangeService
         }
         $e = PlayerRatingService::effectiveRating($user, $d);
 
-        return __('levelscheme.err_level_unreliable', ['value' => $e === null ? '' : number_format($e, 2, '.', '')]);
+        return __('levelscheme.err_level_unreliable', [
+            'range' => rating_range_text($min, $max),
+            'value' => $e === null ? '' : number_format($e, 2, '.', ''),
+        ]);
     }
 
     /**

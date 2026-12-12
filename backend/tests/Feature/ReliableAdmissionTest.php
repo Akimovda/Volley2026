@@ -101,8 +101,9 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $this->assertSame(R::PENDING, R::check($new, 'classic', 4.00, 5.00));
         $this->assertSame(R::TOO_HIGH, R::check($new, 'classic', 2.00, 3.50)); // верхняя граница — по заявленному 4.50
         $this->assertSame(R::TOO_LOW, R::check($new, 'classic', 5.00, 6.00)); // и настоящий рейтинг не проходит
-        $msg = R::pendingMessage($new, 'classic');
-        $this->assertStringContainsString('3.00', $msg);
+        $msg = R::pendingMessage($new, 'classic', 4.00, 5.00);
+        $this->assertStringContainsString('нужен рейтинг 4.00–5.00', $msg);
+        $this->assertStringContainsString('сейчас учитывается 3.00', $msg);
         $this->assertStringContainsString('не подтверждён играми', $msg);
         $old = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0, 'classic_rating_confirmed_value' => 4.50, 'classic_rating_confirmed_at' => now()]);
         $this->assertSame(R::OK, R::check($old, 'classic', 4.00, 5.00));
@@ -159,7 +160,7 @@ class ReliableAdmissionTest extends PgsqlTestCase
     public function test_org_list_shows_unconfirmed_adults_and_confirm_clears_it(): void
     {
         $player = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
-        $org = $this->flaggedOrganizerFor($player); // организатор с правом; игрок записан на его игру
+        $org = $this->flaggedOrganizerFor($player, ['event' => ['stats_rated' => true]]); // с правом; игрок записан на его рейтинговую игру
         $html = $this->actingAs($org)->get('/org/minors')->assertOk()->getContent();
         $this->assertStringContainsString('Пока не подтверждено', $html);
         $this->assertStringContainsString('заявлено 5.00', $html);
@@ -173,11 +174,36 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $this->assertStringNotContainsString('Пока не подтверждено', $this->actingAs($org)->get('/org/minors')->getContent());
     }
 
+    public function test_waiting_list_only_for_rated_events(): void
+    {
+        // обычная игра (не турнир, stats_rated выключен) — запроса организатору нет
+        $p1 = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
+        $org1 = $this->flaggedOrganizerFor($p1);
+        $this->assertSame(0, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org1->id])->count());
+        $html = $this->actingAs($org1)->get('/org/minors')->assertOk()->getContent();
+        $this->assertStringNotContainsString('Пока не подтверждено', $html);
+        $this->assertSame(0, \App\Services\MinorsAccessService::pendingCount($org1));
+
+        // рейтинговая игра (stats_rated) — запрос есть
+        $p2 = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
+        $org2 = $this->flaggedOrganizerFor($p2, ['event' => ['stats_rated' => true, 'collect_stats' => true]]);
+        $this->assertSame(1, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org2->id])->count());
+        $this->assertStringContainsString('Пока не подтверждено', $this->actingAs($org2)->get('/org/minors')->getContent());
+
+        // турнир — запрос есть
+        $p3 = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
+        $org3 = $this->flaggedOrganizerFor($p3, ['event' => ['format' => 'tournament']]);
+        $this->assertSame(1, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org3->id])->count());
+        $this->assertSame(1, \App\Services\MinorsAccessService::pendingCount($org3));
+    }
+
     public function test_organizer_without_right_cannot_confirm(): void
     {
         $player = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
         $org = $this->organizer(); // без права can_adjust_rating
-        $this->seatDirect($this->makeGame('classic'), null, $player);
+        $occ = $this->makeGame('classic');
+        \Illuminate\Support\Facades\DB::table('events')->where('id', $occ->event_id)->update(['stats_rated' => true]);
+        $this->seatDirect($occ, null, $player);
         $this->actingAs($org)->post('/org/minors/confirm-level', ['user_id' => $player->id, 'direction' => 'classic'])->assertForbidden();
     }
 }

@@ -459,7 +459,7 @@ class TournamentLeagueService
             return "рейтинг ({$rrNowTxt}) выше максимального ({$lvMax})";
         }
         if ($rrSt === \App\Services\RatingRangeService::PENDING) {
-            return \App\Services\RatingRangeService::pendingMessage($user, $rrDir);
+            return \App\Services\RatingRangeService::pendingMessage($user, $rrDir, $lvMin, $lvMax);
         }
 
         // ── Возраст ───────────────────────────────────────────────────────────

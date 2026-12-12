@@ -41,14 +41,17 @@ trait BuildsGameEvents
     }
 
     /** Организатор с правом can_adjust_rating, у которого $player записан на мероприятие (связь для правки рейтинга). */
-    protected function flaggedOrganizerFor(User $player): User
+    protected function flaggedOrganizerFor(User $player, array $eventOpts = []): User
     {
         $org = $this->makeUser(['role' => 'organizer']);
         DB::table('users')->where('id', $org->id)->update(['can_adjust_rating' => true]);
         $prev = $this->organizer;
         $this->organizer = $org;
-        $occ = $this->makeGame('classic');
+        $occ = $this->makeGame('classic', $eventOpts['game'] ?? []);
         $this->organizer = $prev;
+        if (!empty($eventOpts['event'])) {
+            DB::table('events')->where('id', $occ->event_id)->update($eventOpts['event']);
+        }
         DB::table('event_registrations')->insert([
             'event_id' => $occ->event_id, 'user_id' => $player->id, 'occurrence_id' => $occ->id,
             'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now(),

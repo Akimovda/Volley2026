@@ -509,7 +509,7 @@
             }
             if ($rrStatus === \App\Services\RatingRangeService::PENDING) {
                 return (object)['allowed' => false, 'code' => 'level_pending',
-                    'message' => \App\Services\RatingRangeService::pendingMessage($user, $rrDir)];
+                    'message' => \App\Services\RatingRangeService::pendingMessage($user, $rrDir, $rMin, $rMax)];
             }
 
         // --- Гендерное окно регистрации ---
@@ -1201,7 +1201,7 @@
 				return;
 			}
 			if ($status === \App\Services\RatingRangeService::PENDING) {
-				$result->errors[] = \App\Services\RatingRangeService::pendingMessage($user, $rrDir);
+				$result->errors[] = \App\Services\RatingRangeService::pendingMessage($user, $rrDir, $min, $max);
 				return;
 			}
 			if ($status === \App\Services\RatingRangeService::TOO_LOW) {

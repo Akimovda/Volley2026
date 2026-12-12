@@ -42,7 +42,7 @@ return [
     'rating_range_err' => 'Rating must be between 1.00 and 7.00',
     'rating_system' => 'system',
     'err_level_pending' => 'Your level is awaiting organizer confirmation',
-    'err_level_unreliable' => 'Your rating is not yet confirmed by games — :value is currently used for sign-up. It will grow after tournaments and rated games, or once an organizer confirms it.',
+    'err_level_unreliable' => 'This game requires a rating of :range. Your rating is not yet confirmed by games — :value is currently used for sign-up. This value will grow after tournaments and rated games, or once an organizer confirms it.',
     'adults_row_declared' => 'stated :value (:level)',
     'adults_row_counted' => 'Not confirmed yet — :value is used for sign-up',
     'adults_btn_confirm' => 'Confirm :value',

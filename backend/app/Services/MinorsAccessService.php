@@ -250,7 +250,7 @@ class MinorsAccessService
 
     /**
      * Взрослые игроки, чей рейтинг ещё не подтверждён играми или организатором (для допуска учитывается меньше заявленного,
-     * см. PlayerRatingService::reliableRating) и которые записывались на мероприятия организатора за последние 180 дней.
+     * см. PlayerRatingService::reliableRating) и которые записывались на РЕЙТИНГОВЫЕ мероприятия организатора (турнир или stats_rated) за последние 180 дней.
      * @return \Illuminate\Support\Collection<int,object> {user, direction, rating, effective}
      */
     public static function unconfirmedAdultLevels(array $organizerIds): \Illuminate\Support\Collection
@@ -263,6 +263,8 @@ class MinorsAccessService
                 $q->select('er.user_id')->from('event_registrations as er')
                     ->join('events as e', 'e.id', '=', 'er.event_id')
                     ->whereIn('e.organizer_id', $organizerIds)
+                    // только рейтинговые мероприятия: турнир или игра со stats_rated; на обычных играх запроса организатору нет
+                    ->where(fn ($r) => $r->where('e.format', 'tournament')->orWhere('e.stats_rated', true))
                     ->where('er.created_at', '>=', now()->subDays(180));
             })
             ->where(fn ($w) => $w->whereNull('birth_date')->orWhereRaw("birth_date <= (CURRENT_DATE - INTERVAL '18 years')"))

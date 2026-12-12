@@ -61,7 +61,7 @@
                         {{ __('levelscheme.minors_row_level') }}:
                         <x-ico name="{{ $row->direction === 'beach' ? 'beach' : 'ball' }}" /> <x-level-pill :user="$u" :dir="$row->direction" :full="true" />
                     </div>
-                    <div class="d-flex gap-1 mt-2 flex-wrap">
+                    <div class="mt-2 ra-actions" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
                         @can('edit-player-levels', $u)
                         <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
                             <input type="hidden" name="user_id" value="{{ $u->id }}">
@@ -72,6 +72,7 @@
                 </div>
             @endforeach
 
+            <style>.ra-actions .btn{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:1rem;margin:0;text-transform:none}.ra-actions .btn-secondary{padding:calc(1rem - 2px)}.ra-actions form{margin:0}</style>
             @foreach ($adults as $row)
                 @php
                     $u = $row->user;
@@ -86,13 +87,13 @@
                         {{ __('levelscheme.dir_' . $row->direction) }} · {{ __('levelscheme.adults_row_declared', ['value' => $__declared, 'level' => $__lv ? level_name($__lv) : '—']) }}
                     </div>
                     <div class="f-12 mt-1" style="opacity:.65">{{ __('levelscheme.adults_row_counted', ['value' => number_format($row->effective, 2, '.', '')]) }}</div>
-                    <div class="d-flex gap-1 mt-2 flex-wrap">
+                    <div class="mt-2" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
                         @can('edit-player-levels', $u)
                         <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
                             <input type="hidden" name="user_id" value="{{ $u->id }}">
                             <input type="hidden" name="direction" value="{{ $row->direction }}">
-                            <button class="btn btn-primary btn-sm">{{ __('levelscheme.adults_btn_confirm', ['value' => $__declared]) }}</button></form>
-                        <a href="{{ url('/profile/complete?user_id=' . $u->id) }}" class="btn btn-outline btn-sm">{{ __('levelscheme.adults_btn_edit') }}</a>
+                            <button type="submit" class="btn btn-small">{{ __('levelscheme.adults_btn_confirm', ['value' => $__declared]) }}</button></form>
+                        <a href="{{ url('/profile/complete?user_id=' . $u->id) }}" class="btn btn-secondary btn-small">{{ __('levelscheme.adults_btn_edit') }}</a>
                         @endcan
                     </div>
                 </div>
