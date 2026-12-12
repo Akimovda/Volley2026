@@ -50,7 +50,7 @@
 							@php $r = $d['ratings'][$dk]; @endphp
 							<div class="pdash-rcard">
 								@if($r)
-									<a class="pdash-stretch" href="{{ url('/profile/rating?dir=' . $dk) }}" aria-label="{{ __('dashboard.rating_history') }}"></a>
+									<button type="button" class="pdash-stretch js-pdash-chart" data-url="{{ route('profile.rating.chart', ['dir' => $dk]) }}" aria-label="{{ __('dashboard.rating_history') }}"></button>
 									<div class="pdash-rtop">
 										<span class="pdash-dir">{{ $dirNames[$dk] }}</span>
 										<span class="pdash-rval">
@@ -147,5 +147,116 @@
 			</div>
 		</div>
 	</div>
-	<x-slot name="script"><script src="/assets/fas.js"></script></x-slot>
+	<x-slot name="script">
+		<script src="/assets/fas.js"></script>
+		<script>
+		(function () {
+			var CHART_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+			var waiting = null, busy = false, chart = null;
+			var errText = @json(__('dashboard.chart_error'));
+
+			// Chart.js — тот же, что на /user/{id}; подгружаем при первом открытии окна
+			function loadChart(cb) {
+				if (window.Chart) { cb(false); return; }
+				if (waiting) { waiting.push(cb); return; }
+				waiting = [cb];
+				var s = document.createElement('script');
+				s.src = CHART_SRC;
+				s.onload = function () { var q = waiting; waiting = null; q.forEach(function (f) { f(false); }); };
+				s.onerror = function () { var q = waiting; waiting = null; q.forEach(function (f) { f(true); }); };
+				document.head.appendChild(s);
+			}
+
+			function pad(n) { return (n < 10 ? '0' : '') + n; }
+			function fmtDate(ms) { var d = new Date(ms); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1); }
+
+			function drawChart(data) {
+				var canvas = document.getElementById('pdash-chart-canvas');
+				if (!canvas || !data.points.length) return;
+				var dark = document.body.classList.contains('dark');
+				var txt = dark ? '#cacaca' : '#555';
+				var xs = data.points.map(function (p) { return p.x; });
+				var lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
+				var span = Math.max(hi - lo, 7 * 86400000);
+				var bands = {
+					id: 'pdBands',
+					beforeDatasetsDraw: function (c) {
+						var a = c.chartArea, y = c.scales.y, x = c.ctx;
+						data.bands.forEach(function (b) {
+							var top = y.getPixelForValue(Math.min(b.to, 7)), bot = y.getPixelForValue(Math.max(b.from, 1));
+							x.save();
+							x.globalAlpha = dark ? 0.24 : 0.16;
+							x.fillStyle = dark ? b.dark : b.color;
+							x.fillRect(a.left, top, a.right - a.left, bot - top);
+							x.globalAlpha = 0.9;
+							x.fillStyle = txt;
+							x.font = '9px sans-serif';
+							x.textBaseline = 'middle';
+							x.fillText(b.name, a.left + 4, (top + bot) / 2);
+							x.restore();
+						});
+					}
+				};
+				Chart.defaults.color = txt;
+				chart = new Chart(canvas, {
+					type: 'line',
+					plugins: [bands],
+					data: { datasets: [{
+						data: data.points, parsing: { xAxisKey: 'x', yAxisKey: 'y' },
+						borderColor: '#E7612F', borderWidth: 2, tension: 0.25, fill: false,
+						pointRadius: function (c) { return c.raw && c.raw.ms ? 6 : 3; },
+						pointHoverRadius: function (c) { return c.raw && c.raw.ms ? 8 : 5; },
+						pointHitRadius: 16,
+						pointBackgroundColor: function (c) { return c.raw && c.raw.ms ? (dark ? '#222333' : '#fff') : '#E7612F'; },
+						pointBorderColor: '#E7612F', pointBorderWidth: 2
+					}] },
+					options: {
+						responsive: true, maintainAspectRatio: false, animation: false,
+						interaction: { mode: 'nearest', intersect: false },
+						plugins: {
+							legend: { display: false },
+							tooltip: {
+								displayColors: false,
+								callbacks: {
+									title: function (items) { return items.length ? items[0].raw.d : ''; },
+									label: function (c) {
+										var p = c.raw;
+										if (p.ms) return p.ms.split('\n');
+										return p.ev ? [p.ev, Number(p.y).toFixed(2)] : [Number(p.y).toFixed(2)];
+									}
+								}
+							}
+						},
+						scales: {
+							y: { min: 1, max: 7, ticks: { stepSize: 1, callback: function (v) { return Number(v).toFixed(2); }, font: { size: 10 } }, grid: { color: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' } },
+							x: { type: 'linear', min: lo - span * 0.04, max: hi + span * 0.04, ticks: { maxTicksLimit: 5, font: { size: 10 }, callback: function (v) { return fmtDate(v); } }, grid: { display: false } }
+						}
+					}
+				});
+			}
+
+			$(document).on('click', '.js-pdash-chart', function () {
+				if (busy) return;
+				busy = true;
+				fetch(this.getAttribute('data-url'), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+					.then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+					.then(function (res) {
+						busy = false;
+						jQuery.fancybox.open({
+							src: '<div class="pdash-chart-modal">' + res.html + '</div>',
+							type: 'html',
+							opts: {
+								hideScrollbar: false, touch: false, toolbar: false, smallBtn: true, autoFocus: false,
+								animationEffect: 'zoom-in-out', transitionEffect: 'zoom-in-out',
+								baseClass: 'level-info-fancybox pdash-chart-fancybox',
+								afterShow: function () { if (res.chart.games > 0) loadChart(function (err) { if (!err) drawChart(res.chart); }); },
+								afterClose: function () { if (chart) { chart.destroy(); chart = null; } }
+							}
+						});
+					})
+					.catch(function () { busy = false; if (window.salert) { window.salert(errText); } else { alert(errText); } });
+			});
+		})();
+		</script>
+	</x-slot>
 </x-voll-layout>

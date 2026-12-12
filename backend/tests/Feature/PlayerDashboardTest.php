@@ -65,7 +65,7 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringContainsString('Игра в зале Дашборд', $html);
         $this->assertStringContainsString('Мои записи', $html);
         $this->assertStringNotContainsString('На ближайшую неделю ничего нет', $html);
-        $this->assertStringContainsString('/profile/rating?dir=classic', $html);
+        $this->assertStringContainsString('/profile/rating/chart?dir=classic', $html);
     }
 
     public function test_teen_without_confirmation_gets_pending_clock(): void
@@ -111,5 +111,88 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringNotContainsString('Premium', $this->page($u));
         $this->makePremium($u);
         $this->assertStringContainsString('Premium', $this->page($u));
+    }
+
+    // ───────────── окно с графиком рейтинга ─────────────
+
+    private function chart(User $u, string $dir = 'classic'): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($u)->withHeader('Accept-Language', 'ru')->getJson('/profile/rating/chart?dir=' . $dir);
+    }
+
+    private function game(User $u, $occ, float $before, float $after, int $minutes): void
+    {
+        DB::table('player_rating_history')->insert([
+            'user_id' => $u->id, 'event_id' => $occ->event_id, 'match_id' => null,
+            'mu_before' => \App\Services\RatingScale::toMu($before), 'mu_after' => \App\Services\RatingScale::toMu($after),
+            'sigma_before' => 5.0, 'sigma_after' => 4.8, 'recorded_at' => now()->addMinutes($minutes), 'created_at' => now(),
+        ]);
+    }
+
+    public function test_dashboard_card_opens_chart_via_button(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.62, 'self', $u);
+        $html = $this->page($u->fresh());
+        $this->assertStringContainsString('js-pdash-chart', $html);
+        $this->assertStringContainsString('/profile/rating/chart?dir=classic', $html);
+    }
+
+    public function test_chart_guest_and_no_rating(): void
+    {
+        $this->getJson('/profile/rating/chart?dir=classic')->assertStatus(401);
+        $this->chart($this->player())->assertNotFound();
+    }
+
+    public function test_chart_without_games_shows_empty_message(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.4, 'test', $u);
+        $r = $this->chart($u->fresh())->assertOk();
+        $this->assertStringContainsString('График появится после первых игр', $r->json('html'));
+        $this->assertStringNotContainsString('pdash-chart-canvas', $r->json('html'));
+        $this->assertSame(0, $r->json('chart.games'));
+        $this->assertStringContainsString('Тест 3.40', json_encode($r->json('chart.points'), JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_chart_with_history_level_change_and_organizer_adjustment_without_name(): void
+    {
+        $u = $this->player();
+        $admin = $this->makeUser(['first_name' => 'ТайныйАдмин', 'last_name' => 'Секретов', 'role' => 'admin', 'profile_completed_at' => now()]);
+        P::set($u, 'classic', 3.0, 'self', $u);
+        $occ = $this->classic42();
+        $this->game($u, $occ, 3.0, 3.2, 1);
+        $this->game($u, $occ, 3.2, 3.6, 2);
+        $this->game($u, $occ, 3.6, 3.6, 3);
+        P::set($u->fresh(), 'classic', 3.8, 'organizer', $admin);
+        DB::table('player_rating_adjustments')->where('user_id', $u->id)->where('source', 'organizer')->update(['created_at' => now()->addMinutes(10)]);
+
+        $r = $this->chart($u->fresh())->assertOk();
+        $this->assertSame(3, $r->json('chart.games'));
+        $this->assertFalse($r->json('chart.provisional') === false);   // 3 игры < 5 — предварительный
+        $this->assertStringContainsString('pdash-chart-canvas', $r->json('html'));
+        $this->assertStringContainsString('Предварительный рейтинг — мало игр', $r->json('html'));
+        $pts = json_encode($r->json('chart.points'), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('Самооценка 3.00', $pts);
+        $this->assertStringContainsString('Средний → Средний+', $pts);
+        $this->assertStringContainsString('Корректировка организатором: 3.00 → 3.80', $pts);
+        $this->assertStringNotContainsString('ТайныйАдмин', $r->getContent());
+        $this->assertStringNotContainsString('Секретов', $r->getContent());
+        $this->assertCount(8, $r->json('chart.bands'));
+        $this->assertEquals(1.0, $r->json('chart.bands.0.from'));
+        $this->assertEquals(7.0, $r->json('chart.bands.7.to'));
+    }
+
+    public function test_chart_five_games_is_not_provisional(): void
+    {
+        $u = $this->player();
+        P::set($u, 'classic', 3.0, 'self', $u);
+        $occ = $this->classic42();
+        foreach (range(1, 5) as $i) {
+            $this->game($u, $occ, 3.0, 3.0 + $i / 20, $i);
+        }
+        $r = $this->chart($u->fresh())->assertOk();
+        $this->assertFalse($r->json('chart.provisional'));
+        $this->assertStringNotContainsString('Предварительный рейтинг — мало игр', $r->json('html'));
     }
 }

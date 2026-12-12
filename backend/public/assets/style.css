@@ -8597,3 +8597,17 @@ body.dark .pdash-bar.level-6 > span { background: #BCAAA4; }
 .pdash-who { display: flex; flex-direction: column; justify-content: center; }
 .pdash-rrow { margin: .8rem 0 1rem; }
 .pdash-rrow .pdash-pill { align-self: flex-start; }
+
+/* Окно с графиком рейтинга */
+button.pdash-stretch { background: transparent; border: 0; padding: 0; cursor: pointer; width: 100%; height: 100%; }
+.pdash-chart-modal { width: min(52rem, 92vw); padding: 2.4rem 2rem 2rem; }
+.pdash-chart-title { margin: 0 3rem 1rem 0; font-size: 1.9rem; }
+.pdash-chart-cur { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.2rem; }
+.pdash-chart-wrap { position: relative; height: 26rem; }
+.pdash-chart-note { margin: 1rem 0 0; font-size: 1.3rem; opacity: .75; }
+.pdash-chart-empty { margin: 1rem 0; opacity: .8; }
+.pdash-chart-nearby { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1rem; }
+.pdash-chart-ev { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.4rem; }
+.pdash-chart-ev small { opacity: .7; white-space: nowrap; }
+.pdash-chart-foot { margin-top: 1.4rem; text-align: center; }
+@media (max-width: 767px) { .pdash-chart-modal { padding: 2rem 1.2rem 1.4rem; } .pdash-chart-wrap { height: 24rem; } }

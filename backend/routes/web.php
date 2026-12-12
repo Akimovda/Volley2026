@@ -1838,6 +1838,8 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
     // «Профиль игрока» — дашборд (меню «Мой профиль»).
     Route::get('/profile', [\App\Http\Controllers\PlayerProfileDashboardController::class, 'show'])
         ->name('profile.dashboard');
+    Route::get('/profile/rating/chart', [\App\Http\Controllers\PlayerProfileDashboardController::class, 'ratingChart'])
+        ->name('profile.rating.chart');
     // «Моя статистика»: бывший /player/dashboard (301 бессрочно, с query).
     Route::get('/profile/stats', [\App\Http\Controllers\PlayerDashboardController::class, 'index'])
         ->name('profile.stats');
