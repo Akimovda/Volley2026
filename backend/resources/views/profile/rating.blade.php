@@ -1,4 +1,4 @@
-{{-- resources/views/profile/rating.blade.php — /profile/rating: история рейтинга (график 1.00–7.00, лента, «Как поднять рейтинг») --}}
+{{-- resources/views/profile/rating.blade.php — /profile/rating: история рейтинга (график с рабочей зоной оси Y, лента, «Как поднять рейтинг») --}}
 @php
 	$dirNames = ['classic' => __('dashboard.dir_classic'), 'beach' => __('dashboard.dir_beach')];
 	$hasBoth = $cards['classic'] && $cards['beach'];
@@ -59,7 +59,7 @@
 				</div>
 
 				@if($card)
-					{{-- График на всю шкалу 1.00–7.00 --}}
+					{{-- График: кусочно-линейная ось Y (рабочая зона по данным игрока + сжатые полоски остальных уровней) --}}
 					<div class="ramka">
 						<h2 class="-mt-05">{{ __('dashboard.rating_chart_h') }}</h2>
 						@if($showChart)

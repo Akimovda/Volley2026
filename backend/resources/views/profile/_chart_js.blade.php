@@ -27,16 +27,39 @@
 				var xs = data.points.map(function (p) { return p.x; });
 				var lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
 				var span = Math.max(hi - lo, 7 * 86400000);
-				var yMin = data.y_min, yMax = data.y_max;
+				// Кусочно-линейная ось Y: рабочая зона [wl, wh] (по данным игрока) занимает основную высоту, уровни выше и ниже
+				// сжаты в тонкие полоски у краёв (по 12.5% высоты на каждую существующую). Значения переводятся функцией T,
+				// деления и подсказки показывают РЕАЛЬНЫЕ значения рейтинга.
+				var wl = data.y_min, wh = data.y_max;
+				var lowStrip = wl > 1.0001 ? 12.5 : 0, highStrip = wh < 6.9999 ? 12.5 : 0;
+				var work = 100 - lowStrip - highStrip;
+				function T(v) {
+					if (v <= wl) return lowStrip * Math.max(0, v - 1) / Math.max(1e-9, wl - 1);
+					if (v >= wh) return lowStrip + work + highStrip * Math.min(6, v - wh) / Math.max(1e-9, 7 - wh);
+					return lowStrip + work * (v - wl) / (wh - wl);
+				}
+				var pts = data.points.map(function (p) { var q = {}; for (var k in p) q[k] = p[k]; q.ty = T(p.y); return q; });
+				// деления: края шкалы (1.00 / 7.00, если есть сжатые полоски) и деления рабочей зоны с шагом data.y_step
+				var tickVals = [];
+				if (lowStrip) tickVals.push(1);
+				var step = data.y_step || 0.25;
+				for (var tv = Math.ceil(wl / step - 1e-9) * step; tv <= wh + 1e-9; tv += step) tickVals.push(Math.round(tv * 100) / 100);
+				if (highStrip) tickVals.push(7);
+				var tickPos = [], tickMap = {};
+				tickVals.forEach(function (v) {
+					var t = T(v);
+					if (tickPos.length && Math.abs(t - tickPos[tickPos.length - 1]) < 5) return;   // не налезаем подписями
+					tickPos.push(t); tickMap[t.toFixed(3)] = v.toFixed(2);
+				});
 				// полосы уровней: один цвет уровня, одинаковая прозрачность у всех; подпись — по центру полосы слева
 				var bands = {
 					id: 'pdBands',
 					beforeDatasetsDraw: function (c) {
 						var a = c.chartArea, y = c.scales.y, x = c.ctx;
 						data.bands.forEach(function (b) {
-							if (b.to <= yMin || b.from >= yMax) return;
-							var top = Math.max(a.top, y.getPixelForValue(Math.min(b.to, yMax)));
-							var bot = Math.min(a.bottom, y.getPixelForValue(Math.max(b.from, yMin)));
+							var top = Math.max(a.top, y.getPixelForValue(T(Math.min(b.to, 7))));
+							var bot = Math.min(a.bottom, y.getPixelForValue(T(Math.max(b.from, 1))));
+							if (bot <= top) return;
 							x.save();
 							x.globalAlpha = dark ? 0.2 : 0.14;
 							x.fillStyle = dark ? b.dark : b.color;
@@ -86,7 +109,7 @@
 					type: 'line',
 					plugins: [bands, levelLabels],
 					data: { datasets: [{
-						data: data.points, parsing: { xAxisKey: 'x', yAxisKey: 'y' },
+						data: pts, parsing: { xAxisKey: 'x', yAxisKey: 'ty' },
 						borderColor: '#E7612F', borderWidth: 2, tension: 0.25, fill: false,
 						pointStyle: function (c) { var k = kindOf(c); return k === 'adjust' ? 'rectRot' : (k === 'revert' ? 'crossRot' : (k === 'confirm' ? 'rect' : 'circle')); },
 						pointRadius: function (c) { var k = kindOf(c); return (k === 'game' && !isLevel(c)) ? 2.5 : (k === 'adjust' ? 7 : 6); },
@@ -118,7 +141,12 @@
 							}
 						},
 						scales: {
-							y: { min: yMin, max: yMax, ticks: { stepSize: data.y_step || 0.5, callback: function (v) { return Number(v).toFixed(2); }, font: { size: 10 } }, grid: { color: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' } },
+							y: {
+								min: 0, max: 100,
+								afterBuildTicks: function (axis) { axis.ticks = tickPos.map(function (t) { return { value: t }; }); },
+								ticks: { callback: function (v) { return tickMap[Number(v).toFixed(3)] || ''; }, font: { size: 10 } },
+								grid: { color: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)' }
+							},
 							x: { type: 'linear', min: lo - span * 0.3, max: hi + span * 0.04, ticks: { maxTicksLimit: 5, font: { size: 10 }, callback: function (v) { return fmtDate(v); } }, grid: { display: false } }
 						}
 					}

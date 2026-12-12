@@ -16,7 +16,7 @@ class PlayerProfileDashboardController extends Controller
         return view('profile.dashboard', ['user' => $user, 'd' => $service->build($user)]);
     }
 
-    /** История рейтинга /profile/rating: график 1.00–7.00, лента изменений, «Как поднять рейтинг». ?dir=classic|beach. */
+    /** История рейтинга /profile/rating: график, лента изменений, «Как поднять рейтинг». ?dir=classic|beach. */
     public function rating(Request $request, PlayerDashboardService $dash, PlayerRatingChartService $chart)
     {
         $user = $request->user();
@@ -28,11 +28,6 @@ class PlayerProfileDashboardController extends Controller
         }
 
         $data = $cards[$dir] ? $chart->build($user, $dir) : null;
-        if ($data) {   // на странице истории — вся шкала 1.00–7.00
-            $data['y_min'] = 1.0;
-            $data['y_max'] = 7.0;
-            $data['y_step'] = 1.0;
-        }
 
         return view('profile.rating', [
             'user'     => $user,

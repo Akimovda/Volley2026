@@ -124,8 +124,9 @@ class PlayerRatingChartService
 
         $rating = PlayerRatingService::rating($user, $dir);
 
-        // Масштаб оси Y — по фактическим значениям игрока (все точки, включая старт и вехи, и текущий рейтинг):
-        // min/max ± запас 0.2, высота не меньше 0.6, деления кратны 0.1/0.25/0.5/1, клип к 1.00–7.00. Границы соседних уровней не добираем.
+        // «Рабочая зона» оси Y (кусочно-линейная ось в JS): min…max всех точек игрока (старт, вехи, матчи, текущий рейтинг) с запасом 0.2,
+        // деления кратны 0.25 (шаг 0.5/1 — при большом размахе), высота не меньше 0.75, клип к 1.00–7.00. Остальные уровни рисуются
+        // сжатыми полосками у краёв; зона пересчитывается по данным при каждой загрузке.
         $ys = array_column($points, 'y');
         if ($rating !== null) {
             $ys[] = $rating;
@@ -136,19 +137,19 @@ class PlayerRatingChartService
         if ($ys) {
             $yMin = min($ys) - 0.2;
             $yMax = max($ys) + 0.2;
-            if ($yMax - $yMin < 0.6) {
+            if ($yMax - $yMin < 0.75) {
                 $mid = ($yMax + $yMin) / 2;
-                $yMin = $mid - 0.3;
-                $yMax = $mid + 0.3;
+                $yMin = $mid - 0.375;
+                $yMax = $mid + 0.375;
             }
             $span = $yMax - $yMin;
-            $yStep = $span <= 0.8 ? 0.1 : ($span <= 2.0 ? 0.25 : ($span <= 4.0 ? 0.5 : 1.0));
+            $yStep = $span <= 2.5 ? 0.25 : ($span <= 4.5 ? 0.5 : 1.0);
             $yMin = floor(round($yMin / $yStep, 6)) * $yStep;
             $yMax = ceil(round($yMax / $yStep, 6)) * $yStep;
             $yMin = round(max(1.0, $yMin), 2);
             $yMax = round(min(7.0, $yMax), 2);
-            if ($yMax - $yMin < 0.6) {
-                $yMin <= 1.0 ? $yMax = min(7.0, $yMin + 0.6) : $yMin = max(1.0, $yMax - 0.6);
+            if ($yMax - $yMin < 0.75) {
+                $yMin <= 1.0 ? $yMax = min(7.0, $yMin + 0.75) : $yMin = max(1.0, $yMax - 0.75);
             }
         }
 

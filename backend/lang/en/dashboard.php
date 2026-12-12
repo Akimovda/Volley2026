@@ -99,7 +99,7 @@ return [
     'tl_self' => 'Self-assessment: :r',
     'tl_test' => 'Test: :r',
     'raise_title' => 'How to raise your rating',
-    'raise_text' => 'Your rating is recalculated after every tournament or rated-game match. Here is what fits your rating nearby.',
+    'raise_text' => 'Your rating is recalculated after every tournament or rated-game match. Nearby events that fit your rating.',
     'raise_tournaments' => 'Upcoming tournaments',
     'raise_games' => 'Rated games',
     'raise_none' => 'No suitable events in your city yet',
