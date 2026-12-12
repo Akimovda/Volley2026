@@ -35,6 +35,7 @@
             <file>tests/Feature/ReliableAdmissionTest.php</file>
             <file>tests/Feature/ManualAddBypassTest.php</file>
             <file>tests/Feature/RatingVerifiedBadgeTest.php</file>
+            <file>tests/Feature/RatingConfirmUiTest.php</file>
             <file>tests/Feature/LevelVotesBlockTest.php</file>
             <file>tests/Feature/LoginRedirectTest.php</file>
         </testsuite>

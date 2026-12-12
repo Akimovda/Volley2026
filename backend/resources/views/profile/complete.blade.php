@@ -907,6 +907,12 @@
 														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
+														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'classic') !== null)
+														<label class="f-14" style="display:flex;gap:.6rem;align-items:center;margin-top:.5rem">
+															<input type="checkbox" name="classic_rating_confirmed" value="1" @checked(\App\Services\PlayerRatingService::organizerVerifiedAt($user, 'classic'))>
+															<span>{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="classic" /></span>
+														</label>
+														@endif
 													</div>
 													@endif
 													<ul class="list f-16 mt-1">
@@ -1048,6 +1054,12 @@
 														<div class="f-12 text-muted">{{ __('levelscheme.rating_hint') }}</div>
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
+														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'beach') !== null)
+														<label class="f-14" style="display:flex;gap:.6rem;align-items:center;margin-top:.5rem">
+															<input type="checkbox" name="beach_rating_confirmed" value="1" @checked(\App\Services\PlayerRatingService::organizerVerifiedAt($user, 'beach'))>
+															<span>{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="beach" /></span>
+														</label>
+														@endif
 													</div>
 													@endif
 													

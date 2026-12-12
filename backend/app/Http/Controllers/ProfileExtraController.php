@@ -91,6 +91,8 @@ class ProfileExtraController extends Controller
         }
 
         // ЖЁСТКО выкидываем всё лишнее из request (чтобы подмена формы не работала)
+        // Галочки «Рейтинг подтверждён» читаем ДО фильтра allowlist (они не поля профиля; право проверяется при применении)
+        $confirmFlags = ['classic' => $request->boolean('classic_rating_confirmed'), 'beach' => $request->boolean('beach_rating_confirmed')];
         $request->replace($request->only(array_merge($allowed, ['user_id'])));
 
         // =========================
@@ -285,6 +287,7 @@ class ProfileExtraController extends Controller
         }
 
         DB::transaction(function () use (
+            $confirmFlags,
             $actor,
             $target,
             $data,
@@ -324,6 +327,18 @@ class ProfileExtraController extends Controller
             );
             if (!$other) {
                 session()->forget(['level_test.classic', 'level_test.beach']);
+            }
+            // Галочка «Рейтинг подтверждён» (только у имеющих право): подтверждение тем же путём, что кнопка (с записью в журнал)
+            if ($other) {
+                $target->refresh();
+                foreach (['classic', 'beach'] as $cd) {
+                    if (!empty($confirmFlags[$cd])
+                        && \App\Services\RatingAdjustAccess::canConfirm($actor, $target)
+                        && \App\Services\PlayerRatingService::organizerVerifiedAt($target, $cd) === null
+                        && \App\Services\PlayerRatingService::rating($target, $cd) !== null) {
+                        \App\Services\PlayerRatingService::confirm($target, $cd, $actor);
+                    }
+                }
             }
 
             // 5.2 Classic positions rebuild

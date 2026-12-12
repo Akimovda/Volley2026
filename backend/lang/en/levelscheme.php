@@ -116,4 +116,7 @@ return [
     'how_confirm_link' => 'How to confirm?',
     'how_confirm_title' => 'How to confirm your rating',
     'how_confirm_text' => 'Play 5 matches in tournaments or rated games — your rating will be confirmed by games. Or ask an organizer you play with to confirm your level.',
+    'verified_row' => 'Confirmed · :date',
+    'confirm_value_btn' => 'Confirm :value',
+    'rating_confirmed_label' => 'Rating confirmed',
 ];

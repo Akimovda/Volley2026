@@ -14,7 +14,7 @@ class PlayerLevelConfirmController extends Controller
 {
     public function __invoke(Request $request, User $user)
     {
-        abort_unless(Gate::forUser($request->user())->allows('edit-player-levels', $user), 403);
+        abort_unless(\App\Services\RatingAdjustAccess::canConfirm($request->user(), $user), 403);
 
         $direction = $request->validate(['direction' => ['required', 'in:classic,beach']])['direction'];
         \App\Services\PlayerRatingService::confirm($user, $direction, $request->user());

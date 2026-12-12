@@ -403,12 +403,9 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 										</ul>
 									</div>
 								</div>
-								<div class="vp-lvl-pend">@if($__pend = level_pending_text($user, 'classic'))
-									<span class="f-12 text-muted">{{ $__pend }}</span>
-									@can('edit-player-levels', $user)
-									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="classic"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
-									@endcan
-									@endif</div>
+								<div class="vp-lvl-pend">
+									@include('user._rating_confirm_row', ['dir' => 'classic'])
+								</div>
 							</div>
 						</div>
 						<div class="col-md-6 col-lg-12 col-xl-6">
@@ -444,12 +441,9 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 										</ul>
 									</div>
 								</div>
-								<div class="vp-lvl-pend">@if($__pend = level_pending_text($user, 'beach'))
-									<span class="f-12 text-muted">{{ $__pend }}</span>
-									@can('edit-player-levels', $user)
-									<form method="POST" action="{{ route('users.confirm-level', $user) }}">@csrf<input type="hidden" name="direction" value="beach"><button type="submit" class="btn btn-small">{{ __('levelscheme.confirm_btn') }}</button></form>
-									@endcan
-									@endif</div>								
+								<div class="vp-lvl-pend">
+									@include('user._rating_confirm_row', ['dir' => 'beach'])
+								</div>								
 							</div>
 						</div>
 					</div>
