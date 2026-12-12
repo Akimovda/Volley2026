@@ -129,6 +129,8 @@ class LevelScalesTest extends PgsqlTestCase
         if (!array_key_exists('classic_rating', $extra)) {
             \App\Services\PlayerRatingService::setFromLevel($u, 'classic', $level, 'self', $u);
         }
+        // «опытный» игрок (5+ матчей): надёжная сила = рейтинг; тесты проверяют потолок подростка отдельно от допуска по надёжной силе
+        $u->forceFill(['classic_rating_games' => 5])->save();
 
         return $u->fresh();
     }
@@ -137,6 +139,7 @@ class LevelScalesTest extends PgsqlTestCase
     {
         $u = $this->makeUser(['birth_date' => now()->subYears(30)->toDateString(), 'classic_level' => $level]);
         \App\Services\PlayerRatingService::setFromLevel($u, 'classic', $level, 'self', $u);
+        $u->forceFill(['classic_rating_games' => 5])->save();
 
         return $u->fresh();
     }

@@ -95,6 +95,7 @@ class PlayerRatingTest extends PgsqlTestCase
     {
         $t = $this->teen();
         P::setFromLevel($t, 'classic', 6, 'self', $t);
+        $t->forceFill(['classic_rating_games' => 5])->save(); // 5+ матчей: сжатие по надёжной силе не действует
         $t = $t->fresh();
         $this->assertSame(4.5, P::rating($t, 'classic'));
         $this->assertTrue(P::needsConfirmation($t, 'classic'));
@@ -116,8 +117,13 @@ class PlayerRatingTest extends PgsqlTestCase
 
         $a = $this->adult();
         P::setFromLevel($a, 'classic', 6, 'self', $a);
+        $a->forceFill(['classic_rating_games' => 5])->save();
         $this->assertFalse(P::needsConfirmation($a->fresh(), 'classic'));
         $this->assertSame(4.5, P::effectiveRating($a->fresh(), 'classic'));
+        // новый взрослый без матчей: самооценка не подтверждена — для допуска 3.00 (см. ReliableAdmissionTest)
+        $fresh = $this->adult();
+        P::setFromLevel($fresh, 'classic', 6, 'self', $fresh);
+        $this->assertSame(3.0, P::effectiveRating($fresh->fresh(), 'classic'));
 
         $u = $this->teen();
         P::setFromLevel($u, 'classic', 6, 'self', $u);

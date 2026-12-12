@@ -94,6 +94,7 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
     {
         $t = $this->makeUser(['birth_date' => now()->subYears(16)->toDateString()]);
         P::set($t, 'classic', $r, 'self', $t);
+        $t->forceFill(['classic_rating_games' => 5])->save(); // 5+ матчей: проверяем подростковую логику, не допуск по надёжной силе
 
         return $t->fresh();
     }
