@@ -48,6 +48,7 @@ return [
     'menu_notifications'  => 'Notifications',
     'menu_my_events'      => 'My events',
     'menu_my_profile'     => 'My profile',
+    'menu_settings'       => 'Profile settings',
     'menu_edit_profile'   => 'Edit profile',
     'menu_my_photos'      => 'My photos',
     'menu_my_wallet'      => 'My wallet',

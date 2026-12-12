@@ -48,6 +48,7 @@ return [
     'menu_notifications'  => 'Уведомления',
     'menu_my_events'      => 'Мои мероприятия',
     'menu_my_profile'     => 'Мой профиль',
+    'menu_settings'       => 'Настройки профиля',
     'menu_edit_profile'   => 'Редактировать профиль',
     'menu_my_photos'      => 'Мои фотографии',
     'menu_my_wallet'      => 'Мой кошелёк',

@@ -126,7 +126,7 @@
 
                                 {{-- Jetstream ожидает именно profile.show --}}
                                 <x-dropdown-link href="{{ route('profile.settings') }}">
-                                    {{ __('Profile') }}
+                                    {{ __('ui.menu_settings') }}
                                 </x-dropdown-link>
 
                                 @if (Laravel\Jetstream\Jetstream::hasApiFeatures())
@@ -205,7 +205,7 @@
 
                 <div class="mt-3 space-y-1">
                     <x-responsive-nav-link href="{{ route('profile.settings') }}" :active="request()->routeIs('profile.settings')">
-                        {{ __('Profile') }}
+                        {{ __('ui.menu_settings') }}
                     </x-responsive-nav-link>
 
                     @if (Laravel\Jetstream\Jetstream::hasApiFeatures())
