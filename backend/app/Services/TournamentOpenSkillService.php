@@ -57,16 +57,22 @@ class TournamentOpenSkillService
 
         // --- Старт игрока и точки отсчёта (заявленный рейтинг, правки организатора) на момент матча ---
         $strength = [];
+        $caps = [];
         if ($at !== null) {
             foreach ($allIds as $uid) {
                 $this->applyAnchors((int) $uid, $direction, $careerMap->get($uid), $at);
             }
             // «надёжная» сила игроков в этом матче — по состоянию НА МОМЕНТ матча (до учёта самого матча)
             $min = (int) config('rating.preliminary_min_matches', 5);
+            $fastN = (int) config('rating.fast_converge_matches', 5);
+            $capFirst = (float) config('rating.max_delta_first_matches', 0.20);
+            $capBase = (float) config('rating.max_delta_per_match', 0.20);
+            $b = max(1e-9, (float) config('rating.b', 0.20));
             $neutral = (float) config('rating.unknown_rating', 3.00);
             $prelimLosers = 0;
             foreach ($allIds as $uid) {
                 $n = (int) ($this->games[$direction][$uid] ?? 0);
+                $caps[$uid] = ($n < $fastN ? max($capFirst, $capBase) : $capBase) / $b;   // в единицах μ
                 if (in_array($uid, $loserIds, true) && $n < $min) $prelimLosers++;
                 if (!config('rating.reliability_enabled', true)) continue;
                 $raw = RatingScale::toRating((float) $careerMap->get($uid)->mu);
@@ -92,7 +98,7 @@ class TournamentOpenSkillService
         $winnerRatings = $this->getRatings($winnerIds, $careerMap, 'mu', 'sigma');
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
-        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength);
+        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
 
         // --- Записываем историю + обновляем пик (до save) ---
         $this->recordHistoryAndPeak($winnerIds, $winnerRatings, $newWinner, $careerMap, $eventId, $matchId);
@@ -489,7 +495,7 @@ class TournamentOpenSkillService
      * @param int[] $shiftIds игроки, чей вклад в силу команды снижается на «минус один уровень» (смешанные игры);
      *                        влияет только на оценку силы команд, собственный μ обновляется как обычно
      */
-    private function computeUpdate(array $winnerRatings, array $loserRatings, float $weight = 1.0, array $shiftIds = [], array $winnerIds = [], array $loserIds = [], array $strength = []): array
+    private function computeUpdate(array $winnerRatings, array $loserRatings, float $weight = 1.0, array $shiftIds = [], array $winnerIds = [], array $loserIds = [], array $strength = [], array $caps = []): array
     {
         // Сила игрока в ОЦЕНКЕ матча: «надёжная» (strength: предварительный/неподтверждённый подросток) и со сдвигом
         // «минус уровень» для женщин смешанной команды. Собственный μ обновляется ниже по настоящему μ.
@@ -528,7 +534,8 @@ class TournamentOpenSkillService
 
         // ограничение изменения рейтинга за один матч (в μ: max_delta_per_match / b)
         $capMu = (float) config('rating.max_delta_per_match', 0.20) / max(1e-9, (float) config('rating.b', 0.20));
-        $upd = function (array $r, int $sign) use ($c, $cSq, $v, $w, $weight, $capMu): array {
+        $upd = function (array $r, int $sign, $uid = null) use ($c, $cSq, $v, $w, $weight, $capMu, $caps): array {
+            $capMu = ($uid !== null && isset($caps[$uid])) ? $caps[$uid] : $capMu;   // индивидуальный лимит (быстрая сходимость первых матчей)
             $rf  = $r['sigma'] ** 2 / $c;
             $vf  = ($r['sigma'] ** 2 / $cSq) * $w;
             $newSigma = sqrt(max(self::MIN_SIGMA ** 2, $r['sigma'] ** 2 * (1 - $vf) + self::TAU ** 2));
@@ -540,8 +547,8 @@ class TournamentOpenSkillService
         };
 
         return [
-            array_map(fn($r) => $upd($r, 1),  $winnerRatings),
-            array_map(fn($r) => $upd($r, -1), $loserRatings),
+            array_map(fn($r, $i) => $upd($r, 1, $winnerIds[$i] ?? null),  $winnerRatings, array_keys($winnerRatings)),
+            array_map(fn($r, $i) => $upd($r, -1, $loserIds[$i] ?? null), $loserRatings, array_keys($loserRatings)),
         ];
     }
 

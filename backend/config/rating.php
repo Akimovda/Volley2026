@@ -38,6 +38,12 @@ return [
     // максимум изменения РЕЙТИНГА игрока за один матч (в единицах рейтинга, до ограничения на 1.00–7.00)
     'max_delta_per_match' => 0.20,
 
+    // быстрая сходимость: пока у игрока в направлении < fast_converge_matches учтённых матчей, лимит изменения рейтинга за матч —
+    // max_delta_first_matches (дальше max_delta_per_match). Значение, равное max_delta_per_match, = без ускорения (решение владельца
+    // 12.12.2026: ±0.40 на первых 5 матчах — включается после dry-run, см. docs/ratings-and-levels.md).
+    'fast_converge_matches' => 5,
+    'max_delta_first_matches' => (float) env('RATING_MAX_DELTA_FIRST', 0.20),
+
     // рейтинговая игра (events.stats_rated) — вдвое слабее турнира: множитель к Δμ и к уменьшению σ
     'friendly_weight' => 0.5,
 ];
