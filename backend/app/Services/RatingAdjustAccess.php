@@ -6,18 +6,15 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Кто может править/подтверждать рейтинг (уровень) другого игрока.
+ * Кто может править/подтверждать рейтинг, уровни и поля профиля другого игрока.
  *  - админ — без ограничений (в том числе себе);
- *  - организатор — только с флагом users.can_adjust_rating (выдаёт админ);
+ *  - организатор — только с флагом users.can_adjust_rating (выдаёт админ), любого игрока: связь с игроком не требуется;
  *  - помощник — только если флаг есть у его организатора (organizer_staff);
  *  - себя — нельзя никому, кроме админа;
- *  - цель — игрок, который за последние N месяцев был на мероприятиях этого организатора (запись не отменена),
- *    либо подросток, запросивший одобрение/попытавшийся записаться к нему, либо «пустышка», созданная им.
+ *  - своя «пустышка» — правит и без флага, но рейтинг при этом неподтверждённый (см. PlayerRatingService::guardOther).
  */
 class RatingAdjustAccess
 {
-    public const MONTHS = 6;
-
     /** Организаторы с правом, от имени которых actor может править: он сам (с флагом) + организаторы с флагом, у которых он помощник. */
     public static function organizerIds(User $actor): array
     {
@@ -38,8 +35,12 @@ class RatingAdjustAccess
         return array_values(array_unique($ids));
     }
 
-    /** Есть ли у пользователя право вообще (для меню/кнопок без конкретной цели) или применительно к цели. */
-    public static function can(?User $actor, ?User $target = null): bool
+    /**
+     * Право ПОДТВЕРЖДАТЬ/править рейтинг игрока «как организатор» (источник organizer, подтверждение):
+     * админ; организатор/помощник с флагом can_adjust_rating — любого игрока.
+     * Себя — только админу. Без цели ($target=null) — «есть ли право вообще» (для меню/кнопок).
+     */
+    public static function canConfirm(?User $actor, ?User $target = null): bool
     {
         if (!$actor) {
             return false;
@@ -50,40 +51,16 @@ class RatingAdjustAccess
         if ($target && (int) $target->id === (int) $actor->id) {
             return false;
         }
-        // «пустышка» (аккаунт без входа), созданная самим организатором, — его собственный участник: правит как раньше
-        if ($target && $target->isPlaceholderManagedBy($actor)) {
-            return true;
-        }
-        $orgIds = self::organizerIds($actor);
-        if (!$orgIds) {
-            return false;
-        }
-        if (!$target) {
-            return true;
-        }
-
-        return self::isConnected($orgIds, (int) $target->id);
+        return (bool) self::organizerIds($actor);
     }
 
-    public static function isConnected(array $orgIds, int $userId): bool
+    /** Gate edit-player-levels: право confirm либо своя «пустышка» (её рейтинг организатор вносит и без флага, но как неподтверждённый). */
+    public static function can(?User $actor, ?User $target = null): bool
     {
-        $since = now('UTC')->subMonths(self::MONTHS);
-
-        $reg = DB::table('event_registrations as er')
-            ->join('events as e', 'e.id', '=', 'er.event_id')
-            ->leftJoin('event_occurrences as o', 'o.id', '=', 'er.occurrence_id')
-            ->where('er.user_id', $userId)
-            ->whereIn('e.organizer_id', $orgIds)
-            ->where(fn ($w) => $w->whereNull('er.is_cancelled')->orWhere('er.is_cancelled', false))
-            ->whereNull('er.cancelled_at')
-            ->where(fn ($w) => $w->whereNull('er.status')->orWhere('er.status', '!=', 'cancelled'))
-            ->whereRaw('COALESCE(o.starts_at, e.starts_at) >= ?', [$since])
-            ->exists();
-        if ($reg) {
+        if (self::canConfirm($actor, $target)) {
             return true;
         }
 
-        return DB::table('organizer_minor_approvals')->where('user_id', $userId)->whereIn('organizer_id', $orgIds)->exists()
-            || DB::table('organizer_minor_level_asks')->where('user_id', $userId)->whereIn('organizer_id', $orgIds)->where('created_at', '>=', $since)->exists();
+        return $actor && $target && (int) $target->id !== (int) $actor->id && $target->isPlaceholderManagedBy($actor);
     }
 }

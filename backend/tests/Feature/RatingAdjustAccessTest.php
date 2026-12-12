@@ -66,32 +66,18 @@ class RatingAdjustAccessTest extends PgsqlTestCase
         $this->assertNotNull($teen->fresh()->classic_rating_confirmed_at);
     }
 
-    public function test_flagged_organizer_only_own_players_within_six_months(): void
+    public function test_flagged_organizer_adjusts_any_player_no_link_required(): void
     {
         $org = $this->org(true);
-        $own = $this->playerAt($org);
-        $stranger = $this->makeUser();
-        $old = $this->playerAt($org, -24 * 200);   // последняя игра ~6.5 мес. назад
+        $stranger = $this->makeUser();   // никогда не бывал на мероприятиях организатора
 
         $this->assertTrue(Gate::forUser($org)->allows('edit-player-levels'));
-        $this->assertTrue(Gate::forUser($org)->allows('edit-player-levels', $own));
-        $this->assertFalse(Gate::forUser($org)->allows('edit-player-levels', $stranger));
-        $this->assertFalse(Gate::forUser($org)->allows('edit-player-levels', $old));
+        $this->assertTrue(Gate::forUser($org)->allows('edit-player-levels', $stranger));
 
-        P::set($own, 'classic', 4.0, 'organizer', $org);
-        $this->assertSame('4.00', number_format((float) $own->fresh()->classic_rating, 2, '.', ''));
-
-        $this->actingAs($org)->post(route('users.confirm-level', $stranger), ['direction' => 'classic'])->assertForbidden();
-        $this->actingAs($org)->get(route('users.rating-history', $stranger))->assertForbidden();
-    }
-
-    public function test_cancelled_registration_does_not_count(): void
-    {
-        $org = $this->org(true);
-        $p = $this->playerAt($org);
-        DB::table('event_registrations')->where('user_id', $p->id)->update(['is_cancelled' => true, 'cancelled_at' => now()]);
-
-        $this->assertFalse(Gate::forUser($org)->allows('edit-player-levels', $p));
+        P::set($stranger, 'classic', 4.0, 'organizer', $org);
+        $this->assertSame('4.00', number_format((float) $stranger->fresh()->classic_rating, 2, '.', ''));
+        $this->assertNotNull($stranger->fresh()->classic_rating_confirmed_at);
+        $this->actingAs($org)->get(route('users.rating-history', $stranger))->assertOk();
     }
 
     public function test_staff_helper_follows_organizer_flag(): void
@@ -107,7 +93,7 @@ class RatingAdjustAccessTest extends PgsqlTestCase
         $this->assertSame([(int) $org->id], RatingAdjustAccess::organizerIds($helper));
 
         $other = $this->makeUser();
-        $this->assertFalse(Gate::forUser($helper)->allows('edit-player-levels', $other));
+        $this->assertTrue(Gate::forUser($helper->fresh())->allows('edit-player-levels', $other), 'связь с игроком не требуется');
     }
 
     public function test_nobody_but_admin_adjusts_self(): void
@@ -156,5 +142,67 @@ class RatingAdjustAccessTest extends PgsqlTestCase
         $ph = $this->makeUser(['is_placeholder' => true, 'created_by_user_id' => $org->id]);
 
         $this->assertTrue(Gate::forUser($org)->allows('edit-player-levels', $ph));
+    }
+
+    private function ph(User $org): User
+    {
+        return $this->makeUser(['is_placeholder' => true, 'created_by_user_id' => $org->id]);
+    }
+
+    public function test_placeholder_rating_without_flag_is_unconfirmed_self_and_loses_in_merge(): void
+    {
+        $org = $this->org(false);
+        $ph = $this->ph($org);
+        P::set($ph, 'classic', 6.5, 'organizer', $org);   // «Профи» в пустышке
+        $ph = $ph->fresh();
+        $this->assertSame('self', $ph->classic_rating_source);
+        $this->assertNull($ph->classic_rating_confirmed_at);
+
+        $real = $this->makeUser();
+        P::set($real, 'classic', 3.0, 'self', $real);
+        $admin = $this->makeUser(['role' => 'admin']);
+        $this->actingAs($admin);
+        app(\App\Services\UserMergeService::class)->merge($real->fresh(), $ph->fresh(), $admin);
+
+        $real = $real->fresh();
+        $this->assertSame('3.00', number_format((float) $real->classic_rating, 2, '.', ''), 'такая правка не перевешивает рейтинг игрока');
+        $this->assertSame('self', $real->classic_rating_source);
+        $this->assertNull($real->classic_rating_confirmed_at, 'и не даёт «подтверждённый» рейтинг');
+    }
+
+    public function test_placeholder_rating_with_flag_stays_organizer_confirmed(): void
+    {
+        $org = $this->org(true);
+        $ph = $this->ph($org);
+        P::set($ph, 'classic', 6.5, 'organizer', $org);
+        $ph = $ph->fresh();
+        $this->assertSame('organizer', $ph->classic_rating_source);
+        $this->assertNotNull($ph->classic_rating_confirmed_at);
+    }
+
+    public function test_unflagged_organizer_cannot_edit_other_player_profile_fields(): void
+    {
+        $org = $this->org(false);
+        $p = $this->makeUser(['birth_date' => '1990-01-01']);
+        $this->actingAs($org)->post(route('profile.extra.update'), ['user_id' => $p->id, 'birth_date' => '1991-02-03'])->assertForbidden();
+        $this->assertSame('1990-01-01', substr((string) $p->fresh()->birth_date, 0, 10));
+    }
+
+    public function test_unflagged_organizer_edits_own_placeholder_fields(): void
+    {
+        $org = $this->org(false);
+        $ph = $this->ph($org);
+        $this->actingAs($org)->post(route('profile.extra.update'), ['user_id' => $ph->id, 'birth_date' => '1991-02-03'])->assertSessionHasNoErrors();
+        $this->assertSame('1991-02-03', substr((string) $ph->fresh()->birth_date, 0, 10));
+    }
+
+    public function test_flagged_organizer_edits_levels_and_fields_of_any_player_through_form(): void
+    {
+        $org = $this->org(true);
+        $p = $this->makeUser(['birth_date' => '1990-01-01']);
+        $this->actingAs($org)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating' => '5.25', 'birth_date' => '1991-02-03'])->assertSessionHasNoErrors();
+        $p = $p->fresh();
+        $this->assertSame('5.25', number_format((float) $p->classic_rating, 2, '.', ''));
+        $this->assertSame('1991-02-03', substr((string) $p->birth_date, 0, 10));
     }
 }

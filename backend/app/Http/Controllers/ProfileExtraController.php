@@ -26,11 +26,11 @@ class ProfileExtraController extends Controller
         $targetId = (int) $request->input('user_id');
 
         if ($targetId > 0 && $targetId !== (int) $actor->id) {
-            if (!($isAdmin || $canAdjust)) {
+            if (!($isAdmin || $canAdjust || $isOrganizer)) {
                 abort(403);
             }
             $target = User::query()->findOrFail($targetId);
-            // организатор/помощник — только игроков со своих мероприятий за 6 месяцев (RatingAdjustAccess)
+            // организатор/помощник — только с флагом can_adjust_rating (любого игрока) либо своя «пустышка» (RatingAdjustAccess)
             abort_unless($isAdmin || $actor->can('edit-player-levels', $target), 403);
         }
 
