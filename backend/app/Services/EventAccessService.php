@@ -29,6 +29,11 @@ class EventAccessService
     {
         $role = (string) ($user->role ?? 'user');
 
+        // White label: в приложении бренда — только владелец бренда, помощники и админ
+        if (!\App\Support\BrandAccess::isMainBrand() && !\App\Support\BrandAccess::actsAsOrganizer($user)) {
+            abort(403);
+        }
+
         if (!in_array($role, ['admin', 'organizer', 'staff'], true)) {
             self::denyNonOrganizer($user);
         }

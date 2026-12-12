@@ -4,7 +4,7 @@
     $activeMenu = $activeMenu ?? '';
     $isStaffHelper = ($menuUser->role ?? 'user') === 'staff' && $menuUser->staffAssignment()->exists();
     $isStaffMaster = $isStaffHelper && (bool) $menuUser->staffAssignment()->value('can_manage_subs');
-    $isOrgOrAdmin = $menuUser->isOrganizer() || $menuUser->isAdmin() || $isStaffHelper;
+    $isOrgOrAdmin = ($menuUser->isOrganizer() || $menuUser->isAdmin() || $isStaffHelper) && \App\Support\BrandAccess::actsAsOrganizer($menuUser);
 @endphp
 
                     <div class="menu-move">
@@ -429,7 +429,7 @@
 {{-- Обычный пользователь --}}
 @else
 <nav class="menu-nav sidebar-menu">
-    @if(($menuUser->role ?? 'user') === 'user')
+    @if(($menuUser->role ?? 'user') === 'user' && \App\Support\BrandAccess::isMainBrand())
     {{-- /events/create отправит обычного пользователя на заявку организатора в профиле --}}
     <a href="/events/create" class="menu-item js-open-level-info" data-target="organizer-become-modal">
         <span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>

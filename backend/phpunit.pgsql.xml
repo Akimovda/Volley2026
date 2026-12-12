@@ -31,6 +31,7 @@
             <file>tests/Feature/PlayerDashboardTest.php</file>
             <file>tests/Feature/BroadcastImageUploadTest.php</file>
             <file>tests/Feature/BroadcastAudienceFiltersTest.php</file>
+            <file>tests/Feature/BrandOrganizerAccessTest.php</file>
             <file>tests/Feature/LevelVotesBlockTest.php</file>
             <file>tests/Feature/LoginRedirectTest.php</file>
         </testsuite>

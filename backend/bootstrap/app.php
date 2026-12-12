@@ -41,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToGroup('web', \App\Http\Middleware\SkipSessionForBots::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\SetLocale::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureProfileCompleted::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\BrandOrganizerAccess::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\SavePushToken::class);
         $middleware->prependToGroup('api', \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class);
         // GlitchTip/Sentry — user.id в scope. Раньше был global (append()) — выполнялся

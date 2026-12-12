@@ -434,13 +434,14 @@
 									
 									@php
 									$role = auth()->user()->role;
+									$__actsBrand = \App\Support\BrandAccess::actsAsOrganizer(auth()->user());
 									$roleText = '';
 									$roleClass = '';
 									
 									if($role == 'admin') {
 									$roleText = __('ui.role_admin');
 									$roleClass = 'role-admin';
-									} elseif($role == 'organizer') {
+									} elseif($role == 'organizer' && $__actsBrand) {
 									$roleText = __('ui.role_organizer');
 									$roleClass = 'role-organizer';
 									} else {
@@ -479,7 +480,7 @@
 									<span class="menu-text"><x-ico name="heart" /> {{ __('activity.my_activity') }} <x-beta-badge /></span>
 								</a>
 								@endif
-								@if((auth()->user()->role ?? 'user') === 'user')
+								@if((auth()->user()->role ?? 'user') === 'user' && \App\Support\BrandAccess::isMainBrand())
 								{{-- Обычному пользователю: /events/create отправит на заявку организатора в профиле --}}
 								<a href="/events/create" class="menu-item js-open-level-info" data-target="organizer-become-modal">
 									<span class="menu-text"><x-ico name="calendar-plus" /> {{ __('ui.org_create_event') }}</span>
@@ -515,7 +516,7 @@
 						$isStaffHelper = auth()->user()->role === 'staff' && auth()->user()->staffAssignment()->exists();
 						$isStaffMaster = $isStaffHelper && (bool) auth()->user()->staffAssignment()->value('can_manage_subs');
 						@endphp
-						@if(in_array(auth()->user()->role, ['organizer', 'admin']) || $isStaffHelper)
+						@if((in_array(auth()->user()->role, ['organizer', 'admin']) || $isStaffHelper) && ($__actsBrand ?? \App\Support\BrandAccess::actsAsOrganizer(auth()->user())))
 						<div class="menu-column column-secondary">
 							<nav class="menu-nav">
 								<div class="menu-item-title">
@@ -1379,6 +1380,6 @@
 
 		} catch (e) { console.error('[brand custom js]', e); } })({slug: @json($brand->slug), path: location.pathname});</script>
 		@endif
-	<x-organizer-become-modal />
+	@if(\App\Support\BrandAccess::isMainBrand())<x-organizer-become-modal />@endif
 	</body>
 </html>					

@@ -11,6 +11,10 @@ class OrgDashboardController extends Controller
         $user = $request->user();
         // Помощнику (staff) дашборд организатора недоступен
         abort_if(($user->role ?? 'user') === 'staff', 403);
+        // Кабинет организатора — не для обычного игрока (раньше открывался пустой страницей)
+        if (!($user->isOrganizer() || $user->isAdmin())) {
+            return redirect()->route('profile.dashboard');
+        }
         $orgId = $user->id;
 
         // --- МЕРОПРИЯТИЯ ---
