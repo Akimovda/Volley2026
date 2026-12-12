@@ -500,4 +500,50 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertSame(4.0, (float) $a[0]->fresh()->classic_rating);
         $this->assertSame(0, DB::table('player_rating_recalc')->where('user_id', $a[0]->id)->count());
     }
+
+    /** Один матч: слабая команда (1.0) побеждает сильную (7.0) — большой скачок; возвращает [Δрейтинга победителя, σ победителя]. */
+    private function upsetOnce(): array
+    {
+        $a = $this->squad(1.0); $b = $this->squad(7.0);
+        $ev = $this->event();
+        $this->match($ev, $this->team($ev['event'], $a), $this->team($ev['event'], $b), '2026-10-01 10:00:00');
+        $this->rebuild();
+        $w = $a[0]->fresh();
+        $sigma = (float) PlayerCareerStats::where('user_id', $w->id)->where('direction', 'classic')->value('sigma');
+
+        return [round((float) $w->classic_rating - 1.0, 2), $sigma];
+    }
+
+    public function test_fast_convergence_is_off_by_default_and_switch_controls_rules(): void
+    {
+        $this->assertFalse((bool) config('rating.fast_converge_enabled'));
+        config(['rating.max_delta_first_matches' => 0.01]);          // при выключенном флаге значение не действует
+        [$d0, $s0] = $this->upsetOnce();
+        $this->assertGreaterThan(0.02, $d0);
+
+        config(['rating.fast_converge_enabled' => true, 'rating.max_delta_first_matches' => 0.40]);
+        [$d1, $s1] = $this->upsetOnce();
+        $this->assertGreaterThan($d0, $d1, 'старт с σ 5.0 двигает рейтинг сильнее');
+        $this->assertGreaterThan($s0, $s1, 'σ после матча выше');
+    }
+
+    public function test_fast_convergence_higher_cap_applies_to_first_five_matches_only(): void
+    {
+        // обычный лимит занижен до 0.03, у первых матчей — 0.40: первые пять двигают рейтинг заметно, шестой — не больше 0.03
+        config(['rating.fast_converge_enabled' => true, 'rating.max_delta_first_matches' => 0.40, 'rating.max_delta_per_match' => 0.03]);
+        $a = $this->squad(1.0); $b = $this->squad(7.0);
+        $prev = 1.0; $deltas = [];
+        foreach (range(1, 6) as $i) {
+            $ev = $this->event();
+            $this->match($ev, $this->team($ev['event'], $a), $this->team($ev['event'], $b), sprintf('2026-10-%02d 10:00:00', $i));
+            $this->rebuild();
+            $r = (float) $a[0]->fresh()->classic_rating;
+            $deltas[$i] = round($r - $prev, 2);
+            $prev = $r;
+        }
+        foreach (range(1, 5) as $i) {
+            $this->assertGreaterThan(0.031, $deltas[$i], "матч $i: лимит первых матчей выше обычного; " . json_encode($deltas));
+        }
+        $this->assertLessThanOrEqual(0.0301, $deltas[6], 'шестой матч — обычный лимит');
+    }
 }

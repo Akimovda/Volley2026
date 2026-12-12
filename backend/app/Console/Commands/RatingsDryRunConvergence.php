@@ -22,10 +22,10 @@ class RatingsDryRunConvergence extends Command
         $cap = (float) $this->option('cap');
         $sigmas = array_map('floatval', explode(',', (string) $this->option('sigmas')));
 
-        $base = $this->pass($svc, $orig, ['max_delta_first_matches' => (float) ($orig['max_delta_per_match'] ?? 0.20)]);   // текущие правила
+        $base = $this->pass($svc, $orig, ['fast_converge_enabled' => false]);   // текущие правила
         $scen = [];
         foreach ($sigmas as $s) {
-            $scen[(string) $s] = $this->pass($svc, $orig, ['max_delta_first_matches' => $cap, 'sigma_declared' => $s]);
+            $scen[(string) $s] = $this->pass($svc, $orig, ['fast_converge_enabled' => true, 'max_delta_first_matches' => $cap, 'sigma_declared_fast' => $s]);
         }
         config(['rating' => $orig]);
 

@@ -65,8 +65,8 @@ class TournamentOpenSkillService
             // «надёжная» сила игроков в этом матче — по состоянию НА МОМЕНТ матча (до учёта самого матча)
             $min = (int) config('rating.preliminary_min_matches', 5);
             $fastN = (int) config('rating.fast_converge_matches', 5);
-            $capFirst = (float) config('rating.max_delta_first_matches', 0.20);
             $capBase = (float) config('rating.max_delta_per_match', 0.20);
+            $capFirst = config('rating.fast_converge_enabled', false) ? (float) config('rating.max_delta_first_matches', 0.40) : $capBase;
             $b = max(1e-9, (float) config('rating.b', 0.20));
             $neutral = (float) config('rating.unknown_rating', 3.00);
             $prelimLosers = 0;
@@ -340,7 +340,9 @@ class TournamentOpenSkillService
             }
             if ($pick) {
                 $mu = RatingScale::toMu((float) $pick->rating);
-                $sigma = $pick->source === 'organizer' ? (float) config('rating.sigma_manual') : (float) config('rating.sigma_declared');
+                $sigma = $pick->source === 'organizer'
+                    ? (float) config('rating.sigma_manual')
+                    : (float) config(config('rating.fast_converge_enabled', false) ? 'rating.sigma_declared_fast' : 'rating.sigma_declared');
             } else {
                 $mu = RatingScale::toMu((float) config('rating.unknown_rating'));
                 $sigma = (float) config('rating.sigma_unknown');
