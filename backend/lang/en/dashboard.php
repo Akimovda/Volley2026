@@ -96,7 +96,7 @@ return [
     'tl_start' => 'Start: :r',
     'tl_adjust' => 'Adjusted by organizer: :a → :b',
     'tl_adjust_to' => 'Adjusted by organizer: :b',
-    'tl_revert' => 'Adjustment cancelled',
+    'tl_revert' => 'Adjustment reverted',
     'tl_confirm' => 'Level confirmed',
     'tl_self' => 'Self-assessment: :r',
     'tl_test' => 'Test: :r',

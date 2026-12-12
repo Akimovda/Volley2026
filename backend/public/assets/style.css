@@ -8542,11 +8542,11 @@ body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,2
 .pdash-city { margin: .4rem 0 1rem; opacity: .75; font-size: 1.4rem; }
 .pdash-links { display: flex; flex-wrap: wrap; gap: .8rem; }
 .pdash-rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); gap: 1.4rem; }
-.pdash-rcard { position: relative; padding: 1.4rem 1.6rem; border: 1px solid rgba(128,128,128,.28); border-radius: 1.4rem; }
+.pdash-rcard { position: relative; padding: .9rem 1.6rem 1.4rem; border: 1px solid rgba(128,128,128,.28); border-radius: 1.4rem; }
 .pdash-rcard:hover { border-color: rgba(41,103,186,.6); }
 .pdash-stretch { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
 .pdash-rcard .info-tip, .pdash-rcard .rdelta { position: relative; z-index: 2; }
-.pdash-dir { font-size: 1.3rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.pdash-dir { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.7rem; font-weight: 600; }
 .pdash-rnum { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; margin: .8rem 0 1rem; font-size: 1.8rem; }
 .pdash-rnone { margin: 1rem 0; opacity: .7; }
 .pdash-bar { height: .8rem; border-radius: .4rem; background: rgba(128,128,128,.25); overflow: hidden; }
@@ -8587,12 +8587,13 @@ body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,2
 
 /* Дашборд: шапка с иконками, рейтинг-число */
 .pdash-who { flex: 1; min-width: 0; }
+.pset-acc-meta { margin-top: .4rem; font-size: 1.5rem; opacity: .85; overflow-wrap: anywhere; }
 .pdash-icons { display: flex; gap: .8rem; flex: none; }
 .pdash-ibtn { display: inline-flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; border-radius: 50%; border: 1px solid #2967BA; background: #fff; color: #2967BA; text-decoration: none; font-size: 1.8rem; }
 .pdash-ibtn:hover { border-color: #E7612F; }
 body.dark .pdash-ibtn { background: #222333; border-color: rgba(255, 255, 255, .45); color: #cacaca; }
 .pdash-city { display: flex; align-items: center; gap: .4rem; }
-.pdash-rtop { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.pdash-rtop { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .pdash-rval { position: relative; z-index: 2; display: inline-flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
 .pdash-rnumber { font-size: 3rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pdash-rnumber .lvlpill-pend { width: 1.8rem; height: 1.8rem; margin-left: .4rem; vertical-align: baseline; }

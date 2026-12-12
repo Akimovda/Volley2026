@@ -52,7 +52,7 @@
 								@if($r)
 									<button type="button" class="pdash-stretch js-pdash-chart" data-url="{{ route('profile.rating.chart', ['dir' => $dk]) }}" aria-label="{{ __('dashboard.rating_history') }}"></button>
 									<div class="pdash-rtop">
-										<span class="pdash-dir">{{ $dirNames[$dk] }}</span>
+										<span class="pdash-dir"><x-ico :name="$dk === 'beach' ? 'beach' : 'ball'" size="1.3em" /> {{ $dirNames[$dk] }}</span>
 										<span class="pdash-rval">
 											<x-info-tip :text="$r['hint']"><span class="pdash-rnumber level-{{ $r['level'] }}" style="color: {{ $r['color'] }}">{{ $r['num'] }}@if($r['pending']) <svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>@endif</span></x-info-tip>
 											<x-rating-delta :user-id="$user->id" :dir="$dk" />
@@ -64,7 +64,7 @@
 										<div class="pdash-bar-cap">{{ __('dashboard.to_next', ['level' => $r['next'], 'left' => $r['left']]) }}</div>
 									@endif
 								@else
-									<div class="pdash-rtop"><span class="pdash-dir">{{ $dirNames[$dk] }}</span></div>
+									<div class="pdash-rtop"><span class="pdash-dir"><x-ico :name="$dk === 'beach' ? 'beach' : 'ball'" size="1.3em" /> {{ $dirNames[$dk] }}</span></div>
 									<div class="pdash-rnone">{{ __('dashboard.level_none') }}</div>
 									<a class="btn btn-small" href="{{ route('profile.complete') }}#levels-{{ $dk }}">{{ __('dashboard.level_set') }}</a>
 								@endif

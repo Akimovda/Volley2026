@@ -79,4 +79,37 @@ class ProfileSettingsTest extends PgsqlTestCase
         $this->actingAs($u)->get('/players/rating')->assertOk()->assertSee('rating-rules-modal', false);
         $this->actingAs($u)->get(route('users.show', $u))->assertOk()->assertSee('rating-rules-modal', false);
     }
+
+    public function test_account_card_name_meta_line_and_phone_format(): void
+    {
+        $u = $this->makeUser(['profile_completed_at' => now(), 'first_name' => 'Иван', 'last_name' => 'Петров', 'gender' => 'm', 'phone' => '89163641814', 'birth_date' => now()->subYears(21)->subDays(5)->toDateString()]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
+        $this->assertStringContainsString('Личные данные', $html);
+        $this->assertStringContainsString('Петров Иван', $html);
+        $this->assertStringContainsString('Мужчина · 21 год', $html);
+        $this->assertStringContainsString('+7 916 364-18-14', $html);
+        foreach (['Фамилия Имя:', 'Город:', 'Возраст:', 'Пол:', 'Телефон:', 'Почта:'] as $label) {
+            $this->assertStringNotContainsString($label, $html);
+        }
+        $this->assertStringContainsString('btn btn-small btn-outline">Редактировать фото', $html);
+    }
+
+    public function test_account_card_without_phone_and_empty_fields_hides_lines(): void
+    {
+        $u = $this->makeUser(['profile_completed_at' => now(), 'gender' => null, 'phone' => null, 'birth_date' => null]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
+        $this->assertStringContainsString('pdash-name', $html);
+        $this->assertStringNotContainsString('pset-acc-meta', $html);
+    }
+
+    public function test_account_age_declension_and_gender_icon(): void
+    {
+        foreach ([[1, 'f', 'Женщина · 1 год'], [23, 'm', 'Мужчина · 23 года'], [35, 'f', 'Женщина · 35 лет'], [11, 'm', 'Мужчина · 11 лет']] as [$age, $g, $expect]) {
+            $u = $this->makeUser(['profile_completed_at' => now(), 'gender' => $g, 'birth_date' => now()->subYears($age)->subDays(3)->toDateString()]);
+            $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
+            $plain = preg_replace('~<[^>]+>~', '', $html);
+            $plain = preg_replace('~\s+~u', ' ', $plain);
+            $this->assertStringContainsString($expect, $plain);
+        }
+    }
 }

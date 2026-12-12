@@ -271,13 +271,37 @@
 				<details class="pset" id="pset-account" open>
 					<summary class="pset-sum"><span class="pset-sum-i"><x-ico name="user" /></span><span class="pset-sum-t">{{ __('profile.pset_account_t') }}<small>{{ __('profile.pset_account_s') }}</small></span></summary>
 					<div class="pset-body">
-				<div class="ramka">  
-					<ul class="list mb-0">
-							<li><span class="b-600">{{ __('profile.pers_fullname') }}</span> <span style="overflow-wrap:anywhere">{{ trim(($u->last_name ?? '').' '.($u->first_name ?? '')) ?: '—' }}</span></li>
-							<li><span class="b-600">{{ __('profile.pers_phone') }}</span> {{ $u->phone ?? '—' }}</li>
-						</ul>
+				@php
+					$__age = $u->ageYears();
+					$__meta = [];
+					if ($u->gender === 'm') { $__meta[] = ['ico' => 'male', 't' => __('profile.pers_gender_m')]; }
+					elseif ($u->gender === 'f') { $__meta[] = ['ico' => 'female', 't' => __('profile.pers_gender_f')]; }
+					if (!is_null($__age)) { $__meta[] = ['ico' => null, 't' => trans_choice('profile.age_years_n', $__age)]; }
+					if ($u->city?->name) { $__meta[] = ['ico' => null, 't' => $u->city->name]; }
+					$__d = preg_replace('/\D/', '', (string) $u->phone);
+					if (strlen($__d) === 10) { $__d = '7' . $__d; }
+					elseif (strlen($__d) === 11 && $__d[0] === '8') { $__d = '7' . substr($__d, 1); }
+					$__raw = (string) $u->phone;
+					$__foreign = str_starts_with($__raw, '+') && !str_starts_with($__raw, '+7');
+					$__phone = $__raw === '' ? '' : ((!$__foreign && strlen($__d) === 11 && $__d[0] === '7')
+						? '+7 ' . substr($__d, 1, 3) . ' ' . substr($__d, 4, 3) . '-' . substr($__d, 7, 2) . '-' . substr($__d, 9, 2)
+						: $u->formatted_phone);
+				@endphp
+				<div class="ramka">
+					<div class="pdash-head">
+						<img src="{{ $u->profile_photo_url }}" alt="" class="pdash-ava">
+						<div class="pdash-who">
+							<div class="pdash-name">{{ trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) ?: $u->name }}</div>
+							@if(count($__meta))
+								<div class="pset-acc-meta">
+									@foreach($__meta as $__m){{ $loop->first ? '' : ' · ' }}@if($__m['ico'])<x-ico :name="$__m['ico']" /> @endif{{ $__m['t'] }}@endforeach
+								</div>
+							@endif
+							@if($__phone !== '')<div class="pset-acc-meta">{{ $__phone }}</div>@endif
+						</div>
+					</div>
+					<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a> <a href="{{ url('/user/photos?user_id=' . $u->id) }}" class="btn btn-small btn-outline">{{ __('profile.menu_edit_photo_btn') }}</a></p>
 				</div>
-						<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a> <a href="{{ url('/user/photos?user_id=' . $u->id) }}" class="btn btn-small btn-secondary">{{ __('profile.menu_edit_photo_btn') }}</a></p>
 					</div>
 				</details>
 
