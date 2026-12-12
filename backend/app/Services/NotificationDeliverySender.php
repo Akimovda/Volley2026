@@ -342,6 +342,11 @@ final class NotificationDeliverySender
             ], JSON_UNESCAPED_UNICODE);
         }
 
+        // Картинка (рассылки): загружаем фото на сервер сообщений VK и прикладываем; при любом сбое — шлём текст без неё
+        if ($rich['image_url'] !== '' && ($photo = $this->vkUploadMessagePhoto($token, (int) $vkUserId, $rich['image_url'])) !== null) {
+            $params['attachment'] = $photo;
+        }
+
         $resp = Http::timeout(10)
             ->asForm()
             ->post('https://api.vk.com/method/messages.send', $params);
@@ -349,6 +354,46 @@ final class NotificationDeliverySender
         $json = $resp->json();
         if (!empty($json['error'])) {
             throw new \RuntimeException('VK API error: ' . json_encode($json['error'], JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * Фото для личного сообщения сообщества VK: photos.getMessagesUploadServer → загрузка файла → photos.saveMessagesPhoto.
+     * Возвращает строку вложения «photo{owner}_{id}_{access_key}» или null (нет прав у токена, сбой сети, нет файла).
+     */
+    private function vkUploadMessagePhoto(string $token, int $peerId, string $imageUrl): ?string
+    {
+        $v = config('services.vk.community_v', '5.199');
+        try {
+            $file = Http::timeout(30)->get($imageUrl);
+            if (!$file->ok() || $file->body() === '') {
+                throw new \RuntimeException('download HTTP ' . $file->status());
+            }
+            $srv = Http::timeout(15)->asForm()->post('https://api.vk.com/method/photos.getMessagesUploadServer', [
+                'peer_id' => $peerId, 'access_token' => $token, 'v' => $v,
+            ])->json();
+            $uploadUrl = (string) data_get($srv, 'response.upload_url', '');
+            if ($uploadUrl === '') {
+                throw new \RuntimeException('upload server: ' . json_encode($srv['error'] ?? $srv, JSON_UNESCAPED_UNICODE));
+            }
+            $up = Http::timeout(30)->attach('photo', $file->body(), 'image.jpg')->post($uploadUrl)->json();
+            if (empty($up['photo']) || empty($up['server']) || empty($up['hash'])) {
+                throw new \RuntimeException('upload: ' . json_encode($up, JSON_UNESCAPED_UNICODE));
+            }
+            $saved = Http::timeout(15)->asForm()->post('https://api.vk.com/method/photos.saveMessagesPhoto', [
+                'photo' => $up['photo'], 'server' => $up['server'], 'hash' => $up['hash'],
+                'access_token' => $token, 'v' => $v,
+            ])->json();
+            $p = data_get($saved, 'response.0');
+            if (!is_array($p) || !isset($p['owner_id'], $p['id'])) {
+                throw new \RuntimeException('save: ' . json_encode($saved['error'] ?? $saved, JSON_UNESCAPED_UNICODE));
+            }
+
+            return 'photo' . $p['owner_id'] . '_' . $p['id'] . (!empty($p['access_key']) ? '_' . $p['access_key'] : '');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('NotificationDeliverySender: фото в VK не отправлено, уходит текст', ['error' => $e->getMessage()]);
+
+            return null;
         }
     }
 
