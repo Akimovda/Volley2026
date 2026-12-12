@@ -299,8 +299,11 @@
 							@endif
 							@if($__phone !== '')<div class="pset-acc-meta">{{ $__phone }}</div>@endif
 						</div>
+						<div class="pdash-icons">
+							<a class="pdash-ibtn" href="{{ url('/profile/complete') }}" aria-label="{{ __('profile.menu_edit_profile') }}" title="{{ __('profile.menu_edit_profile') }}"><x-ico name="pencil" /></a>
+							<a class="pdash-ibtn" href="{{ url('/user/photos?user_id=' . $u->id) }}" aria-label="{{ __('profile.menu_edit_photo_btn') }}" title="{{ __('profile.menu_edit_photo_btn') }}"><x-ico name="image" /></a>
+						</div>
 					</div>
-					<p class="mt-1 mb-0"><a href="{{ url('/profile/complete') }}" class="btn btn-small">{{ __('profile.menu_edit_profile') }}</a> <a href="{{ url('/user/photos?user_id=' . $u->id) }}" class="btn btn-small btn-outline">{{ __('profile.menu_edit_photo_btn') }}</a></p>
 				</div>
 					</div>
 				</details>

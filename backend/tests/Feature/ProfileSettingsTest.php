@@ -91,7 +91,10 @@ class ProfileSettingsTest extends PgsqlTestCase
         foreach (['Фамилия Имя:', 'Город:', 'Возраст:', 'Пол:', 'Телефон:', 'Почта:'] as $label) {
             $this->assertStringNotContainsString($label, $html);
         }
-        $this->assertStringContainsString('btn btn-small btn-outline">Редактировать фото', $html);
+        // кнопки — круглые иконки справа с aria-label и title
+        $this->assertStringContainsString('class="pdash-ibtn" href="' . url('/profile/complete') . '" aria-label="Редактировать профиль" title="Редактировать профиль"', $html);
+        $this->assertStringContainsString('aria-label="Редактировать фото" title="Редактировать фото"', $html);
+        $this->assertStringNotContainsString('btn btn-small btn-outline">Редактировать фото', $html);
     }
 
     public function test_account_card_without_phone_and_empty_fields_hides_lines(): void
