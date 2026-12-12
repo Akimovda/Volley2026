@@ -269,13 +269,26 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertNotContains($b->event_id, $ids);
     }
 
-    public function test_range_text_hides_extremes(): void
+    public function test_range_text_is_always_exact(): void
     {
+        // решение владельца 12.12.2026: диапазон показывается точно, как выбрал организатор
         $this->assertSame('3.50–4.99', rating_range_text('3.50', '4.99'));
-        $this->assertSame(__('events.rating_from') . ' 2.00', rating_range_text('2.00', '7.00'));
-        $this->assertSame(__('events.rating_to') . ' 3.99', rating_range_text('1.00', '3.99'));
-        $this->assertSame('', rating_range_text('1.00', '7.00'));
-        $this->assertSame('', rating_range_text(null, null));
+        $this->assertSame('2.00–7.00', rating_range_text('2.00', '7.00'));
+        $this->assertSame('1.00–3.99', rating_range_text('1.00', '3.99'));
+        $this->assertSame('1.00–7.00', rating_range_text('1.00', '7.00'));
+        // не заданная граница — край шкалы; обе не заданы (без ограничений) — тоже 1.00–7.00
+        $this->assertSame('2.00–7.00', rating_range_text('2.00', null));
+        $this->assertSame('1.00–3.50', rating_range_text(null, '3.50'));
+        $this->assertSame('1.00–7.00', rating_range_text(null, null));
+        $this->assertSame('1.00–7.00', rating_range_text('', ''));
+    }
+
+    public function test_range_label_shows_open_edges_as_scale_edges(): void
+    {
+        $this->assertStringContainsString('2.00–7.00', \App\Services\RatingRangeService::label('2.00', null));
+        $this->assertStringContainsString('1.00–3.50', \App\Services\RatingRangeService::label(null, '3.50'));
+        $this->assertStringContainsString('1.00–7.00', \App\Services\RatingRangeService::label('1.00', '7.00'));
+        $this->assertStringContainsString('1.00–7.00', \App\Services\RatingRangeService::label(null, null));
     }
 
     public function test_premium_two_pairs_saved_independently(): void

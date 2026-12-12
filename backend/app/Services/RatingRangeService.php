@@ -134,16 +134,13 @@ class RatingRangeService
     }
 
     /**
-     * Подпись диапазона: «Средний+ · 3.50–3.99», «Средний — Сильный · 2.50–4.99», «от 3.50», «до 4.99».
+     * Подпись диапазона: «Средний+ · 3.50–3.99», «Средний — Сильный · 2.50–4.99»; открытая граница — край шкалы («Средний — Профи · 2.50–7.00»).
      * Названия — по шкале контекста ($ctx: scope, organizer_id, event_id, location_id, brand_id).
      */
     public static function label($min, $max, array $ctx = []): string
     {
         $lo = self::norm($min);
         $hi = self::norm($max);
-        if ($lo === null && $hi === null) {
-            return '';
-        }
         $scale = LevelScaleService::resolve($ctx);
         $en = app()->getLocale() === 'en';
         $name = function (string $r) use ($scale, $en) {
@@ -151,17 +148,13 @@ class RatingRangeService
 
             return (string) (($en ? ($it['name_en'] ?? null) : null) ?: $it['name_ru']);
         };
-        if ($lo !== null && $hi !== null) {
-            $a = $name($lo);
-            $b = $name($hi);
+        // Диапазон показываем точно (решение владельца 12.12.2026): не заданная граница — край шкалы 1.00 / 7.00
+        $lo ??= '1.00';
+        $hi ??= '7.00';
+        $a = $name($lo);
+        $b = $name($hi);
 
-            return ($a === $b ? $a : $a . ' — ' . $b) . ' · ' . $lo . '–' . $hi;
-        }
-        if ($lo !== null) {
-            return $name($lo) . ' · ' . __('events.rating_from') . ' ' . $lo;
-        }
-
-        return $name($hi) . ' · ' . __('events.rating_to') . ' ' . $hi;
+        return ($a === $b ? $a : $a . ' — ' . $b) . ' · ' . $lo . '–' . $hi;
     }
 
     /** Нормализация ввода рейтинга из формы («3,5» → «3.50»; пусто → null; вне 1.00–7.00 → false). */
