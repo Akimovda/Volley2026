@@ -35,10 +35,10 @@
 						@if($user->city?->name)
 							<div class="pdash-city"><x-ico name="pin" /> {{ $user->city->name }}</div>
 						@endif
-						<div class="pdash-links">
-							<a class="btn btn-secondary btn-small" href="{{ route('profile.complete') }}"><x-ico name="pencil" /> {{ __('dashboard.edit_profile') }}</a>
-							<a class="btn btn-secondary btn-small" href="{{ route('users.show', $user->id) }}"><x-ico name="eye" /> {{ __('dashboard.public_profile') }}</a>
-						</div>
+					</div>
+					<div class="pdash-icons">
+						<a class="pdash-ibtn" href="{{ route('profile.complete') }}" aria-label="{{ __('dashboard.edit_profile') }}" title="{{ __('dashboard.edit_profile') }}"><x-ico name="pencil" /></a>
+						<a class="pdash-ibtn" href="{{ route('users.show', $user->id) }}" aria-label="{{ __('dashboard.public_profile') }}" title="{{ __('dashboard.public_profile') }}"><x-ico name="eye" /></a>
 					</div>
 				</div>
 
@@ -49,18 +49,26 @@
 						@foreach(['classic', 'beach'] as $dk)
 							@php $r = $d['ratings'][$dk]; @endphp
 							<div class="pdash-rcard">
-								<div class="pdash-rtop"><span class="pdash-dir">{{ $dirNames[$dk] }}</span></div>
 								@if($r)
 									<a class="pdash-stretch" href="{{ url('/profile/rating?dir=' . $dk) }}" aria-label="{{ __('dashboard.rating_history') }}"></a>
-									<div class="pdash-rnum">
-										<x-info-tip :text="$r['hint']"><span class="levelmark lvlpill level-{{ $r['level'] }}" style="{{ level_pill_style($r['level'], null) }}">{{ $r['name'] }} · {{ $r['num'] }}@if($r['pending']) <svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>@endif</span></x-info-tip>
-										<x-rating-delta :user-id="$user->id" :dir="$dk" />
+									<div class="pdash-rtop">
+										<span class="pdash-dir">{{ $dirNames[$dk] }}</span>
+										<span class="pdash-rval">
+											<x-info-tip :text="$r['hint']"><span class="pdash-rnumber level-{{ $r['level'] }}" style="color: {{ $r['color'] }}">{{ $r['num'] }}@if($r['pending']) <svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>@endif</span></x-info-tip>
+											<x-rating-delta :user-id="$user->id" :dir="$dk" />
+										</span>
 									</div>
-									@if($r['next'] && $r['left'] !== null)
-										<div class="pdash-bar" style="--pd-c: {{ $r['color'] }}"><span style="width: {{ (int) $r['pct'] }}%"></span></div>
-										<div class="pdash-bar-cap">{{ __('dashboard.to_next', ['level' => $r['next'], 'left' => $r['left']]) }}</div>
-									@endif
+									<div class="pdash-rrow">
+										<span class="levelmark lvlpill pdash-pill level-{{ $r['level'] }}" style="{{ level_pill_style($r['level'], null) }}">{{ $r['name'] }}</span>
+										@if($r['next'] && $r['left'] !== null)
+											<div class="pdash-rprog">
+												<div class="pdash-bar" style="--pd-c: {{ $r['color'] }}"><span style="width: {{ (int) $r['pct'] }}%"></span></div>
+												<div class="pdash-bar-cap">{{ __('dashboard.to_next', ['level' => $r['next'], 'left' => $r['left']]) }}</div>
+											</div>
+										@endif
+									</div>
 								@else
+									<div class="pdash-rtop"><span class="pdash-dir">{{ $dirNames[$dk] }}</span></div>
 									<div class="pdash-rnone">{{ __('dashboard.level_none') }}</div>
 									<a class="btn btn-small" href="{{ route('profile.complete') }}#levels-{{ $dk }}">{{ __('dashboard.level_set') }}</a>
 								@endif
@@ -78,11 +86,8 @@
 							<div class="pdash-inv-row">
 								<div>
 									<b>{{ $inv['title'] }}</b>
-									<div class="f-13 text-muted">{{ $inv['sub'] }}</div>
-									<div class="f-13">
-										@if($inv['event'])<a href="{{ $inv['event'] }}">{{ __('dashboard.inv_open_event') }}</a>@endif
-										@if($inv['view'])@if($inv['event']) · @endif<a href="{{ $inv['view'] }}">{{ __('dashboard.inv_open_team') }}</a>@endif
-									</div>
+									<div class="f-13">@if($inv['event'])<a href="{{ $inv['event'] }}">{{ $inv['sub'] }}</a>@else<span class="text-muted">{{ $inv['sub'] }}</span>@endif</div>
+									@if($inv['view'])<div class="f-13"><a href="{{ $inv['view'] }}">{{ __('dashboard.inv_open_team') }}</a></div>@endif
 								</div>
 								<div class="pdash-inv-act">
 									<form method="POST" action="{{ $inv['accept'] }}" class="pdash-act-form">@csrf<button type="submit" class="btn btn-small">{{ $inv['accept_label'] ?? __('dashboard.inv_accept') }}</button></form>

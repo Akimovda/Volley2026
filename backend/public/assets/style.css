@@ -8569,3 +8569,21 @@ body.dark .provider-card__icon.icon-apple { box-shadow: 0 0 0 1px rgba(255,255,2
 .pdash-act-form { display: inline; margin: 0; }
 .pdash-all-empty { margin: 0 0 1.2rem; opacity: .75; }
 @media (max-width: 767px) { .pdash-day.is-empty { display: none; } .pdash-cal.is-all-empty .pdash-day { display: none; } }
+
+/* Дашборд: шапка с иконками, рейтинг-число */
+.pdash-who { flex: 1; min-width: 0; }
+.pdash-icons { display: flex; gap: .8rem; flex: none; }
+.pdash-ibtn { display: inline-flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; border-radius: 50%; border: 1px solid #2967BA; background: #fff; color: #2967BA; text-decoration: none; font-size: 1.8rem; }
+.pdash-ibtn:hover { border-color: #E7612F; }
+body.dark .pdash-ibtn { background: #222333; border-color: rgba(255, 255, 255, .45); color: #cacaca; }
+.pdash-city { display: flex; align-items: center; gap: .4rem; }
+.pdash-rtop { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.pdash-rval { position: relative; z-index: 2; display: inline-flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
+.pdash-rnumber { font-size: 3rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pdash-rnumber .lvlpill-pend { width: 1.8rem; height: 1.8rem; margin-left: .4rem; vertical-align: baseline; }
+body.dark .pdash-rnumber.level-8 { color: #f3f4f6 !important; text-shadow: 0 0 .3rem rgba(255, 255, 255, .55), 0 0 .1rem rgba(255, 255, 255, .9); }
+.pdash-rrow { display: flex; align-items: center; gap: 1.2rem; margin-top: 1rem; }
+.pdash-pill { flex: none; height: 2.2rem; font-size: 1.2rem; }
+.pdash-rprog { flex: 1; min-width: 0; }
+.pdash-rcard .rdelta { font-size: 1.5rem; font-weight: 600; }
+.pdash-rcard .pdash-rrow + .pdash-bar-cap, .pdash-rrow .pdash-bar-cap { margin-top: .4rem; }

@@ -57,7 +57,7 @@ class PlayerDashboardService
             'name'     => level_name($level, $scope),
             'rating'   => $rating,
             'num'      => level_rating_text($user, $dir),
-            'hint'     => level_provisional_text($user, $dir),
+            'hint'     => level_provisional_text($user, $dir) ?: level_pending_text($user, $dir),
             'pending'  => level_pending_text($user, $dir) !== '',
             'next'     => $next ? level_name($next, $scope) : null,
             'left'     => $left !== null ? number_format($left, 2, '.', '') : null,
