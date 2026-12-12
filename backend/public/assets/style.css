@@ -8692,3 +8692,30 @@ body.dark .pdash-tl-delta.is-down { color: #f87171; }
 .bc-range > input, .bc-range > select { flex: 1; min-width: 0; }
 .bc-range > input[type=date] { font-size: 1.2rem; padding-left: .6rem; padding-right: .6rem; }
 .bc-checks { display: flex; flex-wrap: wrap; gap: 1.2rem 2.4rem; }
+
+/* ── Контраст SVG-иконок (x-ico) в тёмной теме и на красных кнопках (16.12.2026) ──
+   Цвета иконок зашиты в атрибуты stroke (components/ico.blade.php); CSS переопределяет их.
+   Цель — контраст ≥ 3:1 к тёмным подложкам (#161721 / #1e1f2d / #222333), на практике 5:1 и выше. */
+body.dark svg[stroke="#2563eb"] { stroke: #7aa2f7; }
+body.dark svg[stroke="#7c3aed"] { stroke: #a78bfa; }
+body.dark svg[stroke="#6366f1"] { stroke: #818cf8; }
+body.dark svg[stroke="#dc2626"] { stroke: #f87171; }
+body.dark svg[stroke="#475569"] { stroke: #94a3b8; }
+/* Контурные кнопки (вторичные, прозрачные, круглые иконки-кнопки): одна светлая иконка, как текст кнопки */
+body.dark .pdash-ibtn svg,
+body.dark .btn-secondary .ico svg,
+body.dark .btn-outline .ico svg,
+body.dark .btn-outline-primary .ico svg { stroke: #e5e7eb; fill: none; }
+body.dark .pdash-ibtn:hover svg,
+body.dark .btn-secondary:hover .ico svg,
+body.dark .btn-outline:hover .ico svg { stroke: #FFB171; }
+/* Деструктивные secondary (красный контур) — иконка в цвет их текста */
+body.dark .btn-secondary.btn-alert .ico svg { stroke: #f87171; }
+/* Красная заливка (кнопка удаления): иконка белая в обеих темах */
+.btn-danger .ico svg,
+.btn-danger svg[stroke],
+.btn-danger.btn-alert svg,
+body.dark .btn-danger .ico svg,
+body.dark .btn-danger svg[stroke] { stroke: #fff; }
+/* Иконка внутри основной (залитой) кнопки в тёмной теме — белая, как её текст (янтарная корона на оранжевой кнопке сливалась) */
+body.dark .btn:not(.btn-secondary):not(.btn-outline):not(.btn-outline-primary):not(.btn-link):not(.btn-alert) > .ico svg { stroke: #fff; }
