@@ -632,9 +632,9 @@
 							<label class="form-label mb-1">{{ __('events.filter_level') }}</label>
 							<x-rating-slider min-name="rating_min" max-name="rating_max" :min="$fRMin" :max="$fRMax" :ctx="['scope' => level_terminology_scope_for_user(auth()->user())]" />
 						</div>
-						<div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-1">
+						<div class="col-12 fgx-actions">
+							<a href="{{ route('volleyball_school.show', $school->slug) }}#schoolDaysSticky" class="btn btn-outline">{{ __('events.filter_reset') }}</a>
 							<button type="submit" class="btn">{{ __('events.filter_apply') }}</button>
-							<a href="{{ route('volleyball_school.show', $school->slug) }}#schoolDaysSticky" class="btn btn-secondary">{{ __('events.filter_reset') }}</a>
 						</div>
 					</div>
 				</form>

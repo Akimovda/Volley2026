@@ -63,9 +63,9 @@
 							<input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}" />
 						</div>
 					</div>
-					<div class="d-flex gap-1 mt-2">
+					<div class="d-flex gap-1 mt-2 justify-content-center">
 						<button class="btn" type="submit">Фильтровать</button>
-						<a class="btn btn-secondary" href="{{ route('admin.audits.index') }}">Сбросить</a>
+						<a class="btn btn-outline" href="{{ route('admin.audits.index') }}">Сбросить</a>
 					</div>
 				</form>			
 			</div>

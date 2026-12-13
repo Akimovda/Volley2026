@@ -101,7 +101,7 @@
                 @if(request()->hasAny(['date_from', 'date_to', 'player_q']))
                     <div>
                         <label style="{{ $filterLabelStyle }};opacity:0" aria-hidden="true">&nbsp;</label>
-                        <a href="{{ route('profile.transactions') }}" class="btn btn-small btn-secondary">{{ __('profile.pay_tx_filter_reset') }}</a>
+                        <a href="{{ route('profile.transactions') }}" class="btn btn-small btn-outline">{{ __('profile.pay_tx_filter_reset') }}</a>
                     </div>
                 @endif
             </form>

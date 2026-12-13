@@ -196,7 +196,7 @@ body.dark .btn-count-badge {
 										<span class="btn-count-badge">{{ $dupCount }}</span>
 										@endif
 									</span>
-									<a href="{{ route('admin.users.index') }}" class="btn btn-secondary">{{ __('admin.btn_reset') }}</a>
+									<a href="{{ route('admin.users.index') }}" class="btn btn-outline">{{ __('admin.btn_reset') }}</a>
 								</div>
 							</div>
 						</div>

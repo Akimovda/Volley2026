@@ -66,7 +66,7 @@
                     </div>
                 </div>
                 <div class="d-flex gap-1 mt-2" style="flex-wrap:wrap">
-                    <button type="submit" class="btn btn-outline btn-small">{{ __('subscriptions.flt_apply') }}</button>
+                    <button type="submit" class="btn btn-small">{{ __('subscriptions.flt_apply') }}</button>
                     @if($filters['q']!=='' || $filters['status']!=='' || $filters['template']>0)
                         <a href="{{ route('subscriptions.index') }}" class="btn btn-outline btn-small">{{ __('subscriptions.flt_reset') }}</a>
                     @endif

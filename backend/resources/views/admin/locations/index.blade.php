@@ -74,7 +74,7 @@
 					</div>
 					<button type="submit" class="btn"><x-ico name="search" /> {{ __('admin.loc_search_btn') }}</button>
 					@if(($search ?? '') !== '')
-					<a href="{{ route('admin.locations.index') }}" class="btn btn-secondary"><x-ico name="x" /> {{ __('admin.loc_search_reset') }}</a>
+					<a href="{{ route('admin.locations.index') }}" class="btn btn-outline"><x-ico name="x" /> {{ __('admin.loc_search_reset') }}</a>
 					@endif
 				</div>
 				@if(($search ?? '') !== '')
