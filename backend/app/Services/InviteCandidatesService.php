@@ -106,8 +106,31 @@ class InviteCandidatesService
 
         // Допуск по рейтингу мероприятия
         [$min, $max] = RatingRangeService::bounds($occ, $event, $dir);
-        [$ratingSql, $ratingBind] = RatingRangeService::sqlCondition($dir, $min, $max, 'u');
-        $users->whereRaw($ratingSql, $ratingBind);
+        // нижняя граница — по заявленному рейтингу: игрок, чей рейтинг подходит, но ещё не подтверждён, тоже показывается
+        // (при записи ему будет «ждёт подтверждения»); верхняя — как при записи (потолок неподтверждённого подростка)
+        $ratingParts = [];
+        $ratingBind = [];
+        if ($min !== null) {
+            $ratingParts[] = "u.{$dir}_rating >= ?";
+            $ratingBind[] = $min;
+        }
+        if ($max !== null) {
+            $ratingParts[] = RatingRangeService::upperRatingSql($dir, 'u') . ' <= ?';
+            $ratingBind[] = $max;
+        }
+        if ($ratingParts) {
+            $users->whereRaw('(' . implode(' AND ', $ratingParts) . ')', $ratingBind);
+        }
+        // Без рейтинга в направлении мероприятия — не показываем нигде (даже если границ рейтинга у игры нет)
+        $users->whereNotNull("u.{$dir}_rating");
+
+        // Жёсткий допуск по полу (only_male / only_female), как при записи; квотные политики (5050, mixed_limited) — не допуск
+        $genderPolicy = (string) ($event->gameSettings?->gender_policy ?? 'mixed_open');
+        if ($genderPolicy === 'only_male') {
+            $users->whereRaw("LOWER(TRIM(COALESCE(u.gender, ''))) IN ('m', 'male')");
+        } elseif ($genderPolicy === 'only_female') {
+            $users->whereRaw("LOWER(TRIM(COALESCE(u.gender, ''))) IN ('f', 'female')");
+        }
 
         // Расстояние до площадки игры по площадкам, где играли за 365 дней (минимум)
         $distMap = [];
@@ -189,7 +212,12 @@ class InviteCandidatesService
             // Допуск: возраст/личные данные/уровень/пол (как при записи, без окна регистрации)
             $res = $guard->checkStaticEligibility($u, $occ);
             if (!$res->allowed) {
-                continue;
+                // единственная причина — «рейтинг подходит, но не подтверждён» (PENDING): показываем
+                $pending = RatingRangeService::check($u, $dir, $min, $max) === RatingRangeService::PENDING
+                    ? RatingRangeService::pendingMessage($u, $dir, $min, $max) : null;
+                if ($pending === null || collect($res->errors)->contains(fn ($e) => $e !== $pending)) {
+                    continue;
+                }
             }
             // Подростки (MinorsAccess): строгий режим и отказ/уровень — никогда; без одобрения организатора приглашает только организатор/тренер
             if (MinorsAccessService::isMinorAt($u, $occ->starts_at)) {

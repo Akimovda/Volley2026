@@ -23,7 +23,7 @@ class InviteWindowTest extends PgsqlTestCase
 
     private function user(array $attrs = []): User
     {
-        return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => '1990-01-01'], $attrs));
+        return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => '1990-01-01', 'classic_rating' => 3.00, 'classic_rating_games' => 20, 'beach_rating' => 3.00, 'beach_rating_games' => 20], $attrs));
     }
 
     private function playedAt(User $u, float $lat, float $lng): int
@@ -163,7 +163,7 @@ class InviteWindowTest extends PgsqlTestCase
         $this->assertDoesNotMatchRegularExpression('/id="invite-open-link"[^>]*display:none/', $html);
         // скрипт окна не зависит от jQuery (он подключается в конце страницы)
         $this->assertStringNotContainsString('!window.jQuery', substr($html, (int) strpos($html, 'id="invite-player-form"'), 20000));
-        $this->assertStringContainsString('Найти игрока по имени или фамилии', $html);
+        $this->assertStringContainsString('Имя или фамилия', $html);
         $this->assertStringContainsString('Радиус от площадки: 15 км', $html);
 
         $this->actingAs($u)->postJson('/profile/notification-settings', ['setting' => 'accept_invites', 'value' => 0])->assertOk();
@@ -178,6 +178,63 @@ class InviteWindowTest extends PgsqlTestCase
         $settings = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->getContent();
         $this->assertStringNotContainsStringIgnoringCase('геопозиц', $settings);
         $this->assertStringNotContainsString('geo_sharing', $settings);
+    }
+
+    /** Допуск: без рейтинга в направлении — нигде; рейтинг в диапазоне (в т.ч. неподтверждённый) — да; вне диапазона — нет; пол; поиск и отправка — тот же допуск */
+    public function test_eligibility_rating_gender_search_and_send(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+
+        $ok = $this->user(['city_id' => $cityId, 'last_name' => 'Допущенов']);
+        $noRating = $this->user(['city_id' => $cityId, 'last_name' => 'Безрейтингов', 'classic_rating' => null, 'classic_rating_games' => 0]);
+        // 1) без границ у игры: игрок без рейтинга не показывается нигде (список, поиск, отправка)
+        $this->assertSame([$ok->id], $this->ids($svc->candidates($occ->event, $occ, $inviter, 15)));
+        $this->assertSame([], $this->ids($svc->candidates($occ->event, $occ, $inviter, 15, 'Безрейтингов')));
+        $this->assertSame([], $this->ids($svc->candidates($occ->event, $occ, $inviter, 15, '', [$noRating->id])));
+        $this->actingAs($inviter)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => [$noRating->id]]);
+        $this->assertSame(0, DB::table('event_invites')->where('to_user_id', $noRating->id)->count());
+
+        // 2) границы рейтинга 4.00–5.00: подходящий по рейтингу, но неподтверждённый (игр 0), показывается; ниже — нет
+        DB::table('events')->where('id', $occ->event_id)->update(['classic_rating_min' => 4.00, 'classic_rating_max' => 5.00]);
+        DB::table('event_occurrences')->where('id', $occ->id)->update(['classic_rating_min' => null, 'classic_rating_max' => null]);
+        $occ = $occ->fresh();
+        $fits = $this->user(['city_id' => $cityId, 'last_name' => 'Подходящев', 'classic_rating' => 4.50, 'classic_rating_games' => 20]);
+        $unconfirmed = $this->user(['city_id' => $cityId, 'last_name' => 'Неподтверждёнов', 'classic_rating' => 4.50, 'classic_rating_games' => 0]);
+        $low = $this->user(['city_id' => $cityId, 'last_name' => 'Низкорейтингов', 'classic_rating' => 3.00, 'classic_rating_games' => 20]);
+        $high = $this->user(['city_id' => $cityId, 'last_name' => 'Высокорейтингов', 'classic_rating' => 5.50, 'classic_rating_games' => 20]);
+        $ids = $this->ids($svc->candidates($occ->event->fresh(), $occ, $inviter, 15));
+        $this->assertContains($fits->id, $ids);
+        $this->assertContains($unconfirmed->id, $ids);
+        $this->assertNotContains($low->id, $ids);
+        $this->assertNotContains($high->id, $ids);
+        // поиск по имени — вне города и радиуса, но с допуском
+        $far = $this->user(['city_id' => null, 'last_name' => 'Далековский', 'classic_rating' => 4.50, 'classic_rating_games' => 20]);
+        $this->assertContains($far->id, $this->ids($svc->candidates($occ->event->fresh(), $occ, $inviter, 15, 'Далековский')));
+        $this->assertSame([], $this->ids($svc->candidates($occ->event->fresh(), $occ, $inviter, 15, 'Низкорейтингов')));
+        // отправка — тот же допуск
+        $this->actingAs($inviter)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => [$low->id, $far->id]]);
+        $this->assertSame(0, DB::table('event_invites')->where('to_user_id', $low->id)->count());
+        $this->assertSame(1, DB::table('event_invites')->where('to_user_id', $far->id)->count());
+
+        // 3) пол: only_male — женщины и игроки без пола не показываются
+        DB::table('events')->where('id', $occ->event_id)->update(['classic_rating_min' => null, 'classic_rating_max' => null]);
+        $gs = DB::table('event_game_settings')->where('event_id', $occ->event_id)->exists();
+        $gs ? DB::table('event_game_settings')->where('event_id', $occ->event_id)->update(['gender_policy' => 'only_male'])
+            : DB::table('event_game_settings')->insert(['event_id' => $occ->event_id, 'gender_policy' => 'only_male', 'created_at' => now(), 'updated_at' => now()]);
+        $woman = $this->user(['city_id' => $cityId, 'gender' => 'f', 'last_name' => 'Женщинова']);
+        $noGender = $this->user(['city_id' => $cityId, 'gender' => null, 'last_name' => 'Безполова']);
+        $man = $this->user(['city_id' => $cityId, 'gender' => 'm', 'last_name' => 'Мужчинов']);
+        $ids = $this->ids($svc->candidates($occ->event->fresh(), $occ->fresh(), $inviter, 15));
+        $this->assertContains($man->id, $ids);
+        $this->assertNotContains($woman->id, $ids);
+        $this->assertNotContains($noGender->id, $ids);
+
+        // нулевой результат — текст «Подходящих игроков не нашли.»
+        $html = $this->actingAs($inviter)->getJson('/events/' . $occ->event_id . '/invite/candidates?occurrence_id=' . $occ->id . '&q=Женщинова')->assertOk()->json('html');
+        $this->assertStringContainsString('Подходящих игроков не нашли.', $html);
     }
 
     public function test_organizer_staff_can_invite_without_registration(): void
