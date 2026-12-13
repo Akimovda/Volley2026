@@ -27,6 +27,12 @@ class UserMergeService
             throw new \InvalidArgumentException('Нельзя объединить аккаунт с самим собой.');
         }
 
+        // Слияние в уже слитый или удалённый аккаунт запрещено: данные ушли бы в «мёртвую» цепочку (A→B, B→C)
+        $primaryFresh = User::withTrashed()->find($primary->id);
+        if (!$primaryFresh || $primaryFresh->trashed() || $primaryFresh->merged_into_user_id !== null) {
+            throw new \InvalidArgumentException('Нельзя объединять в удалённый или уже объединённый аккаунт.');
+        }
+
         $result = ['transferred' => 0, 'cancelled_conflicts' => []];
 
         DB::transaction(function () use ($primary, $secondary, $actor, &$result) {
@@ -437,6 +443,10 @@ class UserMergeService
             // 18. Помечаем вторичный аккаунт
             $secondary->merged_into_user_id = $primary->id;
             $secondary->save();
+
+            // Цепочки: те, кто раньше был слит в secondary, теперь указывают на primary (A→B, затем B→C ⇒ A→C)
+            DB::table('users')->where('merged_into_user_id', $secondary->id)->where('id', '!=', $secondary->id)
+                ->update(['merged_into_user_id' => $primary->id]);
 
             DB::table('users')->where('id', $secondary->id)->update(['deleted_at' => now()]);
 

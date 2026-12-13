@@ -20,6 +20,8 @@
             <file>tests/Feature/MatchStartTest.php</file>
             <file>tests/Feature/LevelScalesTest.php</file>
             <file>tests/Feature/BroadcastImageDeliveryTest.php</file>
+            <file>tests/Feature/BroadcastChannelsTest.php</file>
+            <file>tests/Feature/BroadcastDestinationsTest.php</file>
             <file>tests/Feature/AdminLevelScalesTest.php</file>
             <file>tests/Feature/PlayerRatingTest.php</file>
             <file>tests/Feature/PlayerRatingGuardsTest.php</file>
@@ -31,6 +33,7 @@
             <file>tests/Feature/ProfileSettingsTest.php</file>
             <file>tests/Feature/NotifyPromptTest.php</file>
             <file>tests/Feature/TeamMemberDeletionTest.php</file>
+            <file>tests/Feature/UserMergeChainTest.php</file>
             <file>tests/Feature/OrganizerBecomeTest.php</file>
             <file>tests/Feature/PlayerDashboardTest.php</file>
             <file>tests/Feature/RatingRecalcAnnouncerTest.php</file>
