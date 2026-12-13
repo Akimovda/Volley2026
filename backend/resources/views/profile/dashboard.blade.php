@@ -40,6 +40,9 @@
 					</div>
 				</div>
 
+				{{-- Подсказка «Подключите MAX или Telegram» (только без подключённого канала) --}}
+				@include('notify.card')
+
 				{{-- 2. Рейтинг --}}
 				<div class="ramka">
 					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ __('dashboard.my_rating') }} <x-rating-info-button /></h2>

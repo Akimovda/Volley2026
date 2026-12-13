@@ -284,8 +284,6 @@ $levelOptions = level_numbers();
 				</div>
 			</div>
 
-			<div class="ramka">@include('notify.card')</div>
-
 			@if (session('status'))
 			<div class="ramka">
 				<div class="alert alert-success">

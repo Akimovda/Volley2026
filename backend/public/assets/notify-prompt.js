@@ -30,7 +30,7 @@
 			$b.prop('disabled', true);
 			post(url, { kind: 'personal', source: source }).done(function (r) {
 				if (r && r.ok && r.link) {
-					if (w) { w.location.href = r.link; } else { window.location.href = r.link; }
+					if (w) { w.location.href = r.link; } else if (isApp) { window.open(r.link, '_blank', 'noopener'); } else { window.location.href = r.link; }
 				} else {
 					if (w) w.close();
 					alert((r && r.message) || window.vpnTexts.error);

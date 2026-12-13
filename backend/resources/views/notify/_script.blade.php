@@ -10,4 +10,4 @@ window.vpnUrls = {
 	dismiss: @json(route('profile.notify_prompt.dismiss'))
 };
 </script>
-<script src="/assets/notify-prompt.js?v=1" defer></script>
+<script src="/assets/notify-prompt.js?v=2" defer></script>

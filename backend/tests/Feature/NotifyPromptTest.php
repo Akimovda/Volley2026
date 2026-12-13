@@ -67,11 +67,11 @@ class NotifyPromptTest extends PgsqlTestCase
 
     public function test_events_page_has_card_buttons_in_order_max_then_telegram(): void
     {
-        $html = $this->actingAs($this->player())->withHeader('Accept-Language', 'ru')->get('/events')->assertOk()->getContent();
-        $this->assertStringContainsString('Напомнить об игре? Подключите MAX или Telegram.', $html);
+        $html = $this->actingAs($this->player())->withHeader('Accept-Language', 'ru')->get('/profile')->assertOk()->getContent();
+        $this->assertStringContainsString('Не пропустите важное', $html);
         $this->assertLessThan(strpos($html, 'data-vpn-connect="telegram"'), strpos($html, 'data-vpn-connect="max"'));
 
-        $html = $this->actingAs($this->player(['max_chat_id' => '9', 'max_notifications_enabled' => true]))->get('/events')->assertOk()->getContent();
+        $html = $this->actingAs($this->player(['max_chat_id' => '9', 'max_notifications_enabled' => true]))->get('/profile')->assertOk()->getContent();
         $this->assertStringNotContainsString('id="vpn-card"', $html);
     }
 }
