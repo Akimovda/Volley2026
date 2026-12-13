@@ -158,7 +158,16 @@ class InviteWindowTest extends PgsqlTestCase
 
         $this->actingAs($u)->postJson('/profile/notification-settings', ['setting' => 'accept_invites', 'value' => 0])->assertOk();
         $this->assertFalse((bool) DB::table('users')->where('id', $u->id)->value('accept_invites'));
-        $this->actingAs($u)->get('/profile/settings')->assertOk();
+        $settings = $this->actingAs($u)->get('/profile/settings')->assertOk()->getContent();
+
+        // флаг геопозиции выключен: ни в окне, ни в настройках профиля про неё нет ничего
+        config(['geo.sharing_enabled' => false]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/events/' . $occ->event_id . '?occurrence=' . $occ->id)->getContent();
+        $this->assertStringNotContainsStringIgnoringCase('геопозиц', $html);
+        $this->assertStringNotContainsString('id="invw-geo"', $html);
+        $settings = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->getContent();
+        $this->assertStringNotContainsStringIgnoringCase('геопозиц', $settings);
+        $this->assertStringNotContainsString('geo_sharing', $settings);
     }
 
     private function geo(User $u, float $lat, float $lng, $at = null): void

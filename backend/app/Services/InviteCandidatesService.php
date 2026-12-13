@@ -138,7 +138,7 @@ class InviteCandidatesService
             }
         }
         $geoIds = array_keys($geoMap);
-        $geoOnly = !empty($opts['geo_only']);
+        $geoOnly = !empty($opts['geo_only']) && config('geo.sharing_enabled');
 
         // Фильтр «Город»: по умолчанию город площадки; null — без ограничения по городу профиля
         $cityId = array_key_exists('city', $opts) ? ($opts['city'] ? (int) $opts['city'] : null) : ($loc?->city_id ? (int) $loc->city_id : null);

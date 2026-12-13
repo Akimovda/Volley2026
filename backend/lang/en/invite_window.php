@@ -14,7 +14,7 @@ return [
     'cap_km'       => 'Plays ~:n km away',
     'send'         => 'Invite (:n)',
     'send_zero'    => 'Invite',
-    'empty'        => 'No one found nearby yet. Increase the radius or search by surname.',
+    'empty'        => 'No one found nearby yet. Increase the radius or search by name or surname.',
     'sent'         => 'Invitations sent: :n',
     'limit_game'   => 'You can invite up to :n players to this game.',
     'limit_day'    => "You've reached today's invitation limit.",
