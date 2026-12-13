@@ -394,6 +394,55 @@ class EventIndexService
     }
 
     /**
+     * «Игры рядом со мной»: ближайшие игры по расстоянию до площадок (радиус $radiusKm), по ВСЕМУ списку будущих игр
+     * (окно 30 дней), с теми же фильтрами направления/формата/уровня/локации/рейтинга и правилами видимости, что у ленты;
+     * фильтр города не применяется. Координаты используются только для расчёта и нигде не сохраняются и не логируются.
+     *
+     * @return array{occurrences: \Illuminate\Support\Collection, card: array}
+     */
+    public function nearby($user, float $lat, float $lng, string $direction, string $format, ?int $level, string $location, int $radiusKm = 50, int $limit = 30): array
+    {
+        $userId  = (int) ($user?->id ?? 0);
+        $role    = strtolower(trim((string) ($user?->role ?? 'user')));
+        $isAdmin = in_array($role, ['admin', 'superadmin', 'owner', 'root'], true);
+        if (!in_array($direction, ['', 'classic', 'beach'], true)) {
+            $direction = '';
+        }
+
+        $q = $this->buildOccurrenceQuery($user, $userId, $isAdmin, $direction, $format, $level, $location, false);
+        $this->applyDateFilter($q);
+        $nowUtc = now('UTC');
+        $q->reorder()->orderBy('starts_at', 'asc')
+            ->where('starts_at', '>=', $nowUtc)->where('starts_at', '<=', $nowUtc->copy()->addDays(30));
+
+        $scored = [];
+        foreach ($q->limit(800)->get() as $occ) {
+            $loc = $occ->event?->location;
+            if (!$loc || $loc->lat === null || $loc->lng === null) {
+                continue;
+            }
+            $dLat = deg2rad((float) $loc->lat - $lat);
+            $dLng = deg2rad((float) $loc->lng - $lng);
+            $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat)) * cos(deg2rad((float) $loc->lat)) * sin($dLng / 2) ** 2;
+            $km = 6371 * 2 * atan2(sqrt($a), sqrt(1 - $a));
+            if ($km > $radiusKm) {
+                continue;
+            }
+            $scored[] = ['occ' => $occ, 'km' => $km];
+        }
+        usort($scored, fn ($x, $y) => [$x['km'], $x['occ']->starts_at] <=> [$y['km'], $y['occ']->starts_at]);
+        $scored = array_slice($scored, 0, $limit);
+
+        $occs = collect($scored)->map(function ($s) {
+            $s['occ']->nearby_km = \App\Services\InviteCandidatesService::roundKm($s['km']);
+
+            return $s['occ'];
+        })->values();
+
+        return ['occurrences' => $occs, 'card' => $occs->isEmpty() ? [] : $this->cardData($user, $occs)];
+    }
+
+    /**
      * Данные для events/_card.blade.php вне ленты (блок «Скоро»): обогащает туры (availability/join/cancel — как в occurrenceIndex)
      * и отдаёт массивы для карточки (записи пользователя, лайки). Саму ленту не затрагивает.
      *

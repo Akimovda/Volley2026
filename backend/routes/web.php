@@ -148,6 +148,7 @@ Route::get('/logout', fn () => redirect('/'));
 	*/
 	
 	Route::get('/events', [EventsController::class, 'index'])->name('events.index');
+	Route::post('/events/nearby', [\App\Http\Controllers\EventsNearbyController::class, 'list'])->middleware('throttle:30,1')->name('events.nearby');
 
 	// Текущее состояние входа для страниц, отрисованных гостем (после VK ID / «назад» страница могла остаться «гостевой»)
 	Route::get('/auth/state', fn () => response()->json(['auth' => auth()->check()])->header('Cache-Control', 'no-store'))->name('auth.state');

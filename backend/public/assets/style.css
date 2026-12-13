@@ -5434,6 +5434,9 @@ body.dark.events-page .day-chip.active .dc-date {
     color: #fff;
     border-color: #2967BA;
 }
+/* Радар «игры рядом»: иконка занимает весь диаметр кнопки, рамка кнопки — внешнее кольцо */
+.events-topbar .topbar-radar-btn { padding: 0; overflow: hidden; }
+.events-topbar .topbar-radar-btn svg { display: block; width: 100%; height: 100%; }
 .events-topbar .topbar-icon-btn.has-active::after {
     content: '';
     position: absolute;
@@ -8920,3 +8923,19 @@ body.dark .rcard-foot .pdash-howconf { color: inherit; }
 body.dark .rcard-num.level-8 { color: #e8e8ee !important; }
 body.dark .lvscale-seg.is-current { box-shadow: 0 0 0 .15rem rgba(255,255,255,.55); }
 .rcard-mid .lvlpill { overflow-wrap: anywhere; }
+/* «Игры рядом со мной»: подсказка кнопки-радара — только при наведении мышью (десктоп); на тач — без неё */
+@media (hover: hover) and (pointer: fine) {
+	.info-tip--hover:hover .info-tip-content { display: block; }
+}
+.info-tip--hover { cursor: default; }
+body.dark .info-tip--hover .info-tip-content { background: #2b2c3d; color: #e8e8ee; border-color: rgba(255,255,255,.12); }
+.radar-wrap { flex: 0 0 auto; }
+.radar-wrap[hidden] { display: none !important; }
+#nearbyFeed .nearby-empty { padding: 2.4rem 1.6rem; text-align: center; opacity: .75; }
+#nearbyFeed .nearby-km { margin-top: .2rem; opacity: .7; }
+/* вариант A: на экранах уже 420px «скрыть фото» уходит в окно «Фильтры», радар встаёт на её место */
+.filter-photos-row { display: none; }
+@media (max-width: 419px) {
+	.events-topbar #btn-toggle-all-imgs { display: none; }
+	.filter-photos-row { display: block; }
+}

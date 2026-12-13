@@ -371,6 +371,7 @@ $dt = $fmtDate($occ);
 						<div class="d-flex event-address">
 							<div class="emo f-16"><x-menu-icon name="pin" class="cd" /></div>
 							<div class="f-16">{{ $address }}</div>
+							@if(!empty($occ->nearby_km))<div class="f-14 text-muted nearby-km">{{ __('events.nearby_km', ['n' => $occ->nearby_km]) }}</div>@endif
 						</div>
 						
 						

@@ -226,6 +226,15 @@ $levelOptions = level_numbers();
 		<div class="container">
 
 			{{-- Поп-ап "Фильтры" (fancybox inline) — тип/уровень/локация, скрыто на странице --}}
+			<div id="nearbyAskModal" style="display:none; max-width: 40rem">
+				<h2 class="title-h -mt-05">{{ __('events.nearby_ask_title') }}</h2>
+				<p>{{ __('events.nearby_ask_text') }}</p>
+				<div class="fgx-actions">
+					<button type="button" class="btn btn-outline" id="nearbyAskNo">{{ __('events.nearby_ask_no') }}</button>
+					<button type="button" class="btn" id="nearbyAskYes">{{ __('events.nearby_ask_yes') }}</button>
+				</div>
+			</div>
+
 			<div id="eventsFilterModal" style="display:none; max-width: 48rem">
 				<h2 class="title-h -mt-05">{{ __('events.btn_filter') }}</h2>
 				<div class="form" style="overflow: visible">
@@ -274,6 +283,10 @@ $levelOptions = level_numbers();
 								<input type="hidden" name="location" value="">
 							</div>
 							<script src="@asset_v('js/events-geo-filter.js')" defer></script>
+
+							<div class="col-12 filter-photos-row">
+								<button type="button" class="btn btn-outline" id="btnFilterPhotos" onclick="toggleAllImgs(document.getElementById('btn-toggle-all-imgs'))">{{ __('events.btn_hide_photos') }} / {{ __('events.btn_show_photos') }}</button>
+							</div>
 
 							<div class="col-12 fgx-actions">
 								<a href="{{ route('events.index', ['reset' => 1]) }}" class="btn btn-outline">{{ __('events.filter_reset') }}</a>
@@ -404,6 +417,9 @@ $levelOptions = level_numbers();
 									<circle cx="12" cy="10" r="2.5"></circle>
 								</svg>
 							</button>
+
+							{{-- Радар «Игры рядом со мной»: скрыт, пока JS не убедится, что геолокация доступна (в приложении — только с плагином) --}}
+							<x-radar-btn id="btnNearMe" :label="__('events.nearby_tip')" :tip="__('events.nearby_tip')" />
 						</div>
 
 						{{-- Навигация prev/next — окно всегда ровно 10 календарных дней от
@@ -497,6 +513,7 @@ $levelOptions = level_numbers();
 
 				@include('events._upcoming_special', ['upcoming' => $upcomingSpecial ?? ['occurrences' => collect(), 'card' => []]])
 
+				<div id="nearbyFeed" hidden></div>
 				<div class="days-feed" id="daysFeed">
                     @foreach($groupedByDate as $dateKey => $dayData)
                     @php
@@ -1098,6 +1115,13 @@ $levelOptions = level_numbers();
 					});
 				}
 			</script>
+			<script>
+				window.NEARBY_CFG = {
+					url: @json(route('events.nearby')),
+					t: @json(['loading' => __('events.nearby_loading'), 'denied' => __('events.nearby_denied'), 'error' => __('events.nearby_error')])
+				};
+			</script>
+			<script src="@asset_v('js/events-nearby.js')" defer></script>
 		</x-slot>
 		
 		
