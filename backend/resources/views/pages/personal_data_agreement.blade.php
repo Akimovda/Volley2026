@@ -76,6 +76,15 @@
 				<li>{{ __('pages.pda_9_4') }}</li>
 			</ul>
 
+			<div id="geolocation" class="title-h h3">{{ __('pages.pda_h_10') }}</div>
+			<ul class="list">
+				<li>{{ __('pages.pda_10_1') }}</li>
+				<li>{{ __('pages.pda_10_2') }}</li>
+				<li>{{ __('pages.pda_10_3') }}</li>
+				<li>{{ __('pages.pda_10_4') }}</li>
+				<li>{{ __('pages.pda_10_5') }}</li>
+			</ul>
+
 		</div>
 	</div>
 </x-voll-layout>

@@ -538,4 +538,10 @@ Website: <a href="https://volleyplay.club">volleyplay.club</a>',
     ],
 
     // Descriptions for cities outside RU/KZ/UZ (scope intl): no Russian ranks or leagues; other levels use the standard texts
+    'pda_h_10' => 'Location',
+    'pda_10_1' => 'If you turn on “Save my location” in your profile settings and allow location access in your browser or app, we receive your approximate location (accurate to about 1 km) only while you have the site or app open.',
+    'pda_10_2' => 'We use it only to show you nearby games and to let other players invite you to games nearby. Other players and organizers see only the distance “~N km” to the game venue, never your point on a map.',
+    'pda_10_3' => 'Location is not shared with third parties and is not used for advertising.',
+    'pda_10_4' => "Only a position from the last 7 days is used for nearby search. We delete it when you turn the setting off, withdraw permission, delete or merge your account, or if you haven't opened the site or app for 30 days.",
+    'pda_10_5' => 'Consent is given separately and is off by default. You can withdraw it at any time in your profile settings or in your phone settings.',
 ];
