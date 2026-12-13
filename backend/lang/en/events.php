@@ -39,6 +39,10 @@ return [
 
     // Filter
     'filter_direction'   => 'Discipline',
+    'dir_label' => 'Direction',
+    'dir_all' => 'All',
+    'dir_classic' => 'Indoor',
+    'dir_beach' => 'Beach',
     'filter_any'         => 'All',
     'filter_classic'     => 'Classic',
     'filter_beach'       => 'Beach',

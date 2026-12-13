@@ -45,6 +45,10 @@ return [
 
     // Фильтр
     'filter_direction'      => 'Направление',
+    'dir_label' => 'Направление',
+    'dir_all' => 'Все',
+    'dir_classic' => 'Классика',
+    'dir_beach' => 'Пляжка',
     'filter_any'            => 'Все',
     'filter_classic'        => 'Классика',
     'filter_beach'          => 'Пляжка',

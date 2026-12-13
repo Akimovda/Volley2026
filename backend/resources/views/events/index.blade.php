@@ -341,20 +341,6 @@ $levelOptions = level_numbers();
 								</svg>
 							</button>
 
-							<form method="GET" action="{{ route('events.index') }}" class="form topbar-direction-form">
-								<input type="hidden" name="format" value="{{ $fFormat }}">
-								<input type="hidden" name="level" value="{{ $fLevel }}">
-								<input type="hidden" name="rating_min" value="{{ $fRMin }}">
-								<input type="hidden" name="rating_max" value="{{ $fRMax }}">
-								<input type="hidden" name="location" value="{{ $fLocation }}">
-								<input type="hidden" name="city" value="{{ $fCity }}">
-								<select name="direction" id="direction" class="form-select" onchange="this.form.submit()">
-									<option value="" {{ $fDir==='' ? 'selected' : '' }}>{{ __('events.filter_any') }}</option>
-									<option value="classic" {{ $fDir==='classic' ? 'selected' : '' }}>{{ __('events.filter_classic') }}</option>
-									<option value="beach" {{ $fDir==='beach' ? 'selected' : '' }}>{{ __('events.filter_beach') }}</option>
-								</select>
-							</form>
-
 							<button type="button" id="btn-toggle-all-imgs" class="topbar-icon-btn" onclick="toggleAllImgs(this)" title="{{ __('events.btn_hide_photos') }}" aria-label="{{ __('events.btn_hide_photos') }}">
 								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 									<path d="M4 8h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"></path>
@@ -386,6 +372,19 @@ $levelOptions = level_numbers();
 							@endif
 							@endauth
 						</div>
+
+						{{-- Направление: три пилюли, одно нажатие = смена направления (тот же ?direction=) --}}
+						<form method="GET" action="{{ route('events.index') }}" class="evdir-switch" role="group" aria-label="{{ __('events.dir_label') }}">
+							<input type="hidden" name="format" value="{{ $fFormat }}">
+							<input type="hidden" name="level" value="{{ $fLevel }}">
+							<input type="hidden" name="rating_min" value="{{ $fRMin }}">
+							<input type="hidden" name="rating_max" value="{{ $fRMax }}">
+							<input type="hidden" name="location" value="{{ $fLocation }}">
+							<input type="hidden" name="city" value="{{ $fCity }}">
+							<button type="submit" name="direction" value="" class="evdir-pill{{ $fDir==='' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='' ? 'true' : 'false' }}"><span>{{ __('events.dir_all') }}</span></button>
+							<button type="submit" name="direction" value="classic" class="evdir-pill{{ $fDir==='classic' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='classic' ? 'true' : 'false' }}"><span class="evdir-ico"><x-ico name="ball" size="1.8rem" /></span><span>{{ __('events.dir_classic') }}</span></button>
+							<button type="submit" name="direction" value="beach" class="evdir-pill{{ $fDir==='beach' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='beach' ? 'true' : 'false' }}"><span class="evdir-ico"><x-ico name="beach" size="1.8rem" /></span><span>{{ __('events.dir_beach') }}</span></button>
+						</form>
 
 						{{-- Навигация prev/next — окно всегда ровно 10 календарных дней от
 						$windowStart (который может быть не выровнен по границе "сегодня +

@@ -5671,7 +5671,8 @@ body.dark .btn-outline-primary:hover {
 	padding: 0.8rem 1.4rem;
 	backdrop-filter: blur(8px);
 }
-.event-dates-ramka .events-topbar {
+.event-dates-ramka .events-topbar,
+.event-dates-ramka .evdir-switch {
 	flex: 0 0 auto;
 	max-height: 6rem;
 	opacity: 1;
@@ -5693,15 +5694,16 @@ body.dark .btn-outline-primary:hover {
 	   чипы в одной строке, разделитель там не нужен. Цвет — тот же акцент, что
 	   у body *::selection (единственное уже существующее место в проекте с
 	   этой парой цветов светлая/тёмная тема). */
-	.event-dates-ramka .events-topbar {
+	.event-dates-ramka .evdir-switch {
 		padding-bottom: 0.8rem;
 		margin-bottom: 0.8rem;
 		border-bottom: 2px solid #2967BA;
 	}
-	body.dark .event-dates-ramka .events-topbar {
+	body.dark .event-dates-ramka .evdir-switch {
 		border-bottom-color: #E7612F;
 	}
-	.event-dates-ramka.is-scrolled .events-topbar {
+	.event-dates-ramka.is-scrolled .events-topbar,
+	.event-dates-ramka.is-scrolled .evdir-switch {
 		max-height: 0;
 		overflow: hidden;
 		border-color: transparent;
@@ -5816,7 +5818,82 @@ body.dark .event-dates-ramka a.day-nav-arrow:focus-visible {
 		justify-content: center;
 	}
 }
+/* ≥768: кнопки, переключатель направления и чипы дат — в одну строку, если помещаются; иначе переносятся по центру */
 @media (min-width: 768px) {
+	.event-dates-ramka {
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+}
+/* Переключатель направления /events: три пилюли (Все | Классика | Пляжка); выбранная залита, остальные контурные */
+.evdir-switch {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	min-width: 0;
+	max-width: 100%;
+	margin: 0;
+}
+.evdir-switch .evdir-pill {
+	flex: 0 1 auto;
+	min-width: 0;
+	min-height: 4.4rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 0.6rem 1.4rem;
+	border: 0.2rem solid #2967BA;
+	border-radius: 2.2rem;
+	background: transparent;
+	color: #2967BA;
+	font: inherit;
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background .2s ease, color .2s ease, border-color .2s ease;
+	-webkit-tap-highlight-color: transparent;
+}
+.evdir-switch .evdir-pill:hover {
+	background: rgba(41, 103, 186, 0.12);
+}
+.evdir-switch .evdir-pill.is-active,
+.evdir-switch .evdir-pill.is-active:hover {
+	background: #2967BA;
+	color: #fff;
+}
+body.dark .evdir-switch .evdir-pill {
+	border-color: #E7612F;
+	color: #E7612F;
+}
+body.dark .evdir-switch .evdir-pill:hover {
+	background: rgba(231, 97, 45, 0.16);
+}
+body.dark .evdir-switch .evdir-pill.is-active,
+body.dark .evdir-switch .evdir-pill.is-active:hover {
+	background: #E7612F;
+	color: #fff;
+}
+.evdir-switch .evdir-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 2.4rem;
+	height: 2.4rem;
+	border-radius: 50%;
+	background: #fff;
+}
+@media (max-width: 480px) {
+	.evdir-switch { gap: 0.4rem; }
+	.evdir-switch .evdir-pill {
+		padding: 0.6rem 0.9rem;
+		font-size: 1.4rem;
+		gap: 0.4rem;
+	}
 }
 .events-page .mob-sticky {
 	position: sticky;
