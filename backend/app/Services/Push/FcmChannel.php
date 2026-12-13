@@ -17,6 +17,25 @@ final class FcmChannel implements PushChannelInterface
         $this->serviceAccountPath = (string) config('fcm.service_account_path', '');
     }
 
+    /** Тело FCM v1: для image_url (https) добавляется notification.image — Android показывает BigPicture без новой сборки. */
+    public function buildMessage(string $token, string $title, string $body, array $dataMap): array
+    {
+        $notification = ['title' => $title, 'body' => $body];
+        $image = (string) ($dataMap['image_url'] ?? '');
+        if ($image !== '' && preg_match('~^https://~i', $image)) {
+            $notification['image'] = $image;
+        }
+
+        return [
+            'message' => [
+                'token'        => $token,
+                'notification' => $notification,
+                'data'         => $dataMap === [] ? (object) [] : $dataMap,
+                'android'      => ['priority' => 'high'],
+            ],
+        ];
+    }
+
     public function send(DeviceToken $deviceToken, string $title, string $body, array $data, int $badge): bool
     {
         if ($this->projectId === '' || !file_exists($this->serviceAccountPath)) {
@@ -34,14 +53,7 @@ final class FcmChannel implements PushChannelInterface
         // ("Cannot bind a list to map for field 'data'") — при пустом массиве кастуем в stdClass.
         $dataMap = array_map('strval', array_filter($data, fn($v) => is_scalar($v)));
 
-        $payload = json_encode([
-            'message' => [
-                'token'        => $token,
-                'notification' => ['title' => $title, 'body' => $body],
-                'data'         => $dataMap === [] ? (object) [] : $dataMap,
-                'android'      => ['priority' => 'high'],
-            ],
-        ], JSON_UNESCAPED_UNICODE);
+        $payload = json_encode($this->buildMessage($token, $title, $body, $dataMap), JSON_UNESCAPED_UNICODE);
 
         $url = "https://fcm.googleapis.com/v1/projects/{$this->projectId}/messages:send";
 

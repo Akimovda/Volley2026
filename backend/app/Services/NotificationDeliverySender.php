@@ -175,6 +175,8 @@ final class NotificationDeliverySender
                 'event_id'      => $payload['event_id'] ?? null,
                 'occurrence_id' => $payload['occurrence_id'] ?? null,
                 'button_url'    => $payload['button_url'] ?? null,
+                // Картинка push — только у рассылок: Android (notification.image) и iOS (читает Notification Service Extension в будущей сборке)
+                'image_url'     => $this->pushImageUrl($payload),
             ], fn ($v) => $v !== null)
         );
 
@@ -183,6 +185,17 @@ final class NotificationDeliverySender
         if (($result['sent'] ?? 0) === 0 && ($result['failed'] ?? 0) > 0) {
             throw new \RuntimeException('Push не доставлен: ошибка на ' . $result['failed'] . ' устр.');
         }
+    }
+
+    /** Картинка для push: только рассылки организатора/админа, только https. */
+    private function pushImageUrl(array $payload): ?string
+    {
+        if (!in_array((string) ($payload['template_code'] ?? ''), ['organizer_broadcast', 'admin_broadcast', 'admin_broadcast_test'], true)) {
+            return null;
+        }
+        $url = (string) ($payload['image_url'] ?? '');
+
+        return preg_match('~^https://~i', $url) ? $url : null;
     }
 
     private function cleanBodyForPush(string $body): string
