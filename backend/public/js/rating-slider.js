@@ -16,6 +16,20 @@
         return (c >= LO && c <= HI) ? c : null;
     }
 
+    // все ползунки на странице: пересчёт позиций пилюль при показе окна/блока (fancybox, скрытые секции)
+    var layouts = [];
+    function relayoutAll() {
+        layouts = layouts.filter(function (l) { return l.root.isConnected; });
+        layouts.forEach(function (l) { l.fn(); });
+    }
+    function relayoutSoon() { relayoutAll(); requestAnimationFrame(relayoutAll); setTimeout(relayoutAll, 350); }
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.jQuery) { window.jQuery(document).on('onActivate.fb afterShow.fb onComplete.fb', relayoutSoon); }
+    });
+    document.addEventListener('transitionend', function (e) { if (e.target && e.target.closest && e.target.closest('.fancybox-container')) relayoutAll(); }, true);
+    document.addEventListener('animationend', function (e) { if (e.target && e.target.closest && e.target.closest('.fancybox-container')) relayoutAll(); }, true);
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('summary,[data-toggle],[data-bs-toggle]')) setTimeout(relayoutAll, 50); }, true);
+
     function init(root) {
         if (root.__rs) return; root.__rs = true;
         var items = []; try { items = JSON.parse(root.getAttribute('data-scale') || '[]'); } catch (e) {}
@@ -74,7 +88,10 @@
         // (зазор GAP), не выходя за края; если не помещаются — короткие названия. Хвостик — ломаная к своему мячу.
         function layoutPills() {
             var e = eff(), sw = pills.clientWidth, tr = track.getBoundingClientRect(), sr = pills.getBoundingClientRect();
-            var xs = [tr.left - sr.left + pct(e.lo) / 100 * tr.width, tr.left - sr.left + pct(e.hi) / 100 * tr.width];
+            // окно fancybox открывается с масштабом (zoom-in-out): rect-ы уменьшены, а offsetWidth — нет → приводим к вёрстке
+            var k = (pills.offsetWidth && sr.width) ? sr.width / pills.offsetWidth : 1;
+            if (!sw || !(k > 0)) return; // блок скрыт (display:none) — посчитаем при показе
+            var xs = [(tr.left - sr.left + pct(e.lo) / 100 * tr.width) / k, (tr.left - sr.left + pct(e.hi) / 100 * tr.width) / k];
             var pws = [pwMin, pwMax];
             var cs = [e.lo, e.hi];
             function place() {
@@ -217,6 +234,7 @@
         [inMin, inMax].forEach(function (el) { el.addEventListener('input', fromInputs); el.addEventListener('blur', fromInputs); });
 
         window.addEventListener('resize', layoutPills);
+        layouts.push({ root: root, fn: layoutPills });
         fromInputs();
         // шрифты/раскладка могут догрузиться позже
         setTimeout(layoutPills, 150);
