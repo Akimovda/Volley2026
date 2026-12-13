@@ -5671,8 +5671,7 @@ body.dark .btn-outline-primary:hover {
 	padding: 0.8rem 1.4rem;
 	backdrop-filter: blur(8px);
 }
-.event-dates-ramka .events-topbar,
-.event-dates-ramka .evdir-switch {
+.event-dates-ramka .events-topbar {
 	flex: 0 0 auto;
 	max-height: 6rem;
 	opacity: 1;
@@ -5694,16 +5693,18 @@ body.dark .btn-outline-primary:hover {
 	   чипы в одной строке, разделитель там не нужен. Цвет — тот же акцент, что
 	   у body *::selection (единственное уже существующее место в проекте с
 	   этой парой цветов светлая/тёмная тема). */
-	.event-dates-ramka .evdir-switch {
+	.event-dates-ramka .events-topbar {
 		padding-bottom: 0.8rem;
-		margin-bottom: 0.8rem;
 		border-bottom: 2px solid #2967BA;
 	}
-	body.dark .event-dates-ramka .evdir-switch {
+	body.dark .event-dates-ramka .events-topbar {
 		border-bottom-color: #E7612F;
 	}
-	.event-dates-ramka.is-scrolled .events-topbar,
-	.event-dates-ramka.is-scrolled .evdir-switch {
+	/* линия под кнопками — вплотную к чипам дат (без лишнего зазора column-раскладки) */
+	.event-dates-ramka:not(.is-scrolled) {
+		gap: 0.4rem;
+	}
+	.event-dates-ramka.is-scrolled .events-topbar {
 		max-height: 0;
 		overflow: hidden;
 		border-color: transparent;
@@ -5825,37 +5826,40 @@ body.dark .event-dates-ramka a.day-nav-arrow:focus-visible {
 		justify-content: center;
 	}
 }
-/* Переключатель направления /events: три пилюли (Все | Классика | Пляжка); выбранная залита, остальные контурные */
+/* Переключатель направления /events: один сегментный блок [Все | классика | пляж] высотой с круглые кнопки топбара;
+   у классики и пляжа — только иконка, выбранный сегмент залит */
 .evdir-switch {
+	flex: 0 0 auto;
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.6rem;
-	min-width: 0;
-	max-width: 100%;
+	align-items: stretch;
+	height: 4.8rem;
 	margin: 0;
+	border: 0.2rem solid #2967BA;
+	border-radius: 2.4rem;
+	overflow: hidden;
+	background: rgba(255, 255, 255, 0.7);
 }
 .evdir-switch .evdir-pill {
-	flex: 0 1 auto;
-	min-width: 0;
-	min-height: 4.4rem;
+	min-width: 4.4rem;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.5rem;
-	padding: 0.6rem 1.4rem;
-	border: 0.2rem solid #2967BA;
-	border-radius: 2.2rem;
+	padding: 0 1.1rem;
+	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: #2967BA;
 	font: inherit;
 	font-size: 1.5rem;
 	font-weight: 600;
-	line-height: 1.2;
+	line-height: 1;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background .2s ease, color .2s ease, border-color .2s ease;
+	transition: background .2s ease, color .2s ease;
 	-webkit-tap-highlight-color: transparent;
+}
+.evdir-switch .evdir-pill + .evdir-pill {
+	border-left: 0.2rem solid rgba(41, 103, 186, 0.25);
 }
 .evdir-switch .evdir-pill:hover {
 	background: rgba(41, 103, 186, 0.12);
@@ -5865,9 +5869,18 @@ body.dark .event-dates-ramka a.day-nav-arrow:focus-visible {
 	background: #2967BA;
 	color: #fff;
 }
-body.dark .evdir-switch .evdir-pill {
+.evdir-switch .evdir-pill--ico {
+	padding: 0 0.8rem;
+}
+body.dark .evdir-switch {
 	border-color: #E7612F;
+	background: rgba(255, 255, 255, 0.06);
+}
+body.dark .evdir-switch .evdir-pill {
 	color: #E7612F;
+}
+body.dark .evdir-switch .evdir-pill + .evdir-pill {
+	border-left-color: rgba(231, 97, 45, 0.35);
 }
 body.dark .evdir-switch .evdir-pill:hover {
 	background: rgba(231, 97, 45, 0.16);
@@ -5877,23 +5890,9 @@ body.dark .evdir-switch .evdir-pill.is-active:hover {
 	background: #E7612F;
 	color: #fff;
 }
-.evdir-switch .evdir-ico {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	width: 2.4rem;
-	height: 2.4rem;
-	border-radius: 50%;
-	background: #fff;
-}
 @media (max-width: 480px) {
-	.evdir-switch { gap: 0.4rem; }
-	.evdir-switch .evdir-pill {
-		padding: 0.6rem 0.9rem;
-		font-size: 1.4rem;
-		gap: 0.4rem;
-	}
+	.evdir-switch .evdir-pill { padding: 0 0.9rem; font-size: 1.4rem; }
+	.evdir-switch .evdir-pill--ico { padding: 0 0.6rem; }
 }
 .events-page .mob-sticky {
 	position: sticky;

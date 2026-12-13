@@ -341,6 +341,19 @@ $levelOptions = level_numbers();
 								</svg>
 							</button>
 
+							{{-- Направление: сегменты Все | классика | пляж, одно нажатие = смена направления (тот же ?direction=) --}}
+							<form method="GET" action="{{ route('events.index') }}" class="evdir-switch" role="group" aria-label="{{ __('events.dir_label') }}">
+								<input type="hidden" name="format" value="{{ $fFormat }}">
+								<input type="hidden" name="level" value="{{ $fLevel }}">
+								<input type="hidden" name="rating_min" value="{{ $fRMin }}">
+								<input type="hidden" name="rating_max" value="{{ $fRMax }}">
+								<input type="hidden" name="location" value="{{ $fLocation }}">
+								<input type="hidden" name="city" value="{{ $fCity }}">
+								<button type="submit" name="direction" value="" title="{{ __('events.dir_all') }}" class="evdir-pill{{ $fDir==='' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='' ? 'true' : 'false' }}"><span>{{ __('events.dir_all') }}</span></button>
+								<button type="submit" name="direction" value="classic" class="evdir-pill evdir-pill--ico{{ $fDir==='classic' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='classic' ? 'true' : 'false' }}" aria-label="{{ __('events.dir_classic') }}" title="{{ __('events.dir_classic') }}"><x-ico name="ball" size="2.6rem" /></button>
+								<button type="submit" name="direction" value="beach" class="evdir-pill evdir-pill--ico{{ $fDir==='beach' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='beach' ? 'true' : 'false' }}" aria-label="{{ __('events.dir_beach') }}" title="{{ __('events.dir_beach') }}"><x-ico name="beach" size="2.6rem" /></button>
+							</form>
+
 							<button type="button" id="btn-toggle-all-imgs" class="topbar-icon-btn" onclick="toggleAllImgs(this)" title="{{ __('events.btn_hide_photos') }}" aria-label="{{ __('events.btn_hide_photos') }}">
 								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 									<path d="M4 8h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"></path>
@@ -372,19 +385,6 @@ $levelOptions = level_numbers();
 							@endif
 							@endauth
 						</div>
-
-						{{-- Направление: три пилюли, одно нажатие = смена направления (тот же ?direction=) --}}
-						<form method="GET" action="{{ route('events.index') }}" class="evdir-switch" role="group" aria-label="{{ __('events.dir_label') }}">
-							<input type="hidden" name="format" value="{{ $fFormat }}">
-							<input type="hidden" name="level" value="{{ $fLevel }}">
-							<input type="hidden" name="rating_min" value="{{ $fRMin }}">
-							<input type="hidden" name="rating_max" value="{{ $fRMax }}">
-							<input type="hidden" name="location" value="{{ $fLocation }}">
-							<input type="hidden" name="city" value="{{ $fCity }}">
-							<button type="submit" name="direction" value="" class="evdir-pill{{ $fDir==='' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='' ? 'true' : 'false' }}"><span>{{ __('events.dir_all') }}</span></button>
-							<button type="submit" name="direction" value="classic" class="evdir-pill{{ $fDir==='classic' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='classic' ? 'true' : 'false' }}"><span class="evdir-ico"><x-ico name="ball" size="1.8rem" /></span><span>{{ __('events.dir_classic') }}</span></button>
-							<button type="submit" name="direction" value="beach" class="evdir-pill{{ $fDir==='beach' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='beach' ? 'true' : 'false' }}"><span class="evdir-ico"><x-ico name="beach" size="1.8rem" /></span><span>{{ __('events.dir_beach') }}</span></button>
-						</form>
 
 						{{-- Навигация prev/next — окно всегда ровно 10 календарных дней от
 						$windowStart (который может быть не выровнен по границе "сегодня +
