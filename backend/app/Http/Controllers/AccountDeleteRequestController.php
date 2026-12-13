@@ -31,6 +31,14 @@ class AccountDeleteRequestController extends Controller
                 'updated_at'   => now(),
             ]);
 
+        // Составы турнирных команд: прошедшие — отметка, впереди одобренные — отметка + уведомления о замене, неподтверждённые — удаление
+        try {
+            $__fn = trim(($user->last_name ?? '') . ' ' . ($user->first_name ?? '')) ?: $userName;
+            app(\App\Services\TeamMemberDeletionService::class)->handle((int) $userId, $__fn);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         // Удалить push-токены
         DB::table('device_tokens')->where('user_id', $userId)->delete();
 
