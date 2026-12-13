@@ -1245,6 +1245,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 					$mColor  = $mLevel > 0 ? level_color($mLevel) : '#aaaaaa';
 					$mName   = trim(($mUser->last_name ?? '') . ' ' . ($mUser->first_name ?? '')) ?: ($mUser->name ?? '?');
 				@endphp
+				@if(!$mUser) @continue @endif
 				<div class="d-flex fvc" style="flex-wrap:wrap;gap:0.5rem;margin-bottom:0.3rem;">
 					<span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0;">{{ $loop->iteration }}.</span>
 					<a href="{{ route('users.show', $mUser) }}">
@@ -1327,6 +1328,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 						$mColor = $mLevel > 0 ? level_color($mLevel) : '#aaaaaa';
 						$mName  = trim(($mUser->last_name ?? '') . ' ' . ($mUser->first_name ?? '')) ?: ($mUser->name ?? '?');
 					@endphp
+					@if(!$mUser) @continue @endif
 					<div class="d-flex fvc" style="flex-wrap:wrap;gap:0.5rem;margin-bottom:0.3rem">
 						<span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0">{{ $loop->iteration }}.</span>
 						<a href="{{ route('users.show', $mUser) }}">
