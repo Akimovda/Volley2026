@@ -927,8 +927,17 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 			$inviteLinkVisible = $isRegistered || \App\Services\InviteCandidatesService::isManager(auth()->user(), $event);
 		@endphp
 		{{-- Окно приглашения (fancybox inline); открывается ссылкой «+ Пригласить игроков» в шапке списка игроков --}}
-		<div id="invite-modal" style="display:none;width:100%;max-width:56rem">
-			<h2 class="-mt-05">{{ __('invite_window.title') }}</h2>
+		<div id="invite-modal" style="display:none;width:100%;max-width:56rem" data-share-url="{{ route('events.show', ['event' => $event->id, 'occurrence' => $occurrence->id]) }}" data-share-title="{{ $event->title }}">
+			<div class="invw-head">
+				<button type="button" class="invw-hbtn" id="invw-close" aria-label="{{ __('invite_window.close') }}">
+					<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+				</button>
+				<h2 class="invw-title">{{ __('invite_window.title') }}</h2>
+				<button type="button" class="invw-hbtn" id="invw-share" aria-label="{{ __('invite_window.share') }}">
+					<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+				</button>
+			</div>
+			<div class="invw-toast" id="invw-toast" role="status" aria-live="polite" hidden>{{ __('invite_window.copied') }}</div>
 
 			{{-- Радио-переключатель типа приглашения --}}
 			@if($hasGroupUi && !empty($groupUi['registration']))

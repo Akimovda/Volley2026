@@ -2,11 +2,10 @@
 @php
 	$u = $it['user'];
 	$nm = trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) ?: ($u->name ?: ('#' . $u->id));
+	// подпись: по геопозиции «📍 ~N км»; играет на другой площадке рядом «~N км»; иначе город из профиля
 	if ($it['source'] === 'geo' && $it['km'] !== null) { $cap = __('invite_window.cap_geo', ['n' => \App\Services\InviteCandidatesService::roundKm($it['km'])]); }
-	elseif ($it['same_venue']) { $cap = __('invite_window.cap_venue'); }
-	elseif ($it['source'] === 'area' && $it['km'] !== null) { $cap = __('invite_window.cap_km', ['n' => \App\Services\InviteCandidatesService::roundKm($it['km'])]); }
-	elseif ($it['city_name'] !== '') { $cap = $it['city_name']; }
-	else { $cap = ''; }
+	elseif ($it['source'] === 'area' && !$it['same_venue'] && $it['km'] !== null) { $cap = __('invite_window.cap_km', ['n' => \App\Services\InviteCandidatesService::roundKm($it['km'])]); }
+	else { $cap = (string) ($it['city_name'] ?? ''); }
 @endphp
 <label class="invw-row" data-uid="{{ $u->id }}">
 	<input type="checkbox" class="invw-chk" value="{{ $u->id }}" data-name="{{ $nm }}">

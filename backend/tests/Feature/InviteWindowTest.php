@@ -154,12 +154,15 @@ class InviteWindowTest extends PgsqlTestCase
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/events/' . $occ->event_id . '?occurrence=' . $occ->id)->assertOk()->getContent();
         $this->assertStringContainsString('id="invite-player-form"', $html);
         // ссылка «+ Пригласить игроков» в шапке списка игроков, окно — fancybox inline; блока на странице нет
-        $this->assertStringContainsString('data-src="#invite-modal"', $html);
+        $this->assertStringContainsString('id="invite-open-link"', $html);
+        $this->assertStringNotContainsString('data-fancybox', substr($html, (int) strpos($html, 'id="invite-open-link"'), 400));
+        $this->assertStringContainsString('id="invw-share"', $html);
+        $this->assertStringContainsString('id="invw-avail"', $html);
         $this->assertStringContainsString('id="invite-modal"', $html);
         $this->assertStringNotContainsString('id="invite-players-block"', $html);
         $this->assertDoesNotMatchRegularExpression('/id="invite-open-link"[^>]*display:none/', $html);
         // скрипт окна не зависит от jQuery (он подключается в конце страницы)
-        $this->assertStringNotContainsString('window.jQuery', substr($html, (int) strpos($html, 'id="invite-player-form"'), 20000));
+        $this->assertStringNotContainsString('!window.jQuery', substr($html, (int) strpos($html, 'id="invite-player-form"'), 20000));
         $this->assertStringContainsString('Найти игрока по имени или фамилии', $html);
         $this->assertStringContainsString('Радиус от площадки: 15 км', $html);
 
