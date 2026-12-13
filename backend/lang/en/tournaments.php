@@ -276,7 +276,7 @@ return [
     'team_roster_title'      => 'Team roster',
     'team_roster_empty'      => 'No roster yet',
     'team_reserve_title'     => 'Reserves',
-    'team_avg_level_label'   => 'Team average level',
+    'team_avg_level_label'   => 'Team average rating',
     'team_rating_label'      => 'Team rating',
     'invite_scheme'         => 'Scheme',
     'invite_min_players'    => 'Min players',

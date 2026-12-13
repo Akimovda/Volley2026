@@ -139,7 +139,7 @@ if ($team->team_kind === 'classic_team') {
         <div class="card p-3 mt-3 ttp-rating-card">
             @if($team->team_kind === 'classic_team' && !is_null($teamLevel))
             <div class="f-14" style="opacity:.7">{{ __('tournaments.team_avg_level_label') }}</div>
-            <div class="b-700 f-24">{{ number_format($teamLevel, 2, '.', '') }} / 7</div>
+            <div class="b-700 f-24">{{ number_format($teamLevel, 2, '.', '') }} <x-level-pill :level="rating_bound_level($teamLevel)" :rating="$teamLevel" :scope="level_terminology_scope_for_event($event)" /></div>
             @elseif(!is_null($teamRating))
             <div class="f-14" style="opacity:.7">{{ __('tournaments.team_rating_label') }}</div>
             <div class="b-700 f-24" style="color:#E7612F">{{ number_format($teamRating, 2, '.', '') }}</div>

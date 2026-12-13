@@ -291,7 +291,7 @@ return [
     'team_roster_title'      => 'Состав команды',
     'team_roster_empty'      => 'Состав пока пуст',
     'team_reserve_title'     => 'Запасные',
-    'team_avg_level_label'   => 'Средний уровень команды',
+    'team_avg_level_label'   => 'Средний рейтинг команды',
     'team_rating_label'      => 'Рейтинг команды',
     'invite_scheme'         => 'Схема',
     'invite_min_players'    => 'Мин. игроков',
