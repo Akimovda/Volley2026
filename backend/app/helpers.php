@@ -524,30 +524,41 @@ if (! function_exists('level_tile_bg')) {
 }
 
 if (! function_exists('rating_delta_color')) {
-    /** Цвет изменения рейтинга на фоне $bg: лучший из двух оттенков с контрастом ≥ 3:1, иначе null (текст плитки + треугольник). */
+    /**
+     * Цвет изменения рейтинга на плитке $bg: всегда зелёный (рост) / красный (снижение).
+     * Яркие оттенки (#69f0ae / #ff8a80) на тёмных и средних плитках, тёмные (#1b5e20 / #b71c1c) на светлых.
+     * null — цвет совпадает с плиткой (красный на красной, зелёный на зелёной): тогда белый текст с треугольником.
+     */
     function rating_delta_color(?string $bg, bool $up): ?string
     {
         if (! $bg || ! preg_match('/^#?([0-9a-f]{6})$/i', trim($bg), $m)) {
             return null;
         }
-        $lum = function (string $hex): float {
-            $c = array_map(fn ($v) => ($v = hexdec($v) / 255) <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4, str_split(ltrim($hex, '#'), 2));
-
-            return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
-        };
-        $lb = $lum($m[1]);
-        $best = null;
-        $bestRatio = 0.0;
-        foreach ($up ? ['#b9f6ca', '#1b5e20'] : ['#ffcdd2', '#b71c1c'] as $cand) {
-            $lc = $lum($cand);
-            $ratio = (max($lb, $lc) + 0.05) / (min($lb, $lc) + 0.05);
-            if ($ratio > $bestRatio) {
-                $bestRatio = $ratio;
-                $best = $cand;
+        $rgb = array_map('hexdec', str_split($m[1], 2));
+        $lin = fn (float $v) => ($v /= 255) <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+        $lum = 0.2126 * $lin($rgb[0]) + 0.7152 * $lin($rgb[1]) + 0.0722 * $lin($rgb[2]);
+        $hue = function (array $c): array {
+            [$r, $g, $b] = array_map(fn ($v) => $v / 255, $c);
+            $max = max($r, $g, $b);
+            $d = $max - min($r, $g, $b);
+            if ($d == 0) {
+                return [0.0, 0.0];
             }
+            $h = $max == $r ? fmod(($g - $b) / $d, 6) : ($max == $g ? ($b - $r) / $d + 2 : ($r - $g) / $d + 4);
+
+            return [fmod(($h * 60) + 360, 360), $max == 0 ? 0.0 : $d / $max];
+        };
+        $light = $lum > 0.35;
+        $col = $up ? ($light ? '#1b5e20' : '#69f0ae') : ($light ? '#b71c1c' : '#ff8a80');
+        [$bh, $bs] = $hue($rgb);
+        $target = $up ? 130.0 : 0.0;
+        $dh = abs($bh - $target);
+        $dh = min($dh, 360 - $dh);
+        if ($bs > 0.45 && $dh < 25) {
+            return null;
         }
 
-        return $bestRatio >= 3.0 ? $best : null;
+        return $col;
     }
 }
 

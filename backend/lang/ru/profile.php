@@ -86,6 +86,7 @@ return [
     'pers_gender'       => 'Пол:',
     'pers_gender_m'     => 'Мужчина',
     'pers_gender_f'     => 'Женщина',
+    'pers_gender_f_young' => 'Девушка',   // только строка о человеке: до 48 лет или возраст не указан
     'pers_height'       => 'Рост:',
     'pers_height_unit'  => 'см',
     'pers_city'         => 'Город:',
@@ -493,6 +494,7 @@ return [
     'idx_label_gender'      => 'Пол',
     'idx_gender_m'          => 'Мужчина',
     'idx_gender_f'          => 'Женщина',
+    'idx_gender_f_young'    => 'Девушка',   // подпись пола в карточках: до 48 лет, возраст не указан или скрыт
     'idx_label_classic_lvl' => 'Уровень (классика)',
     'idx_label_beach_lvl'   => 'Уровень (пляжка)',
     'idx_label_age'         => 'Возраст',

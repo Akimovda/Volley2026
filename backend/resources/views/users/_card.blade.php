@@ -3,7 +3,7 @@
     $gender = (string)($u->gender ?? '');
     $genderClass = $gender === 'm' ? 'icon-male' : ($gender === 'f' ? 'icon-female' : '');
     
-    $genderLabel = $gender === 'm' ? __('profile.idx_gender_m') : ($gender === 'f' ? __('profile.idx_gender_f') : null);
+    $genderLabel = $gender === 'm' ? __('profile.idx_gender_m') : ($gender === 'f' ? __((is_null($age) || $age < 48 || $u->hide_age) ? 'profile.idx_gender_f_young' : 'profile.idx_gender_f') : null);
 
     $cityLabel = null;
     if ($u->city) {
@@ -59,7 +59,7 @@
             $cityText = '';
             
             foreach($metaParts as $part) {
-                if ($part === __('profile.idx_gender_m') || $part === __('profile.idx_gender_f')) {
+                if ($part === __('profile.idx_gender_m') || $part === __('profile.idx_gender_f') || $part === __('profile.idx_gender_f_young')) {
                     $genderText = $part;
                 } elseif (str_contains($part, __('profile.card_age_years', ['n' => '']))) {
                     $ageText = $part;

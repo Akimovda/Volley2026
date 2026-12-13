@@ -4,7 +4,7 @@
 	$__pmAge = $u->ageYears();
 	$__pm = [];
 	if ($u->gender === 'm') { $__pm[] = ['ico' => 'male', 't' => __('profile.pers_gender_m')]; }
-	elseif ($u->gender === 'f') { $__pm[] = ['ico' => 'female', 't' => __('profile.pers_gender_f')]; }
+	elseif ($u->gender === 'f') { $__pm[] = ['ico' => 'female', 't' => __(($__pmAge === null || $__pmAge < 48) ? 'profile.pers_gender_f_young' : 'profile.pers_gender_f')]; }
 	if (!is_null($__pmAge)) { $__pm[] = ['ico' => null, 't' => trans_choice('profile.age_years_n', $__pmAge)]; }
 	if ($u->city?->name) { $__pm[] = ['ico' => 'pin', 't' => $u->city->name]; }
 @endphp

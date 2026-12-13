@@ -108,7 +108,7 @@ class ProfileSettingsTest extends PgsqlTestCase
 
     public function test_account_age_declension_and_gender_icon(): void
     {
-        foreach ([[1, 'f', 'Женщина · 1 год'], [23, 'm', 'Мужчина · 23 года'], [35, 'f', 'Женщина · 35 лет'], [11, 'm', 'Мужчина · 11 лет']] as [$age, $g, $expect]) {
+        foreach ([[1, 'f', 'Девушка · 1 год'], [47, 'f', 'Девушка · 47 лет'], [48, 'f', 'Женщина · 48 лет'], [23, 'm', 'Мужчина · 23 года'], [35, 'f', 'Девушка · 35 лет'], [11, 'm', 'Мужчина · 11 лет']] as [$age, $g, $expect]) {
             $u = $this->makeUser(['profile_completed_at' => now(), 'gender' => $g, 'birth_date' => now()->subYears($age)->subDays(3)->toDateString()]);
             $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->assertOk()->getContent();
             $plain = preg_replace('~<[^>]+>~', '', $html);

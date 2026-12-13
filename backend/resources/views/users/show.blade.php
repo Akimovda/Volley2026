@@ -53,8 +53,8 @@
                             : ('https://vk.com/' . $vkIdRaw);
                     }
 
-                    $genderLabel = $u?->gender === 'm' ? __('profile.idx_gender_m') : ($u?->gender === 'f' ? __('profile.idx_gender_f') : '—');
                     $age = ($u && method_exists($u, 'ageYears')) ? $u->ageYears() : null;
+                    $genderLabel = $u?->gender === 'm' ? __('profile.idx_gender_m') : ($u?->gender === 'f' ? __((is_null($age) || $age < 48 || $u->hide_age) ? 'profile.idx_gender_f_young' : 'profile.idx_gender_f') : '—');
 
                     $cityLabel = $u?->city
                         ? ($u->city->name . ($u->city->region_display ? ' (' . $u->city->region_display . ')' : ''))
