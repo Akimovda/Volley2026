@@ -922,8 +922,8 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 		}
 		@endphp
 	
-		<div class="ramka" id="invite-players-block" style="z-index:5;display:{{ $isRegistered ? '' : 'none' }}">
-			<h2 class="-mt-05">{{ __('events.show_pl_invite_h2') }}</h2>
+		<div class="ramka" id="invite-players-block" style="z-index:5;display:{{ ($isRegistered || \App\Services\InviteCandidatesService::isManager(auth()->user(), $event)) ? '' : 'none' }}">
+			<h2 class="-mt-05">{{ __('invite_window.title') }}</h2>
 
 			{{-- Радио-переключатель типа приглашения --}}
 			@if($hasGroupUi && !empty($groupUi['registration']))
@@ -958,21 +958,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 					{{ __('events.show_pl_invite_game_hint') }}
 				</div>
 				@endif
-				<form class="form w-100" method="POST" action="{{ $inviteAction }}" id="invite-player-form">
-					@csrf
-					<input type="hidden" name="occurrence_id" value="{{ $occurrence->id }}">
-					<div class="ac-box">
-						<div id="invite-selected-list" class="mb-2"></div>
-						<div style="position:relative" class="mb-2" id="invite-ac-wrap">
-							<input type="text" id="invite-ac-input" autocomplete="off" class="form-control"
-							placeholder="{{ __('events.show_pl_invite_search_ph') }}">
-							<div id="invite-ac-dd" class="form-select-dropdown trainer_dd"></div>
-						</div>
-						<button type="submit" id="invite-submit-btn" class="btn btn-primary w-100" disabled title="{{ __('events.show_pl_invite_pick_hint') }}">
-							{{ __('events.show_pl_invite_send') }}
-						</button>
-					</div>
-				</form>
+				@include('events.show._invite_window')
 			</div>
 			
 			{{-- === БЛОК: Пригласить в пару/команду === --}}
@@ -1384,172 +1370,6 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 		@endphp
 		<script>
 			const i18n = @json($showPlJsI18n);
-			(function(){
-				var input   = document.getElementById('invite-ac-input');
-				var dd      = document.getElementById('invite-ac-dd');
-				var selList = document.getElementById('invite-selected-list');
-				var btn     = document.getElementById('invite-submit-btn');
-				var form    = document.getElementById('invite-player-form');
-				var timer   = null;
-				var url     = '/ajax/users/search';
-				var selected = {}; // id -> label
-				
-				if (!input) return;
-				
-				function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-				
-				function showDd() {
-					dd.classList.add('form-select-dropdown--active');
-				}
-				
-				function hideDd() {
-					dd.classList.remove('form-select-dropdown--active');
-				}
-				
-				function renderSelected() {
-					selList.innerHTML = '';
-					var ids = Object.keys(selected);
-					
-					if (ids.length === 0) {
-						selList.innerHTML = '';
-						return;
-					}
-					
-					ids.forEach(function(id) {
-						var span = document.createElement('span');
-						span.className = 'd-flex mb-1 between f-16 fvc pl-1 pr-1';
-						
-						var t = document.createElement('span');
-						t.textContent = selected[id];
-						
-						var btn = document.createElement('button');
-						btn.type = 'button';
-						btn.className = 'trainer-chip-remove btn btn-small btn-secondary';
-						btn.setAttribute('data-id', id);
-						btn.textContent = '×';
-						btn.addEventListener('click', function() {
-							delete selected[id];
-							var f = form.querySelector('input[name="to_user_ids[]"][value="'+id+'"]');
-							if (f) f.remove();
-							renderSelected();
-							updateBtn();
-						});
-						
-						span.appendChild(t);
-						span.appendChild(btn);
-						selList.appendChild(span);
-						
-						var hidden = document.createElement('input');
-						hidden.type = 'hidden';
-						hidden.name = 'to_user_ids[]';
-						hidden.value = id;
-						hidden.setAttribute('data-invite-hidden', id);
-						form.appendChild(hidden);
-					});
-				}
-				
-				function updateBtn() {
-					var count = Object.keys(selected).length;
-					btn.disabled = count === 0;
-					btn.textContent = count > 0
-					? i18n.send_invites + ' (' + count + ')'
-					: i18n.send_invites;
-				}
-				
-				function pick(id, label) {
-					id = String(id);
-					if (selected[id]) {
-						hideDd();
-						input.value = '';
-						return;
-					}
-					selected[id] = label;
-					renderSelected();
-					updateBtn();
-					hideDd();
-					dd.innerHTML = '';
-					input.value = '';
-					input.focus();
-				}
-				
-				function render(items) {
-					dd.innerHTML = '';
-					if (!items.length) {
-						dd.innerHTML = '<div class="city-message">' + i18n.not_found + '</div>';
-						showDd();
-						return;
-					}
-					
-					items.forEach(function(item) {
-						var id = String(item.id);
-						var already = !!selected[id];
-						var div = document.createElement('div');
-						div.className = 'trainer-item form-select-option';
-						if (already) div.style.opacity = '0.4';
-						div.setAttribute('data-id', id);
-						div.setAttribute('data-label', item.label || item.name);
-
-						var botBadge = item.is_bot ? '<span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#fef3c7;color:#92400e;margin-left:.5rem">🤖 бот</span>' : '';
-						div.innerHTML = '<div class="text-sm text-gray-900">' + esc(item.label || item.name) + botBadge + '</div>';
-						
-						if (!already) {
-							div.addEventListener('click', function() {
-								pick(id, item.label || item.name);
-							});
-						}
-						
-						dd.appendChild(div);
-					});
-					
-					showDd();
-				}
-				
-				input.addEventListener('input', function() {
-					clearTimeout(timer);
-					var q = input.value.trim();
-					if (q.length < 2) {
-						hideDd();
-						return;
-					}
-					
-					dd.innerHTML = '<div class="city-message">' + i18n.searching + '</div>';
-					showDd();
-					
-					timer = setTimeout(function() {
-						fetch(url + '?q=' + encodeURIComponent(q), {
-							headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-							credentials: 'same-origin'
-						})
-						.then(function(r) { return r.status === 401 ? { items: [] } : r.json(); })
-						.then(function(data) {
-							render(data.items || []);
-						})
-						.catch(function() {
-							dd.innerHTML = '<div class="city-message">' + i18n.error + '</div>';
-							showDd();
-						});
-					}, 250);
-				});
-				
-				document.addEventListener('click', function(e) {
-					var wrap = document.getElementById('invite-ac-wrap');
-					if (wrap && !wrap.contains(e.target)) {
-						hideDd();
-					}
-				});
-				
-				input.addEventListener('keydown', function(e) {
-					if (e.key === 'Escape') hideDd();
-				});
-				
-				form.addEventListener('submit', function(e) {
-					if (Object.keys(selected).length === 0) {
-						e.preventDefault();
-						input.focus();
-					}
-				});
-			})();
-			
 			// ===== Group invite autocomplete =====
 			(function () {
 				var input   = document.getElementById('group-invite-ac-input');

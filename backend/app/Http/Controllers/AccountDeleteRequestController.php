@@ -39,6 +39,9 @@ class AccountDeleteRequestController extends Controller
             report($e);
         }
 
+        // Геопозиция (user_geo) удаляется вместе с аккаунтом
+        DB::table('user_geo')->where('user_id', $userId)->delete();
+
         // Удалить push-токены
         DB::table('device_tokens')->where('user_id', $userId)->delete();
 

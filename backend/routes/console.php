@@ -312,3 +312,6 @@ Schedule::call(function () {
     $remind(24, 'reminded_24h_at');
     $remind(2, 'reminded_2h_at');
 })->everyFifteenMinutes()->name('remind-court-bookings');
+
+// Геопозиция игроков: удаляем позиции, не обновлявшиеся 30 дней
+Schedule::command('geo:purge-stale')->dailyAt('04:20')->withoutOverlapping();

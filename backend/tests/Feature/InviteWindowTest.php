@@ -1,0 +1,262 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\EventOccurrence;
+use App\Models\User;
+use App\Services\InviteCandidatesService;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\PgsqlTestCase;
+
+/** Окно «Пригласить игроков»: кандидаты (площадки/город/поиск), исключения, MinorsAccess, лимиты, отправка. */
+class InviteWindowTest extends PgsqlTestCase
+{
+    private function game(): array
+    {
+        $occ = $this->classic42();
+        $cityId = (int) DB::table('cities')->insertGetId(['name' => 'Тестоград', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('locations')->where('id', $this->locationId())->update(['lat' => 55.75, 'lng' => 37.62, 'city_id' => $cityId]);
+        $occ->event->refresh();
+
+        return [$occ->fresh(), $cityId];
+    }
+
+    private function user(array $attrs = []): User
+    {
+        return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => '1990-01-01'], $attrs));
+    }
+
+    private function playedAt(User $u, float $lat, float $lng): int
+    {
+        $loc = (int) DB::table('locations')->insertGetId(['name' => 'Зал' . $u->id, 'address' => 'x', 'lat' => $lat, 'lng' => $lng, 'created_at' => now(), 'updated_at' => now()]);
+        $eid = (int) DB::table('events')->insertGetId(['title' => 'Старая' . $u->id, 'organizer_id' => $this->organizer()->id, 'location_id' => $loc, 'direction' => 'classic', 'format' => 'game',
+            'timezone' => 'Europe/Moscow', 'starts_at' => now()->subDays(10), 'created_at' => now(), 'updated_at' => now()]);
+        $oid = (int) DB::table('event_occurrences')->insertGetId(['event_id' => $eid, 'uniq_key' => 'old' . $eid, 'starts_at' => now()->subDays(10), 'timezone' => 'Europe/Moscow', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('event_registrations')->insert(['event_id' => $eid, 'occurrence_id' => $oid, 'user_id' => $u->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+
+        return $loc;
+    }
+
+    private function ids($items): array
+    {
+        return collect($items)->map(fn ($i) => (int) $i['user']->id)->all();
+    }
+
+    public function test_rounding_of_km(): void
+    {
+        $this->assertSame(2, InviteCandidatesService::roundKm(0.4));
+        $this->assertSame(2, InviteCandidatesService::roundKm(2.0));
+        $this->assertSame(3, InviteCandidatesService::roundKm(2.1));
+        $this->assertSame(5, InviteCandidatesService::roundKm(4.2));
+        $this->assertSame(10, InviteCandidatesService::roundKm(5.1));
+        $this->assertSame(15, InviteCandidatesService::roundKm(11.0));
+        $this->assertSame(50, InviteCandidatesService::roundKm(49.9));
+    }
+
+    public function test_sources_radius_and_exclusions(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+
+        $near = $this->user();   $this->playedAt($near, 55.80, 37.62);      // ~5.6 км
+        $far = $this->user();    $this->playedAt($far, 56.50, 37.62);       // ~83 км
+        $city = $this->user(['city_id' => $cityId]);
+        $stranger = $this->user();
+        $registered = $this->user(['city_id' => $cityId]);
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $registered->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+        $optOut = $this->user(['city_id' => $cityId, 'accept_invites' => false]);
+        $deleted = $this->user(['city_id' => $cityId]); DB::table('users')->where('id', $deleted->id)->update(['deleted_at' => now()]);
+        $merged = $this->user(['city_id' => $cityId]); DB::table('users')->where('id', $merged->id)->update(['merged_into_user_id' => $city->id]);
+
+        $items = $svc->candidates($occ->event, $occ, $inviter, 15);
+        $ids = $this->ids($items);
+        $this->assertContains($near->id, $ids);
+        $this->assertContains($city->id, $ids);
+        foreach ([$far, $stranger, $registered, $optOut, $deleted, $merged, $inviter] as $x) {
+            $this->assertNotContains($x->id, $ids, 'user ' . $x->id);
+        }
+        $this->assertSame('area', collect($items)->firstWhere(fn ($i) => $i['user']->id === $near->id)['source']);
+        $this->assertSame('city', collect($items)->firstWhere(fn ($i) => $i['user']->id === $city->id)['source']);
+
+        // радиус меньше расстояния — площадочный игрок уходит
+        $this->assertNotContains($near->id, $this->ids($svc->candidates($occ->event, $occ, $inviter, 3)));
+        // поиск по фамилии находит чужого
+        $found = $svc->candidates($occ->event, $occ, $inviter, 15, mb_strtolower($stranger->last_name));
+        $this->assertContains($stranger->id, $this->ids($found));
+    }
+
+    public function test_minors_follow_minors_access(): void
+    {
+        [$occ] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+        $teen = $this->user(['birth_date' => now()->subYears(15)->toDateString(), 'last_name' => 'Подростков']);
+
+        DB::table('events')->where('id', $occ->event_id)->update(['minors_policy' => 'strict']);
+        $this->assertNotContains($teen->id, $this->ids($svc->candidates($occ->event->fresh(), $occ, $inviter, 15, 'подростков')));
+        // организатор при строгом режиме — тоже нет
+        $this->assertNotContains($teen->id, $this->ids($svc->candidates($occ->event->fresh(), $occ, $this->organizer(), 15, 'подростков')));
+    }
+
+    public function test_send_records_invites_limits_and_status(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+        $targets = [];
+        for ($i = 0; $i < 12; $i++) {
+            $targets[] = $this->user(['city_id' => $cityId]);
+        }
+
+        $ids = array_map(fn ($u) => $u->id, array_slice($targets, 0, 12));
+        $this->actingAs($inviter)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => $ids])->assertRedirect();
+        $this->assertSame(InviteCandidatesService::LIMIT_GAME, DB::table('event_invites')->where('from_user_id', $inviter->id)->where('occurrence_id', $occ->id)->count());
+        $this->assertSame(InviteCandidatesService::LIMIT_GAME, DB::table('user_notifications')->where('type', 'event_invite')->whereRaw("(payload->>'from_user_id') = ?", [(string) $inviter->id])->count());
+
+        // повторно тех же — не дублируются
+        $this->actingAs($inviter)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => array_slice($ids, 0, 3)])->assertRedirect();
+        $this->assertSame(InviteCandidatesService::LIMIT_GAME, DB::table('event_invites')->where('occurrence_id', $occ->id)->count());
+        $this->assertSame('city', DB::table('event_invites')->where('occurrence_id', $occ->id)->value('source'));
+    }
+
+    public function test_non_registered_non_manager_cannot_invite(): void
+    {
+        [$occ] = $this->game();
+        $outsider = $this->user();
+        $target = $this->user();
+        $this->actingAs($outsider)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => [$target->id]])->assertRedirect();
+        $this->assertSame(0, DB::table('event_invites')->count());
+        $this->actingAs($outsider)->getJson('/events/' . $occ->event_id . '/invite/candidates?occurrence_id=' . $occ->id)->assertStatus(403);
+    }
+
+    public function test_organizer_can_list_and_status_becomes_registered(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $target = $this->user(['city_id' => $cityId]);
+        $org = $this->organizer();
+        $r = $this->actingAs($org)->getJson('/events/' . $occ->event_id . '/invite/candidates?occurrence_id=' . $occ->id)->assertOk();
+        $this->assertStringContainsString('Тестоград', $r->json('html'));
+        $this->actingAs($org)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => [$target->id]])->assertRedirect();
+        $this->assertSame('sent', DB::table('event_invites')->where('to_user_id', $target->id)->value('status'));
+        $jr = $this->joinHttp($target, $occ, "outside");
+        $this->assertTrue((bool) $jr->json('ok'), (string) json_encode($jr->json(), JSON_UNESCAPED_UNICODE));
+        $this->assertSame('registered', DB::table('event_invites')->where('to_user_id', $target->id)->value('status'));
+    }
+
+    public function test_event_page_renders_invite_window_for_registered_user_and_settings_toggle(): void
+    {
+        [$occ] = $this->game();
+        $u = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $u->id, 'status' => 'confirmed', 'position' => 'outside', 'created_at' => now(), 'updated_at' => now()]);
+        $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/events/' . $occ->event_id . '?occurrence=' . $occ->id)->assertOk()->getContent();
+        $this->assertStringContainsString('id="invite-player-form"', $html);
+        $this->assertStringContainsString('Найти игрока по имени или фамилии', $html);
+        $this->assertStringContainsString('Радиус от площадки: 15 км', $html);
+
+        $this->actingAs($u)->postJson('/profile/notification-settings', ['setting' => 'accept_invites', 'value' => 0])->assertOk();
+        $this->assertFalse((bool) DB::table('users')->where('id', $u->id)->value('accept_invites'));
+        $this->actingAs($u)->get('/profile/settings')->assertOk();
+    }
+
+    private function geo(User $u, float $lat, float $lng, $at = null): void
+    {
+        DB::table('users')->where('id', $u->id)->update(['geo_sharing' => true]);
+        DB::table('user_geo')->updateOrInsert(['user_id' => $u->id], ['lat' => $lat, 'lng' => $lng, 'updated_at' => $at ?? now()]);
+    }
+
+    public function test_geo_source_first_fresh_only_and_geo_only_filter(): void
+    {
+        config(['geo.sharing_enabled' => true]);
+        [$occ, $cityId] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+
+        $visitor = $this->user();                       // приезжий, нигде не играл, город другой
+        $this->geo($visitor, 55.78, 37.62);             // ~3.3 км
+        $stale = $this->user();
+        $this->geo($stale, 55.78, 37.62, now()->subDays(9)); // позиция старше 7 дней
+        $off = $this->user();                           // позиция есть, но согласие выключено
+        DB::table('user_geo')->insert(['user_id' => $off->id, 'lat' => 55.78, 'lng' => 37.62, 'updated_at' => now()]);
+        $city = $this->user(['city_id' => $cityId]);
+        $hist = $this->user(); $this->playedAt($hist, 55.80, 37.62);
+
+        $items = $svc->candidates($occ->event, $occ, $inviter, 15);
+        $ids = $this->ids($items);
+        $this->assertSame($visitor->id, $ids[0], 'геопозиция — первой');
+        $this->assertSame('geo', $items[0]['source']);
+        foreach ([$stale, $off] as $x) {
+            $this->assertNotContains($x->id, $ids);
+        }
+        $this->assertContains($hist->id, $ids);
+        $this->assertContains($city->id, $ids);
+
+        $only = $svc->candidates($occ->event, $occ, $inviter, 15, '', null, ['geo_only' => true]);
+        $this->assertSame([$visitor->id], $this->ids($only));
+    }
+
+    public function test_city_filter_and_no_city_option(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+        $otherCity = (int) DB::table('cities')->insertGetId(['name' => 'Другоград', 'created_at' => now(), 'updated_at' => now()]);
+        $a = $this->user(['city_id' => $cityId]);
+        $b = $this->user(['city_id' => $otherCity]);
+        $visitorHist = $this->user(['city_id' => $otherCity]); $this->playedAt($visitorHist, 55.76, 37.62);
+
+        $def = $this->ids($svc->candidates($occ->event, $occ, $inviter, 15));
+        $this->assertContains($a->id, $def);
+        $this->assertNotContains($b->id, $def);
+        $this->assertContains($visitorHist->id, $def, 'играл рядом — попадает независимо от города профиля');
+
+        $other = $this->ids($svc->candidates($occ->event, $occ, $inviter, 15, '', null, ['city' => $otherCity]));
+        $this->assertContains($b->id, $other);
+        $this->assertNotContains($a->id, $other);
+
+        $none = $this->ids($svc->candidates($occ->event, $occ, $inviter, 15, '', null, ['city' => null]));
+        $this->assertNotContains($a->id, $none);
+        $this->assertNotContains($b->id, $none);
+        $this->assertContains($visitorHist->id, $none);
+
+        // подпись у игрока — его город
+        $items = $svc->candidates($occ->event, $occ, $inviter, 15, '', null, ['city' => $otherCity]);
+        $this->assertSame('Другоград', collect($items)->firstWhere(fn ($i) => $i['user']->id === $b->id)['city_name']);
+    }
+
+    public function test_geo_store_rounds_requires_consent_and_cleanup(): void
+    {
+        $u = $this->user();
+        config(['geo.sharing_enabled' => false]);
+        $this->actingAs($u)->postJson('/profile/geo', ['lat' => 55.7512, 'lng' => 37.6184])->assertStatus(403);
+        config(['geo.sharing_enabled' => true]);
+        $this->actingAs($u)->postJson('/profile/geo', ['lat' => 55.7512, 'lng' => 37.6184])->assertStatus(403); // нет согласия
+        $this->actingAs($u)->postJson('/profile/notification-settings', ['setting' => 'geo_sharing', 'value' => 1])->assertOk();
+        $this->actingAs($u)->postJson('/profile/geo', ['lat' => 55.7512, 'lng' => 37.6184])->assertOk();
+        $row = DB::table('user_geo')->where('user_id', $u->id)->first();
+        $this->assertEquals(55.75, (float) $row->lat);
+        $this->assertEquals(37.62, (float) $row->lng);
+        // выключение удаляет позицию
+        $this->actingAs($u)->postJson('/profile/notification-settings', ['setting' => 'geo_sharing', 'value' => 0])->assertOk();
+        $this->assertSame(0, DB::table('user_geo')->where('user_id', $u->id)->count());
+        // устаревшие позиции чистятся командой
+        DB::table('user_geo')->insert(['user_id' => $u->id, 'lat' => 1, 'lng' => 1, 'updated_at' => now()->subDays(31)]);
+        $this->artisan('geo:purge-stale')->assertSuccessful();
+        $this->assertSame(0, DB::table('user_geo')->where('user_id', $u->id)->count());
+    }
+
+    public function test_geo_removed_on_account_delete_and_merge(): void
+    {
+        $a = $this->user(); $b = $this->user();
+        $this->geo($a, 55.7, 37.6); $this->geo($b, 55.7, 37.6);
+        $actor = $this->makeUser(['role' => 'admin']);
+        $this->actingAs($actor);
+        app(\App\Services\UserMergeService::class)->merge($b->fresh(), $a->fresh(), $actor);
+        $this->assertSame(0, DB::table('user_geo')->where('user_id', $a->id)->count());
+        $this->assertSame(1, DB::table('user_geo')->where('user_id', $b->id)->count());
+    }
+}

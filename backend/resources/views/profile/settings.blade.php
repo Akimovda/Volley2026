@@ -683,6 +683,25 @@
 								<span id="notif-setting-saved-new_event_in_city" style="color:#28a745; display:none;"><x-ico name="check" /> {{ __('profile.notif_setting_saved') }}</span>
 							</p>
 						</div>
+						<div id="notif-setting-accept_invites" class="mt-1">
+							<div class="up-row" style="border-top:0">
+								<span class="up-row-l"><x-ico name="user-plus" /> <span>{{ __('notify_prompt.accept_invites_label') }}</span></span>
+								<button type="button" class="up-switch {{ ($u->accept_invites ?? true) ? 'is-on' : '' }}" id="notif-toggle-accept_invites" role="switch"
+									aria-checked="{{ ($u->accept_invites ?? true) ? 'true' : 'false' }}" data-setting="accept_invites"
+									aria-label="{{ __('notify_prompt.accept_invites_label') }}"><i></i></button>
+							</div>
+						</div>
+						@if(config('geo.sharing_enabled'))
+						<div id="notif-setting-geo_sharing" class="mt-1">
+							<div class="up-row" style="border-top:0">
+								<span class="up-row-l"><x-ico name="pin" /> <span>{{ __('notify_prompt.geo_label') }}</span></span>
+								<button type="button" class="up-switch {{ $u->geo_sharing ? 'is-on' : '' }}" id="notif-toggle-geo_sharing" role="switch"
+									aria-checked="{{ $u->geo_sharing ? 'true' : 'false' }}" data-setting="geo_sharing"
+									aria-label="{{ __('notify_prompt.geo_label') }}"><i></i></button>
+							</div>
+							<p class="f-14 text-muted mt-05">{{ __('notify_prompt.geo_hint') }} <a href="{{ route('personal_data_agreement') }}" target="_blank" rel="noopener">{{ __('notify_prompt.geo_policy_link') }}</a></p>
+						</div>
+						@endif
 					</div>
 
 					@if(in_array((string)($u->role ?? 'user'), ['admin', 'organizer', 'staff'], true))
@@ -1349,6 +1368,34 @@
 					var b = document.getElementById('connect-' + ch + '-btn'); if (b) b.click();
 				}
 			});
+		});
+
+		// «Сохранять мою геопозицию»: включение — запрос позиции браузера и отправка (округляется на сервере)
+		var geo = document.getElementById('notif-toggle-geo_sharing');
+		if (geo) geo.addEventListener('click', async function () {
+			var want = !geo.classList.contains('is-on'); setSwitch(geo, want); geo.disabled = true;
+			try {
+				var r = await fetch(@json(route('profile.notification_settings.update')), { method: 'POST', credentials: 'same-origin',
+					headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+					body: new URLSearchParams({ setting: 'geo_sharing', value: want ? 1 : 0 }) });
+				if (!r.ok) throw new Error('http ' + r.status);
+				if (want && window.vpGeoCapture) window.vpGeoCapture(true);
+				if (!want) { try { localStorage.removeItem('vp_geo_ts'); } catch (e) {} }
+			} catch (e) { setSwitch(geo, !want); }
+			geo.disabled = false;
+		});
+
+		// «Разрешить приглашать меня на игры»
+		var inv = document.getElementById('notif-toggle-accept_invites');
+		if (inv) inv.addEventListener('click', async function () {
+			var want = !inv.classList.contains('is-on'); setSwitch(inv, want); inv.disabled = true;
+			try {
+				var r = await fetch(@json(route('profile.notification_settings.update')), { method: 'POST', credentials: 'same-origin',
+					headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+					body: new URLSearchParams({ setting: inv.dataset.setting, value: want ? 1 : 0 }) });
+				if (!r.ok) throw new Error('http ' + r.status);
+			} catch (e) { setSwitch(inv, !want); }
+			inv.disabled = false;
 		});
 
 		// «Новые мероприятия в моём городе»

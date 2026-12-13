@@ -440,6 +440,9 @@ class UserMergeService
                 ->update(['user_id' => $primary->id]);
             DB::table('user_classic_positions')->where('user_id', $secondary->id)->delete();
 
+            // Геопозиция secondary не переносится — удаляется (согласие было дано на другой аккаунт)
+            DB::table('user_geo')->where('user_id', $secondary->id)->delete();
+
             // 18. Помечаем вторичный аккаунт
             $secondary->merged_into_user_id = $primary->id;
             $secondary->save();

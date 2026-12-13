@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title'        => 'Invite players',
+    'game_line'    => 'Game: :title, :date, :time',
+    'search_ph'    => 'Search by name or surname',
+    'radius'       => 'Radius from the venue: :n km',
+    'list_title'   => 'Players nearby',
+    'cap_venue'    => 'Plays at this venue',
+    'cap_geo'      => '📍 ~:n km from the venue',
+    'geo_only'     => 'Location only',
+    'city_label'   => 'City',
+    'city_any'     => 'Any city',
+    'cap_km'       => 'Plays ~:n km away',
+    'send'         => 'Invite (:n)',
+    'send_zero'    => 'Invite',
+    'empty'        => 'No one found nearby yet. Increase the radius or search by surname.',
+    'sent'         => 'Invitations sent: :n',
+    'limit_game'   => 'You can invite up to :n players to this game.',
+    'limit_day'    => "You've reached today's invitation limit.",
+    'not_allowed'  => 'This player cannot be invited.',
+    'recipient_limit' => 'This player has already received several invitations today.',
+    'loading'      => 'Loading…',
+    'error'        => 'Could not load the list. Please try again.',
+    'left'         => 'You can invite :n more',
+];

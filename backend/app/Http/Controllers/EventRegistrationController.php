@@ -242,6 +242,13 @@ class EventRegistrationController extends Controller
 
         try {
             $response = $this->persistRegistration($user, $occurrence, $position, $subscriptionId, $couponCode);
+            // Статистика приглашений: приглашённый записался
+            try {
+                DB::table('event_invites')->where('occurrence_id', $occurrence->id)->where('to_user_id', $user->id)->where('status', 'sent')
+                    ->update(['status' => 'registered', 'registered_at' => now(), 'updated_at' => now()]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
             // Авто увеличение кворума — после коммита записи (safe: ошибка не ломает запись)
             app(\App\Services\AutoQuorumService::class)->safeMaybeExpand($occurrence);
 

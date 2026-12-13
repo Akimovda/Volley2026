@@ -1151,6 +1151,21 @@
 		</script>
 		
 		@auth
+		@if(config('geo.sharing_enabled') && auth()->user()->geo_sharing)
+		<script>
+			// Сохранение геопозиции (согласие включено в настройках): не чаще раза в 6 часов, POST (координаты не попадают в URL/логи)
+			window.vpGeoCapture = function (force) {
+				if (!navigator.geolocation || !window.jQuery) return;
+				try { var ts = +localStorage.getItem('vp_geo_ts') || 0; if (!force && Date.now() - ts < 6 * 3600 * 1000) return; } catch (e) {}
+				navigator.geolocation.getCurrentPosition(function (p) {
+					window.jQuery.ajax({ url: @json(route('profile.geo.store')), method: 'POST', xhrFields: { withCredentials: true },
+						data: { _token: (document.querySelector('meta[name=csrf-token]') || {}).content, lat: p.coords.latitude, lng: p.coords.longitude } })
+					.done(function () { try { localStorage.setItem('vp_geo_ts', Date.now()); } catch (e) {} });
+				}, function () {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
+			};
+			window.addEventListener('load', function () { window.vpGeoCapture(false); });
+		</script>
+		@endif
 		<script>
 			(function() {
 				var token = localStorage.getItem('push_token');

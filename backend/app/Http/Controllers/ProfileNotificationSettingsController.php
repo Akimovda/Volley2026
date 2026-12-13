@@ -14,6 +14,8 @@ class ProfileNotificationSettingsController extends Controller
 {
     private const SETTINGS = [
         'notify_new_events_in_city',
+        'accept_invites',
+        'geo_sharing',
     ];
 
     public function update(Request $request): JsonResponse
@@ -28,6 +30,16 @@ class ProfileNotificationSettingsController extends Controller
             'setting' => ['required', 'string', 'in:' . implode(',', self::SETTINGS)],
             'value'   => ['required', 'boolean'],
         ]);
+
+        // Геопозиция: включить можно только когда функция открыта (после публикации политики); выключение всегда удаляет позицию
+        if ($data['setting'] === 'geo_sharing') {
+            if ((bool) $data['value'] && !config('geo.sharing_enabled')) {
+                return response()->json(['ok' => false], 403);
+            }
+            if (!(bool) $data['value']) {
+                \Illuminate\Support\Facades\DB::table('user_geo')->where('user_id', $user->id)->delete();
+            }
+        }
 
         $user->update([
             $data['setting'] => (bool) $data['value'],

@@ -34,6 +34,7 @@
             <file>tests/Feature/NotifyPromptTest.php</file>
             <file>tests/Feature/TeamMemberDeletionTest.php</file>
             <file>tests/Feature/UserMergeChainTest.php</file>
+            <file>tests/Feature/InviteWindowTest.php</file>
             <file>tests/Feature/OrganizerBecomeTest.php</file>
             <file>tests/Feature/PlayerDashboardTest.php</file>
             <file>tests/Feature/RatingRecalcAnnouncerTest.php</file>

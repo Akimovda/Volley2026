@@ -625,6 +625,8 @@ Route::post('/auth/tma-exchange', [TmaAuthController::class, 'exchange'])->name(
 
     Route::post('/events/{event}/invite', [EventRegistrationInviteController::class, 'store'])
         ->name('events.invite');
+    Route::get('/events/{event}/invite/candidates', [\App\Http\Controllers\EventInviteWindowController::class, 'list'])
+        ->name('events.invite.candidates');
 
 Route::post('/events/{event}/invite', [EventRegistrationInviteController::class, 'store'])
     ->name('events.invite');
@@ -898,6 +900,11 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
 
 		Route::post('/profile/extra', [\App\Http\Controllers\ProfileExtraController::class, 'update'])
         ->name('profile.extra.update');
+
+		Route::post('/profile/geo', [\App\Http\Controllers\ProfileGeoController::class, 'store'])
+        ->name('profile.geo.store')->middleware('throttle:20,60');
+		Route::delete('/profile/geo', [\App\Http\Controllers\ProfileGeoController::class, 'destroy'])
+        ->name('profile.geo.destroy');
 
 		Route::post('/profile/notification-settings', [\App\Http\Controllers\ProfileNotificationSettingsController::class, 'update'])
         ->name('profile.notification_settings.update');

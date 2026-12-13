@@ -926,7 +926,7 @@ final class UserNotificationService
                 'button_text'    => 'Записаться',
                 'button_url'     => $eventUrl,
             ],
-            channels: ['in_app', 'telegram', 'vk', 'max']
+            channels: ['in_app', 'telegram', 'vk', 'max', 'push']
         );
     }
 
