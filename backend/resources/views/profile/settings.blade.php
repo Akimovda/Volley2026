@@ -1370,6 +1370,7 @@
 			});
 		});
 
+		@if(config('geo.sharing_enabled'))
 		// «Сохранять мою геопозицию»: включение — запрос позиции браузера и отправка (округляется на сервере)
 		var geo = document.getElementById('notif-toggle-geo_sharing');
 		if (geo) geo.addEventListener('click', async function () {
@@ -1384,6 +1385,7 @@
 			} catch (e) { setSwitch(geo, !want); }
 			geo.disabled = false;
 		});
+		@endif
 
 		// «Разрешить приглашать меня на игры»
 		var inv = document.getElementById('notif-toggle-accept_invites');
