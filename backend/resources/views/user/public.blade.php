@@ -307,58 +307,25 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 										/>			
 									</div>
 								</div>
-								<div class="col-12">    
-									<ul class="list mb-0 mt-2 -ml-1">	
-										<li><span class="b-600">Фамилия:</span> {{ $user->last_name ?? '—' }}</li>
-										<li><span class="b-600">Имя:</span> {{ $user->first_name ?? '—' }}</li>
-										@if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isOrganizer()))		
-										<li><span class="b-600">Отчество:</span> {{ $user->patronymic ?? '—' }}</li>
-										@endif	
-										<li><span class="b-600">Пол:</span>
-											@if($user->gender === 'm') Мужчина
-											@elseif($user->gender === 'f') Женщина
-											@else — @endif										
-										</li>
-										<li><span class="b-600">Рост:</span> {{ !empty($user->height_cm) ? ($user->height_cm.' см') : '—' }}</li>
-										<li><span class="b-600">Город:</span>
-											@if($user->city)
-											{{ $user->city->name }}@if($user->city->region_display) (<span class="f-16">{{ $user->city->region_display }}</span>)@endif
-											@else
-											—
-										@endif</li>
-										<li><span class="b-600">Дата рождения:</span> {{ $birth }} 	
-										</li>
-										<li><span class="b-600">Возраст:</span>	{{ $age }}								
-										</li>										
-									</ul>
+								<div class="col-12 text-center vp-who">
+									<div class="vp-who-name">{{ trim(($user->last_name ?? '') . ' ' . ($user->first_name ?? '') . ((auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isOrganizer())) ? ' ' . ($user->patronymic ?? '') : '')) ?: $user->name }}</div>
+									@include('profile._person_meta', ['u' => $user])
+									@if(!empty($user->height_cm))<div class="pset-acc-meta"><span class="pset-acc-part"><x-ico name="ruler" /> {{ $user->height_cm }} см</span></div>@endif
+									@if($user->birth_date)<div class="pset-acc-meta"><span class="pset-acc-part"><x-ico name="calendar" /> {{ $birth }}</span></div>@endif
 								</div>
                                 <div class="col-12">          
 									@auth
 									@if(!$isSelf)
 									@if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->can('edit-player-levels', $user)))		
-									<hr class="mt-1 mb-1">
-									<nav class="menu-nav">   		
-										<a href="{{ url('/profile/complete?user_id=' . $user->id) }}" class="menu-item">
-											<span class="menu-text">
-												@if(auth()->check() && auth()->user()->isAdmin())
-												Редактировать пользователя
-												@else
-												Настроить уровни
-												@endif
-											</span>
-										</a>
-										@if(auth()->check() && auth()->user()->isAdmin())       
-										<a href="{{ url('/user/photos?user_id=' . $user->id) }}" class="menu-item">
-											<span class="menu-text">
-												Редактировать фото пользователя
-											</span>
-										</a>											
-										@endif	
-									</nav>
+									@php $__editLbl = auth()->user()->isAdmin() ? 'Редактировать пользователя' : 'Настроить уровни'; @endphp
+									<div class="vp-who-icons">
+										<a class="pdash-ibtn" href="{{ url('/profile/complete?user_id=' . $user->id) }}" aria-label="{{ $__editLbl }}" title="{{ $__editLbl }}"><x-ico name="pencil" /></a>
+										@if(auth()->user()->isAdmin())
+										<a class="pdash-ibtn" href="{{ url('/user/photos?user_id=' . $user->id) }}" aria-label="Редактировать фото пользователя" title="Редактировать фото пользователя"><x-ico name="image" /></a>
+										@endif
+									</div>
 									@endif
 									@endif
-									
-									
 									@endauth	
 								</div>  
 							</div>

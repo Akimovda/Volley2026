@@ -8735,3 +8735,7 @@ body.dark .pdash-howconf { color: #FFB171; }
 
 /* подсказки под полем рейтинга и переключателем подтверждения в форме редактирования игрока */
 .vp-rating-note { font-size: .85em; line-height: 1.35; opacity: .65; margin-top: .3rem; }
+/* Публичный профиль: ФИО и строки о человеке под аватаром, круглые кнопки действий */
+.vp-who-name { margin-top: 1rem; font-size: 2rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.vp-who .pset-acc-meta { margin-top: .5rem; }
+.vp-who-icons { display: flex; justify-content: center; gap: .8rem; margin-top: 1.2rem; }
