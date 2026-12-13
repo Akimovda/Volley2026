@@ -973,8 +973,9 @@ body.dark .seg-control label.seg-btn input:checked + span {
 .form .pfx-field-icon input {
 	padding-left: 4.6rem !important;
 }
-.pfx-field-icon .form-select-custom {
-	padding-left: 4.6rem;
+.pfx-field-icon .form-select-custom,
+.form .pfx-field-icon select {
+	padding-left: 4.6rem !important;
 }
 body.dark .pfx-field-icon > svg {
 	color: rgba(255, 255, 255, 0.35);
@@ -8815,3 +8816,82 @@ body.dark .pdash-howconf { color: #FFB171; }
 .vp-who-name { margin-top: 1rem; font-size: 2rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .vp-who .pset-acc-meta { margin-top: .5rem; }
 .vp-who-icons { display: flex; justify-content: center; gap: .8rem; margin-top: 1.2rem; }
+
+/* Кнопки «Сбросить / Показать» поп-апов фильтров (игроки, мероприятия): по центру, контурная вторичная */
+.fgx-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	margin-top: 0.6rem;
+}
+
+/* Гео-фильтр /events (страна с флагами → город с поиском → локация), см. public/js/events-geo-filter.js */
+.fgx-dd { position: relative; }
+.fgx-btn {
+	width: 100%;
+	min-height: 4.8rem;
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	padding: 0.8rem 1.4rem;
+	border: 0.2rem solid rgba(0, 0, 0, 0.1);
+	border-radius: 1rem;
+	background: rgba(0, 0, 0, 0.02);
+	color: #222333;
+	font: inherit;
+	font-size: 1.6rem;
+	text-align: left;
+	cursor: pointer;
+}
+.fgx-dd.is-open .fgx-btn { border-color: #2967BA; }
+.fgx-btn-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fgx-chev { flex-shrink: 0; opacity: 0.6; transition: transform .2s ease; }
+.fgx-dd.is-open .fgx-chev { transform: rotate(180deg); }
+.fgx-flag { flex-shrink: 0; width: 2.4rem; height: 1.6rem; border-radius: 0.2rem; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); object-fit: cover; }
+.fgx-flag--none { display: inline-block; box-shadow: none; }
+.fgx-list {
+	position: absolute;
+	top: calc(100% + 0.4rem);
+	left: 0;
+	right: 0;
+	z-index: 1000;
+	max-height: 28rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: #fff;
+	border: 0.2rem solid rgba(0, 0, 0, 0.1);
+	border-radius: 1rem;
+	box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.1);
+}
+.fgx-list[hidden] { display: none; }
+.fgx-search { position: sticky; top: 0; padding: 0.8rem; background: inherit; z-index: 1; }
+.fgx-search input { width: 100%; min-height: 4rem; padding: 0.6rem 1.2rem; font-size: 1.6rem; }
+.fgx-opt {
+	width: 100%;
+	min-height: 4.4rem;
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	padding: 0.8rem 1.4rem;
+	border: 0;
+	background: transparent;
+	color: #222333;
+	font: inherit;
+	font-size: 1.6rem;
+	text-align: left;
+	cursor: pointer;
+}
+.fgx-opt-t { min-width: 0; overflow-wrap: anywhere; }
+.fgx-opt small { opacity: 0.6; font-size: 1.3rem; margin-left: 0.4rem; }
+.fgx-opt:hover { background: rgba(41, 103, 186, 0.08); }
+.fgx-opt.is-sel { background: rgba(41, 103, 186, 0.14); font-weight: 600; }
+.fgx-empty { padding: 1.2rem 1.4rem; opacity: 0.6; font-size: 1.5rem; }
+body.dark .fgx-btn { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.02); color: #cacaca; }
+body.dark .fgx-dd.is-open .fgx-btn { border-color: #E7612F; }
+body.dark .fgx-list { background: #222333; border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25); }
+body.dark .fgx-opt { color: #cacaca; }
+body.dark .fgx-opt:hover { background: rgba(231, 97, 45, 0.14); }
+body.dark .fgx-opt.is-sel { background: rgba(231, 97, 45, 0.22); color: #fff; }
+body.dark .fgx-flag { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }

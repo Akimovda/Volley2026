@@ -60,17 +60,9 @@ class UpcomingSpecialService
 
         // регион пользователя — для турниров (кемпы и мастер-классы видны всем)
         $regionCityIds = null;
-        $userCityId = (int) ($user?->city_id ?? 0);
-        if ($userCityId > 0 && request('city') !== 'all') {
-            $scope = City::feedRegionScope($userCityId);
-            $regionCityIds = DB::table('cities')->where('id', $userCityId)
-                ->when($scope, function ($c) use ($scope) {
-                    [$country, $regions] = $scope;
-                    $c->orWhere(function ($w) use ($country, $regions) {
-                        $w->whereIn('region', $regions)->when($country !== '', fn ($x) => $x->where('country_code', $country));
-                    });
-                })
-                ->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $cityIdQuery = EventGeoFilter::cityIdQuery(EventGeoFilter::resolve(request(), $user));
+        if ($cityIdQuery) {
+            $regionCityIds = $cityIdQuery->pluck('id')->map(fn ($v) => (int) $v)->all();
         }
 
         $seen = [];

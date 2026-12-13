@@ -106,29 +106,14 @@ class EventIndexService
         
         $occQ->orderBy('starts_at', 'asc');
 
-        // Фильтр по городу пользователя (по умолчанию)
-        $cityParam = trim((string) request('city', ''));
-        if ($cityFilter && $cityParam !== 'all' && $user && $user->city_id) {
-            $userCityId = (int) $user->city_id;
-            // Житель города видит мероприятия всего своего региона
-            // (Москва ↔ Московская область, СПб ↔ Ленинградская область, остальные — регион города)
-            $scope = \App\Models\City::feedRegionScope($userCityId);
+        // Гео-фильтр: страна/город из поп-апа и кнопки-булавки; по умолчанию — город пользователя (с регионом)
+        $cityIdQuery = $cityFilter ? EventGeoFilter::cityIdQuery(EventGeoFilter::resolve(request(), $user)) : null;
+        if ($cityIdQuery) {
             // Кэмпы и другие многодневные мероприятия (длительность ≥ 24 ч) показываем всем регионам: на них едут из
             // других городов. Фильтр города к ним не применяется; остальные фильтры (приватность, направление, уровень…) действуют.
-            $occQ->where(function ($cityOrMultiDay) use ($userCityId, $scope) {
-                $cityOrMultiDay->whereHas('event', function ($eq) use ($userCityId, $scope) {
-                    $eq->whereHas('location', function ($lq) use ($userCityId, $scope) {
-                        $lq->where(function ($w) use ($userCityId, $scope) {
-                            $w->where('city_id', $userCityId);
-                            if ($scope) {
-                                [$country, $regions] = $scope;
-                                $w->orWhereIn('city_id', \DB::table('cities')
-                                    ->whereIn('region', $regions)
-                                    ->when($country !== '', fn ($c) => $c->where('country_code', $country))
-                                    ->select('id'));
-                            }
-                        });
-                    });
+            $occQ->where(function ($cityOrMultiDay) use ($cityIdQuery) {
+                $cityOrMultiDay->whereHas('event', function ($eq) use ($cityIdQuery) {
+                    $eq->whereHas('location', fn ($lq) => $lq->whereIn('city_id', $cityIdQuery));
                 })
                 ->orWhere('event_occurrences.duration_sec', '>=', 86400)
                 ->orWhereHas('event', fn ($eq) => $eq->where('format', 'camp'));
@@ -391,6 +376,8 @@ class EventIndexService
             : ['occurrences' => collect(), 'card' => []];
 
         return view('events.index',[
+            'geoTree' => EventGeoFilter::tree($user),
+            'geoSel' => EventGeoFilter::resolve(request(), $user),
             'upcomingSpecial' => $upcomingSpecial,
             'occurrences' => $occurrences,
             'joinedOccurrenceIds' => $joinedIds,

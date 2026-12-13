@@ -170,40 +170,26 @@
 							</div>
 						</div>
 
-						<div class="col-md-6 col-sm-6">
+						<div class="col-12">
 							<label class="filter-section-label">
 								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
-								{{ __('profile.idx_section_classic_lvl') }}
+								{{ __('profile.idx_label_rating') }}
 							</label>
-							<div class="pfx-field-icon">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
-								<select name="classic_level" class="form-select">
-									<option value="">{{ __('profile.idx_any') }}</option>
-									@foreach(level_numbers() as $lvl)
-									<option value="{{ $lvl }}" @selected((string)($filters['classic_level'] ?? '') === (string)$lvl)>{{ $lvl }} — {{ level_name($lvl, $levelScope) }}</option>
-									@endforeach
-								</select>
+							<div class="seg-control mb-2">
+								<label class="seg-btn">
+									<input type="radio" name="rating_dir" value="classic" {{ ($filters['rating_dir'] ?? 'classic') !== 'beach' ? 'checked' : '' }}>
+									<span>{{ __('profile.idx_rating_classic') }}</span>
+								</label>
+								<label class="seg-btn">
+									<input type="radio" name="rating_dir" value="beach" {{ ($filters['rating_dir'] ?? '') === 'beach' ? 'checked' : '' }}>
+									<span>{{ __('profile.idx_rating_beach') }}</span>
+								</label>
 							</div>
+							<x-rating-slider min-name="rating_min" max-name="rating_max" :min="$filters['rating_min'] ?? null" :max="$filters['rating_max'] ?? null" :ctx="['scope' => $levelScope]" />
 						</div>
 
-						<div class="col-md-6 col-sm-6">
-							<label class="filter-section-label">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
-								{{ __('profile.idx_section_beach_lvl') }}
-							</label>
-							<div class="pfx-field-icon">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line></svg>
-								<select name="beach_level" class="form-select">
-									<option value="">{{ __('profile.idx_any') }}</option>
-									@foreach(level_numbers() as $lvl)
-									<option value="{{ $lvl }}" @selected((string)($filters['beach_level'] ?? '') === (string)$lvl)>{{ $lvl }} — {{ level_name($lvl, $levelScope) }}</option>
-									@endforeach
-								</select>
-							</div>
-						</div>
-
-						<div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-1">
-							<a class="btn btn-secondary" href="{{ route('users.index') }}">{{ __('profile.idx_btn_reset') }}</a>
+						<div class="col-12 fgx-actions">
+							<a class="btn btn-outline" href="{{ route('users.index') }}">{{ __('profile.idx_btn_reset') }}</a>
 							<button class="btn" type="submit">{{ __('profile.idx_btn_show') }}</button>
 						</div>
 					</div>

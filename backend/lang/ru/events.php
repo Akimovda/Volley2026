@@ -45,6 +45,11 @@ return [
 
     // Фильтр
     'filter_direction'      => 'Направление',
+    'filter_rating_level' => 'Рейтинг / уровень',
+    'filter_country' => 'Страна',
+    'filter_city' => 'Город',
+    'filter_city_search' => 'Поиск города',
+    'filter_city_empty' => 'Ничего не найдено',
     'dir_label' => 'Направление',
     'dir_all' => 'Все',
     'dir_classic' => 'Классика',

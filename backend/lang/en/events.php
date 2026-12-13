@@ -39,6 +39,11 @@ return [
 
     // Filter
     'filter_direction'   => 'Discipline',
+    'filter_rating_level' => 'Rating / level',
+    'filter_country' => 'Country',
+    'filter_city' => 'City',
+    'filter_city_search' => 'Search city',
+    'filter_city_empty' => 'Nothing found',
     'dir_label' => 'Direction',
     'dir_all' => 'All',
     'dir_classic' => 'Indoor',

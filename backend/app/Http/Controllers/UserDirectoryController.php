@@ -21,8 +21,17 @@ class UserDirectoryController extends Controller
         $q = $filtersAllowed ? trim((string) $request->query('q', '')) : '';
         $cityId = $filtersAllowed ? $request->query('city_id') : null;
         $gender = $filtersAllowed ? $request->query('gender') : null; // m|f
-        $classic = $filtersAllowed ? $request->query('classic_level') : null;
+        $classic = $filtersAllowed ? $request->query('classic_level') : null; // старые ссылки (до ползунка)
         $beach = $filtersAllowed ? $request->query('beach_level') : null;
+        // Рейтинг: переключатель «Классика / Пляжка» + ползунок (rating_min/rating_max, 1.00–7.00)
+        $ratingDir = $request->query('rating_dir') === 'beach' ? 'beach' : 'classic';
+        $ratingMin = $ratingMax = null;
+        if ($filtersAllowed) {
+            foreach (['ratingMin' => 'rating_min', 'ratingMax' => 'rating_max'] as $var => $key) {
+                $v = \App\Services\RatingRangeService::parseInput($request->query($key));
+                $$var = ($v === false || $v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
+            }
+        }
         $ageMin = $filtersAllowed ? $request->query('age_min') : null;
         $ageMax = $filtersAllowed ? $request->query('age_max') : null;
 
@@ -46,6 +55,12 @@ class UserDirectoryController extends Controller
             })
             ->when($cityId, fn ($query) => $query->where('city_id', $cityId))
             ->when(in_array($gender, ['m', 'f'], true), fn ($query) => $query->where('gender', $gender))
+            ->when($ratingMin !== null || $ratingMax !== null, function ($query) use ($ratingDir, $ratingMin, $ratingMax) {
+                $col = $ratingDir . '_rating';
+                $query->whereNotNull($col)
+                    ->where($col, '>=', $ratingMin ?? '1.00')
+                    ->where($col, '<=', $ratingMax ?? '7.00');
+            })
             ->when($classic !== null && $classic !== '', fn ($query) => $query->where('classic_level', (int)$classic))
             ->when($beach !== null && $beach !== '', fn ($query) => $query->where('beach_level', (int)$beach))
             ->when($ageMin !== null && $ageMin !== '', function ($query) use ($ageMin) {
@@ -82,6 +97,9 @@ class UserDirectoryController extends Controller
                 'gender' => $gender,
                 'classic_level' => $classic,
                 'beach_level' => $beach,
+                'rating_dir' => ($ratingMin !== null || $ratingMax !== null) ? $ratingDir : null,
+                'rating_min' => $ratingMin,
+                'rating_max' => $ratingMax,
                 'age_min' => $ageMin,
                 'age_max' => $ageMax,
             ],

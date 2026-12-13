@@ -104,6 +104,9 @@ $levelOptions = level_numbers();
     $fRMax     = request('rating_max', '');
     $fLocation = request('location', '');
     $fCity     = request('city', '');
+    $fCountry  = request('country', '');
+    $geoSel    = $geoSel ?? ['mode' => 'none', 'country_sel' => 'all', 'city_sel' => 'all'];
+    $geoPinAll = ($geoSel['mode'] ?? 'none') === 'none';
 
     $formatLabels = [
         'game'               => __('events.fmt_game'),
@@ -228,7 +231,6 @@ $levelOptions = level_numbers();
 				<div class="form" style="overflow: visible">
 					<form method="GET" action="{{ route('events.index') }}">
 						<input type="hidden" name="direction" value="{{ $fDir }}">
-						<input type="hidden" name="city" value="{{ $fCity }}">
 						<div class="row g-2">
 							<div class="col-12">
 								<label class="form-label mb-1">{{ __('events.filter_event_type') }}</label>
@@ -241,23 +243,41 @@ $levelOptions = level_numbers();
 							</div>
 
 							<div class="col-12">
-								<label class="form-label mb-1">{{ __('events.filter_level') }}</label>
+								<label class="form-label mb-1">{{ __('events.filter_rating_level') }}</label>
 								<x-rating-slider min-name="rating_min" max-name="rating_max" :min="$fRMin" :max="$fRMax" :ctx="['scope' => $levelScope]" />
 							</div>
 
-                            <div class="col-12">
-                                <label class="form-label mb-1">{{ __('events.filter_location') }}</label>
-                                <select name="location" class="form-select">
-                                    <option value="">{{ __('events.filter_any') }}</option>
-                                    @foreach($activeLocationNames ?? [] as $locName)
-                                    <option value="{{ e($locName) }}" {{ $fLocation === $locName ? 'selected' : '' }}>{{ e($locName) }}</option>
-                                    @endforeach
-                                </select>
-							</div>
+							@php
+							$fgxData = [
+								'tree' => $geoTree ?? [],
+								'country' => $geoSel['country_sel'] ?? 'all',
+								'city' => (string) ($geoSel['city_sel'] ?? 'all'),
+								'location' => (string) $fLocation,
+								'i18n' => [
+									'all' => __('events.filter_any'),
+									'search' => __('events.filter_city_search'),
+									'empty' => __('events.filter_city_empty'),
+								],
+							];
+							@endphp
+							<div class="col-12" id="fgxGeo" data-fgx="{{ json_encode($fgxData, JSON_UNESCAPED_UNICODE) }}">
+								<label class="form-label mb-1">{{ __('events.filter_country') }}</label>
+								<div class="fgx-dd" data-fgx-dd="country"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+								<input type="hidden" name="country" value="">
 
-							<div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-1">
+								<label class="form-label mb-1 mt-1">{{ __('events.filter_city') }}</label>
+								<div class="fgx-dd" data-fgx-dd="city"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+								<input type="hidden" name="city" value="">
+
+								<label class="form-label mb-1 mt-1">{{ __('events.filter_location') }}</label>
+								<div class="fgx-dd" data-fgx-dd="location"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+								<input type="hidden" name="location" value="">
+							</div>
+							<script src="@asset_v('js/events-geo-filter.js')" defer></script>
+
+							<div class="col-12 fgx-actions">
+								<a href="{{ route('events.index', ['reset' => 1]) }}" class="btn btn-outline">{{ __('events.filter_reset') }}</a>
 								<button type="submit" class="btn">{{ __('events.filter_apply') }}</button>
-								<a href="{{ route('events.index', ['reset' => 1]) }}" class="btn btn-secondary">{{ __('events.filter_reset') }}</a>
 							</div>
 						</div>
 					</form>
@@ -294,7 +314,7 @@ $levelOptions = level_numbers();
 			<script>
 			// Гость: запоминаем выбранные фильтры в браузере (залогиненным фильтр хранит сервер): при следующем заходе на /events без параметров применяем их, пока пользователь не нажмёт «Сбросить»
 			(function () {
-				var KEY = 'eventsFilters', FIELDS = ['direction', 'format', 'level', 'rating_min', 'rating_max', 'location', 'city'];
+				var KEY = 'eventsFilters', FIELDS = ['direction', 'format', 'level', 'rating_min', 'rating_max', 'location', 'country', 'city'];
 				try {
 					var q = new URLSearchParams(location.search);
 					if (q.has('reset')) {
@@ -348,6 +368,7 @@ $levelOptions = level_numbers();
 								<input type="hidden" name="rating_min" value="{{ $fRMin }}">
 								<input type="hidden" name="rating_max" value="{{ $fRMax }}">
 								<input type="hidden" name="location" value="{{ $fLocation }}">
+								<input type="hidden" name="country" value="{{ $fCountry }}">
 								<input type="hidden" name="city" value="{{ $fCity }}">
 								<button type="submit" name="direction" value="" title="{{ __('events.dir_all') }}" class="evdir-pill{{ $fDir==='' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='' ? 'true' : 'false' }}"><span>{{ __('events.dir_all') }}</span></button>
 								<button type="submit" name="direction" value="classic" class="evdir-pill evdir-pill--ico{{ $fDir==='classic' ? ' is-active' : '' }}" aria-pressed="{{ $fDir==='classic' ? 'true' : 'false' }}" aria-label="{{ __('events.dir_classic') }}" title="{{ __('events.dir_classic') }}"><x-ico name="ball" size="2.6rem" /></button>
@@ -362,28 +383,27 @@ $levelOptions = level_numbers();
 								</svg>
 							</button>
 
-							@auth
-							@if($userCityId)
+							{{-- Булавка: тот же выбор, что в фильтре. «Все» → мой город (если есть), иначе — открыть фильтр; выбран город/страна → «Все» --}}
+							@php $pinOpensFilter = $geoPinAll && !$userCityId; @endphp
 							<form method="GET" action="{{ route('events.index') }}" id="cityToggleForm">
 								<input type="hidden" name="direction" value="{{ $fDir }}">
 								<input type="hidden" name="format" value="{{ $fFormat }}">
 								<input type="hidden" name="level" value="{{ $fLevel }}">
 								<input type="hidden" name="rating_min" value="{{ $fRMin }}">
 								<input type="hidden" name="rating_max" value="{{ $fRMax }}">
-								<input type="hidden" name="location" value="{{ $fLocation }}">
-								<input type="hidden" name="city" value="{{ $fCity === 'all' ? '' : 'all' }}">
+								<input type="hidden" name="location" value="">
+								<input type="hidden" name="country" value="{{ $geoPinAll ? '' : 'all' }}">
+								<input type="hidden" name="city" value="{{ $geoPinAll ? $userCityId : 'all' }}">
 							</form>
-							<button type="submit" form="cityToggleForm"
-								class="topbar-icon-btn{{ $fCity === 'all' ? ' is-active' : '' }}"
-								title="{{ $fCity === 'all' ? __('events.filter_city_all_title') : __('events.filter_city_my_title') }}"
+							<button type="{{ $pinOpensFilter ? 'button' : 'submit' }}" @if(!$pinOpensFilter) form="cityToggleForm" @else id="btnPinOpenFilters" @endif
+								class="topbar-icon-btn{{ $geoPinAll ? ' is-active' : '' }}"
+								title="{{ $geoPinAll ? __('events.filter_city_all_title') : __('events.filter_city_my_title') }}"
 								aria-label="{{ __('events.filter_all_cities') }}">
 								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 									<path d="M12 22s7-7.58 7-12A7 7 0 1 0 5 10c0 4.42 7 12 7 12z"></path>
 									<circle cx="12" cy="10" r="2.5"></circle>
 								</svg>
 							</button>
-							@endif
-							@endauth
 						</div>
 
 						{{-- Навигация prev/next — окно всегда ровно 10 календарных дней от
@@ -409,6 +429,7 @@ $levelOptions = level_numbers();
 						'rating_min' => request('rating_min'),
 						'rating_max' => request('rating_max'),
 						'location'  => request('location'),
+						'country'   => request('country'),
 						'city'      => request('city'),
 						], fn($v) => $v !== '' && $v !== null);
 						@endphp
@@ -1059,6 +1080,13 @@ $levelOptions = level_numbers();
 				};
 
 				// ===== Поп-ап "Фильтры" (тип/уровень/локация) =====
+				var btnPinOpenFilters = document.getElementById('btnPinOpenFilters');
+				if (btnPinOpenFilters) {
+					btnPinOpenFilters.addEventListener('click', function() {
+						var b = document.getElementById('btnOpenFilters');
+						if (b) b.click();
+					});
+				}
 				var btnOpenFilters = document.getElementById('btnOpenFilters');
 				if (btnOpenFilters) {
 					btnOpenFilters.addEventListener('click', function() {
