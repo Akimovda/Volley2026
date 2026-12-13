@@ -8907,8 +8907,8 @@ body.dark .rcard-num.level-5 { color: #CE93D8 !important; }
 .rcard-mid { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .rcard-mid .lvlpill { max-width: 100%; }
 .lvscale { display: flex; gap: .4rem; align-items: center; height: 1.2rem; }
-.lvscale-seg { flex: 1 1 0; height: .6rem; border-radius: .3rem; background: var(--seg, #888); opacity: .35; }
-.lvscale-seg.is-current { height: 1.2rem; opacity: 1; box-shadow: 0 0 0 .2rem rgba(255,255,255,.0), 0 0 0 .15rem var(--seg, #888); }
+.lvscale-seg { flex: 1 1 0; box-sizing: border-box; height: .7rem; border-radius: .35rem; border: 1px solid rgba(0,0,0,.15); background: var(--seg, #888); background: color-mix(in srgb, var(--seg, #888) 62%, transparent); }
+.lvscale-seg.is-current { height: 1.2rem; background: var(--seg, #888); border-color: rgba(0,0,0,.4); }
 .rcard-rows { display: flex; flex-direction: column; gap: .3rem; font-size: 1.4rem; }
 .rcard-lbl { opacity: .65; }
 .rcard-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; font-size: 1.2rem; opacity: .85; }
@@ -8918,5 +8918,6 @@ body.dark .rcard-foot .pdash-howconf { color: inherit; }
 .rcard-foot .vp-rating-pencil svg { width: 1.4rem; height: 1.4rem; }
 .user-level-value > .info-tip:first-child, .user-level-value > .rbadge { margin-right: .4rem; }
 body.dark .rcard-num.level-8 { color: #e8e8ee !important; }
-body.dark .lvscale-seg.is-current { box-shadow: 0 0 0 .15rem rgba(255,255,255,.55); }
+body.dark .lvscale-seg { border-color: rgba(255,255,255,.25); }
+body.dark .lvscale-seg.is-current { border-color: rgba(255,255,255,.75); }
 .rcard-mid .lvlpill { overflow-wrap: anywhere; }
