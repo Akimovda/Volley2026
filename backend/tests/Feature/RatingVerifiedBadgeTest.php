@@ -89,8 +89,10 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
         $this->assertStringContainsString('lvlpill-pend', $th);        // часики подростка
         $this->assertStringNotContainsString('class="rbadge"', $th);   // и бейджа нет
 
-        // чужой публичный профиль неподтверждённого — без ссылки «Как подтвердить?»
+        // публичный профиль неподтверждённого: низ карточки — «Как подтвердить?», розетки нет; направление без рейтинга — серая «Нет рейтинга»
         $pub = $this->actingAs($this->adult())->get(route('users.show', $new->id))->assertOk()->getContent();
-        $this->assertStringNotContainsString('Как подтвердить?', $pub);
+        $this->assertStringContainsString('Как подтвердить?', $pub);
+        $this->assertStringNotContainsString('class="rbadge"', $pub);
+        $this->assertStringContainsString('Нет рейтинга', $pub);
     }
 }

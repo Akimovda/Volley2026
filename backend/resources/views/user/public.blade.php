@@ -343,75 +343,25 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
 					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> Навыки в волейболе <x-rating-info-button /></h2>
 					<div class="row">
 						<div class="col-md-6 col-lg-12 col-xl-6">
-							<div class="card">
-								<p class="b-600 mb-1">Классический волейбол</p>
-								
-								<div class="level-wrap">
-									<div class="level-levelmark levelmark level-{{ $user->classic_level ?? '—' }}" @if($user->classic_level) style="{{ level_pill_style($user->classic_level, null) }}" @endif>
-										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="classic" /><x-rating-badge :user="$user" dir="classic" /><x-rating-delta :user-id="$user->id" dir="classic" :tile-level="$user->classic_level" /></div>
-										<div class="f-11">{{ level_name($user->classic_level, $levelScope) }}</div>
-									</div>
-										
-									<div class="level-level">	
-										<ul class="list">
-											<li>
-												<span class="b-600">Амплуа игрока:</span><br>
-												
-												@if($classicPrimary)
-												{{ $posMap[$classicPrimary] ?? $classicPrimary }}
-												@if(!empty($classicExtras))
-												</li><li><span class="b-600">Дополнительно:</span><br>{{ collect($classicExtras)->map(fn($p) => $posMap[$p] ?? $p)->join(', ') }}
-												@endif
-												@else
-												—
-												@endif
-											</li>
-										</ul>
-									</div>
-								</div>
-								<div class="vp-lvl-pend">
-									@include('user._rating_confirm_row', ['dir' => 'classic'])
-								</div>
-							</div>
+							<x-rating-card :user="$user" dir="classic" :scope="$levelScope">
+								<div class="rcard-row"><span class="rcard-lbl">Амплуа игрока:</span> {{ $classicPrimary ? ($posMap[$classicPrimary] ?? $classicPrimary) : '—' }}</div>
+								@if($classicPrimary && !empty($classicExtras))
+								<div class="rcard-row"><span class="rcard-lbl">Дополнительно:</span> {{ collect($classicExtras)->map(fn($p) => $posMap[$p] ?? $p)->join(', ') }}</div>
+								@endif
+							</x-rating-card>
 						</div>
 						<div class="col-md-6 col-lg-12 col-xl-6">
-							<div class="card">
-								<p class="b-600 mb-1">Пляжный волейбол</p>
-								
-								
-								<div class="level-wrap">
-									<div class="level-levelmark levelmark level-{{ $user->beach_level ?? '—' }}" @if($user->beach_level) style="{{ level_pill_style($user->beach_level, null) }}" @endif>
-										<div class="f-11">{{ __('levelscheme.rating_tile') }}</div>
-										<div class="f-22 l-13"><x-rating-text :user="$user" dir="beach" /><x-rating-badge :user="$user" dir="beach" /><x-rating-delta :user-id="$user->id" dir="beach" :tile-level="$user->beach_level" /></div>
-										<div class="f-11">{{ level_name($user->beach_level, $levelScope) }}</div>
-									</div>
-										
-									<div class="level-level">	
-										<ul class="list">
-											<li>
-												<span class="b-600">Зона игры:</span><br>
-												
-												
-												@if(!empty($user->beach_universal))
-												Универсал (2 и 4)
-												@elseif(!is_null($beachPrimary))
-												Основная: {{ $beachPrimary }}
-												@if(!empty($beachExtras))
-												; Доп.: {{ collect($beachExtras)->join(', ') }}
-												@endif
-												@else
-												—
-												@endif
-												
-											</li>
-										</ul>
-									</div>
+							<x-rating-card :user="$user" dir="beach" :scope="$levelScope">
+								<div class="rcard-row"><span class="rcard-lbl">Зона игры:</span>
+									@if(!empty($user->beach_universal))
+									Универсал (2 и 4)
+									@elseif(!is_null($beachPrimary))
+									Основная: {{ $beachPrimary }}@if(!empty($beachExtras)); Доп.: {{ collect($beachExtras)->join(', ') }}@endif
+									@else
+									—
+									@endif
 								</div>
-								<div class="vp-lvl-pend">
-									@include('user._rating_confirm_row', ['dir' => 'beach'])
-								</div>								
-							</div>
+							</x-rating-card>
 						</div>
 					</div>
 				</div>

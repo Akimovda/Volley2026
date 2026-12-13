@@ -1,4 +1,4 @@
-{{-- Единая пилюля уровня с рейтингом: «Ср · 3.00». Нет уровня — «!?». Подросток без подтверждения — часики + title.
+{{-- Единая пилюля уровня с рейтингом: «Ср · 3.00». Нет уровня — серая «Нет рейтинга». Подросток без подтверждения — часики + title.
       --}}
 @props(['user' => null, 'dir' => 'classic', 'scope' => 'standard', 'full' => false, 'level' => null, 'rating' => null])
 @php
@@ -24,5 +24,5 @@
     @endphp
     @if($__hint)<x-info-tip :text="$__hint">{!! $__pill !!}</x-info-tip>@else{!! $__pill !!}@endif
 @else
-    <span {{ $attributes->class(['levelmark', 'lvlpill', 'level-na']) }}>!?</span>
+    <span {{ $attributes->class(['levelmark', 'lvlpill', 'level-na']) }}>{{ __('levelscheme.no_rating') }}</span>
 @endif

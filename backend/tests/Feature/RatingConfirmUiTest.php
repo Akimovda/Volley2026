@@ -53,14 +53,14 @@ class RatingConfirmUiTest extends PgsqlTestCase
         $this->actingAs($admin)->post(route('users.confirm-level', $p), ['direction' => 'classic'])->assertRedirect();
         $this->assertSame('confirm', P::lastAdjustment($p->fresh(), 'classic')->action);
 
-        $date = now()->format('d.m.Y');
+        $date = now()->format('d.m');
         $html = $this->actingAs($admin)->get(route('users.show', $p))->assertOk()->getContent();
-        $this->assertStringContainsString('Подтверждён · ' . $date, $html);
+        $this->assertStringContainsString('Подтверждён ' . $date, $html);
         $this->assertStringNotContainsString('Подтвердить 4.50', $html);
-        // бейдж и строка «Подтверждён · дата» видят все
+        // бейдж и строка «Подтверждён дд.мм» видят все
         $other = $this->actingAs($this->adult())->get(route('users.show', $p))->getContent();
         $this->assertStringContainsString('class="rbadge"', $other);
-        $this->assertStringContainsString('Подтверждён · ' . $date, $other);
+        $this->assertStringContainsString('Подтверждён ' . $date, $other);
         $this->assertStringNotContainsString('vp-rating-pencil', $other);
     }
 

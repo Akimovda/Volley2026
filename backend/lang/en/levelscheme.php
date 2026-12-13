@@ -119,6 +119,8 @@ return [
     'how_confirm_text' => 'Play 5 matches in tournaments or rated games — your rating will be confirmed by games. Or ask an organizer you play with to confirm your level.',
     'verified_row' => 'Confirmed · :date',
     'verified_row_nodate' => 'Confirmed',
+    'verified_row_short' => 'Confirmed :date',
+    'no_rating' => 'No rating',
     'confirm_value_btn' => 'Confirm :value',
     'rating_confirmed_label' => 'Rating confirmed',
     'rating_confirmed_hint' => 'Turn on if you have seen the player in action and are sure of the rating',

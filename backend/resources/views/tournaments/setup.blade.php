@@ -1246,7 +1246,7 @@ $tourNumber = $seasonData
 									@if($pLevel)
 									<span class="levelmark levelmark--event level-{{ $pLevel }}">{{ level_name_short($pLevel, $levelScope) }}</span>
 									@else
-									<span class="levelmark levelmark--event level-na">!?</span>
+									<span class="levelmark levelmark--event level-na">{{ __('levelscheme.no_rating') }}</span>
 									@endif
 								</div>
 								@if($p->reg_position)

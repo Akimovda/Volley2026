@@ -8895,3 +8895,28 @@ body.dark .fgx-opt { color: #cacaca; }
 body.dark .fgx-opt:hover { background: rgba(231, 97, 45, 0.14); }
 body.dark .fgx-opt.is-sel { background: rgba(231, 97, 45, 0.22); color: #fff; }
 body.dark .fgx-flag { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+
+/* Карточка рейтинга на публичном профиле (x-rating-card, вариант B как на дашборде) */
+.rcard { padding: 1.2rem 1.6rem 1.2rem; border: 1px solid rgba(128,128,128,.28); border-radius: 1.4rem; height: 100%; display: flex; flex-direction: column; gap: .8rem; }
+.rcard-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.rcard-dir { font-weight: 600; display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }
+.rcard-val { display: inline-flex; align-items: center; gap: .6rem; flex: 0 0 auto; }
+.rcard-num { font-size: 3rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rcard-num .lvlpill-pend { width: 1.8rem; height: 1.8rem; margin-left: .4rem; vertical-align: baseline; }
+body.dark .rcard-num.level-5 { color: #CE93D8 !important; }
+.rcard-mid { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.rcard-mid .lvlpill { max-width: 100%; }
+.lvscale { display: flex; gap: .4rem; align-items: center; height: 1.2rem; }
+.lvscale-seg { flex: 1 1 0; height: .6rem; border-radius: .3rem; background: var(--seg, #888); opacity: .35; }
+.lvscale-seg.is-current { height: 1.2rem; opacity: 1; box-shadow: 0 0 0 .2rem rgba(255,255,255,.0), 0 0 0 .15rem var(--seg, #888); }
+.rcard-rows { display: flex; flex-direction: column; gap: .3rem; font-size: 1.4rem; }
+.rcard-lbl { opacity: .65; }
+.rcard-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; font-size: 1.2rem; opacity: .85; }
+.rcard-foot .pdash-howconf { font-size: 1.2rem; margin-top: 0; color: inherit; text-decoration: underline dotted; text-underline-offset: .2em; }
+body.dark .rcard-foot .pdash-howconf { color: inherit; }
+.rcard-foot .vp-rating-pencil { margin-left: auto; width: 2.4rem; height: 2.4rem; }
+.rcard-foot .vp-rating-pencil svg { width: 1.4rem; height: 1.4rem; }
+.user-level-value > .info-tip:first-child, .user-level-value > .rbadge { margin-right: .4rem; }
+body.dark .rcard-num.level-8 { color: #e8e8ee !important; }
+body.dark .lvscale-seg.is-current { box-shadow: 0 0 0 .15rem rgba(255,255,255,.55); }
+.rcard-mid .lvlpill { overflow-wrap: anywhere; }

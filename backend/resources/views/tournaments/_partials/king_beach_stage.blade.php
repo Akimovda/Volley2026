@@ -270,7 +270,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 									@if($kbLevel)
 									<span class="levelmark levelmark--event level-{{ $kbLevel }}">{{ level_name_short($kbLevel, $kbLevelScope) }}</span>
 									@else
-									<span class="levelmark levelmark--event level-na">!?</span>
+									<span class="levelmark levelmark--event level-na">{{ __('levelscheme.no_rating') }}</span>
 									@endif
 								</div>
 							</div>
@@ -330,7 +330,7 @@ $kbHasSpawnedDivisions = $stage->event->tournamentStages()
 													@if($kbLevel2)
 													<span class="levelmark levelmark--event level-{{ $kbLevel2 }}">{{ level_name_short($kbLevel2, $kbLevelScope) }}</span>
 													@else
-													<span class="levelmark levelmark--event level-na">!?</span>
+													<span class="levelmark levelmark--event level-na">{{ __('levelscheme.no_rating') }}</span>
 													@endif
 												</div>
 											</div>
