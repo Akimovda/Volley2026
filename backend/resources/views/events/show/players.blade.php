@@ -1149,7 +1149,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 				<div class="f-14">
 					@foreach($gMembers as $gm)
 					@if($loop->iteration === 5)<div class="pl-more"><div class="pl-more-in">@endif
-					@php $gu = $gm->user; $gn = $gu ? (trim(($gu->last_name ?? '') . ' ' . ($gu->first_name ?? '')) ?: $gu->name) : '?'; @endphp
+					@php $gu = $gm->user; $gn = $gu ? (trim(($gu->last_name ?? '') . ' ' . ($gu->first_name ?? '')) ?: $gu->name) : __('events.show_pl_deleted'); @endphp
 					<div>
 						@if($gu)<a href="{{ route('users.show', $gu->id) }}" class="blink">{{ $gn }}</a>@else{{ $gn }}@endif
 						@if($gm->role_code === 'captain') <span style="opacity:.6">· ©</span>@endif
@@ -1245,7 +1245,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 					$mColor  = $mLevel > 0 ? level_color($mLevel) : '#aaaaaa';
 					$mName   = trim(($mUser->last_name ?? '') . ' ' . ($mUser->first_name ?? '')) ?: ($mUser->name ?? '?');
 				@endphp
-				@if(!$mUser) @continue @endif
+				@if(!$mUser)<div class="d-flex fvc" style="gap:0.5rem;margin-bottom:0.3rem"><span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0">{{ $loop->iteration }}.</span><span class="text-muted">{{ __('events.show_pl_deleted') }}</span></div>@continue @endif
 				<div class="d-flex fvc" style="flex-wrap:wrap;gap:0.5rem;margin-bottom:0.3rem;">
 					<span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0;">{{ $loop->iteration }}.</span>
 					<a href="{{ route('users.show', $mUser) }}">
@@ -1328,7 +1328,7 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 						$mColor = $mLevel > 0 ? level_color($mLevel) : '#aaaaaa';
 						$mName  = trim(($mUser->last_name ?? '') . ' ' . ($mUser->first_name ?? '')) ?: ($mUser->name ?? '?');
 					@endphp
-					@if(!$mUser) @continue @endif
+					@if(!$mUser)<div class="d-flex fvc" style="gap:0.5rem;margin-bottom:0.3rem"><span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0">{{ $loop->iteration }}.</span><span class="text-muted">{{ __('events.show_pl_deleted') }}</span></div>@continue @endif
 					<div class="d-flex fvc" style="flex-wrap:wrap;gap:0.5rem;margin-bottom:0.3rem">
 						<span class="f-13 text-muted" style="width:16px;text-align:right;flex-shrink:0">{{ $loop->iteration }}.</span>
 						<a href="{{ route('users.show', $mUser) }}">

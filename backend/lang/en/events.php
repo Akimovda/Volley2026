@@ -1253,6 +1253,7 @@ return [
     'overview_col_regs'       => 'Registrations',
     'overview_btn_manage'     => 'Manage registrations',
     'player_quality'          => 'Average rating: :value',
+    'show_pl_deleted'         => 'Deleted player',
     'player_quality_tip'      => 'The average rating of registered players on the 1.00–7.00 scale. In mixed teams each woman counts one level lower if there are no more women than men. Players under 18 without confirmation count as at most 3.49. Players without a rating are left out of the average.',
 
     'sp_confirm_premium'    => '⏰ Confirm your participation in the Premium auto-booking by',
