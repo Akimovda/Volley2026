@@ -32,6 +32,9 @@ Schedule::call(function () {
 // onQueue() — как и остальные scheduled-джобы в этом файле — т.е. в default).
 Schedule::job(new QueueHeartbeatJob())->everyFiveMinutes();
 
+// Запуск запланированных рассылок админки (status=scheduled, scheduled_at наступил, не старше суток)
+Schedule::command('broadcasts:launch-due')->everyMinute()->withoutOverlapping(10);
+
 Schedule::command('premium:expire')->hourly();
 
 // Premium: напоминания об окончании подписки (год/квартал — за 30 и 7 дней, месяц — за 7 и 1, пробный — за 1).

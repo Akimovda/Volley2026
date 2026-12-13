@@ -84,6 +84,11 @@ return [
     'minors_done_revoked' => 'Одобрение отозвано — новые записи закрыты.',
     'minors_done_confirmed' => 'Уровень подтверждён.',
     'minors_menu' => 'Подростки',
+    'confirm_notif_title' => 'Рейтинг подтверждён',
+    'confirm_notif_body' => 'Ваш рейтинг по :direction волейболу подтверждён организатором :name: :rating.',
+    'dir_classic_adj' => 'классическому',
+    'dir_beach_adj' => 'пляжному',
+
     'minors_title' => 'Подростки',
     'minors_wait_empty' => 'Нет подростков, ожидающих решения.',
     'minors_approved_empty' => 'Одобренных подростков пока нет.',

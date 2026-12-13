@@ -72,34 +72,9 @@
                 </div>
             @endforeach
 
-            <style>.ra-actions .btn{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:1rem;margin:0;text-transform:none}.ra-actions .btn-secondary{padding:calc(1rem - 2px)}.ra-actions form{margin:0}</style>
-            @foreach ($adults as $row)
-                @php
-                    $u = $row->user;
-                    $__lv = (int) ($u->{$row->direction . '_level'} ?? 0);
-                    $__declared = number_format((float) $row->rating, 2, '.', '');
-                @endphp
-                <div class="card mb-1">
-                    <div class="b-600" style="overflow-wrap:anywhere">
-                        <a href="{{ route('users.show', $u->id) }}">{{ trim($u->last_name.' '.$u->first_name) }}</a>
-                    </div>
-                    <div class="f-14 mt-1" style="overflow-wrap:anywhere">
-                        {{ __('levelscheme.dir_' . $row->direction) }} · {{ __('levelscheme.adults_row_declared', ['value' => $__declared, 'level' => $__lv ? level_name($__lv) : '—']) }}
-                    </div>
-                    <div class="f-12 mt-1" style="opacity:.65">{{ __('levelscheme.adults_row_counted', ['value' => number_format($row->effective, 2, '.', '')]) }}</div>
-                    <div class="mt-2 ra-actions" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-                        @can('edit-player-levels', $u)
-                        <form method="POST" action="{{ route('org.minors.confirm_level') }}">@csrf
-                            <input type="hidden" name="user_id" value="{{ $u->id }}">
-                            <input type="hidden" name="direction" value="{{ $row->direction }}">
-                            <button type="submit" class="btn btn-small">{{ __('levelscheme.adults_btn_confirm', ['value' => $__declared]) }}</button></form>
-                        <a href="{{ url('/profile/complete?user_id=' . $u->id) }}" class="btn btn-secondary btn-small">{{ __('levelscheme.adults_btn_edit') }}</a>
-                        @endcan
-                    </div>
-                </div>
-            @endforeach
+            <div class="f-14 mt-2" style="opacity:.85">{{ __('orgratings.minors_link') }} <a href="{{ route('org.ratings') }}" class="btn btn-small btn-secondary">{{ __('orgratings.minors_link_btn') }}</a></div>
 
-            @if ($requests->isEmpty() && $levels->isEmpty() && $adults->isEmpty())
+            @if ($requests->isEmpty() && $levels->isEmpty())
                 <div class="f-14" style="opacity:.7">{{ __('levelscheme.minors_wait_empty') }}</div>
             @endif
         </div>

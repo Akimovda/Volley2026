@@ -341,7 +341,7 @@ class PlayerRatingService
             'value' => $user->{$d . '_rating_confirmed_value'} !== null ? (float) $user->{$d . '_rating_confirmed_value'} : null,
         ];
 
-        return DB::transaction(function () use ($user, $d, $actor, $r, $confBefore) {
+        $logId = DB::transaction(function () use ($user, $d, $actor, $r, $confBefore) {
             $user->{$d . '_rating_confirmed_at'} = now();
             $user->{$d . '_rating_confirmed_by'} = $actor->id;
             $user->{$d . '_rating_confirmed_value'} = $r;
@@ -351,6 +351,32 @@ class PlayerRatingService
                 'confirmed_before' => $confBefore, 'confirmed_after' => ['at' => 'yes', 'by' => $actor->id],
             ]);
         });
+
+        // игроку — только in-app, без мессенджеров и push (решение владельца 13.12); себе (админ) не шлём
+        if ((int) $actor->id !== (int) $user->id) {
+            self::notifyConfirmed($user, $d, $actor);
+        }
+
+        return $logId;
+    }
+
+    /** In-app уведомление «Организатор {имя} подтвердил ваш рейтинг ({направление})». */
+    private static function notifyConfirmed(User $user, string $d, User $actor): void
+    {
+        try {
+            $loc = $user->locale === 'en' ? 'en' : 'ru';
+            $name = trim($actor->first_name . ' ' . $actor->last_name) ?: (string) $actor->name;
+            app(UserNotificationService::class)->create(
+                userId: (int) $user->id,
+                type: 'rating_confirmed',
+                title: __('levelscheme.confirm_notif_title', [], $loc),
+                body: __('levelscheme.confirm_notif_body', ['name' => $name, 'direction' => __('levelscheme.dir_' . $d . '_adj', [], $loc), 'rating' => number_format((float) self::rating($user, $d), 2, '.', '')], $loc),
+                payload: ['direction' => $d, 'actor_id' => (int) $actor->id],
+                channels: ['in_app'],
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     // ───────────────────────── объединение учёток ─────────────────────────
@@ -537,10 +563,19 @@ class PlayerRatingService
         return !$newer;
     }
 
+    /** Организатор может отменить своё подтверждение в течение 15 минут («Отменить» на /org/ratings). */
+    private static function isOwnFreshConfirm(int $adjustmentId, User $actor): bool
+    {
+        $adj = DB::table('player_rating_adjustments')->where('id', $adjustmentId)->first();
+
+        return $adj && $adj->action === 'confirm' && (int) $adj->set_by === (int) $actor->id
+            && \Illuminate\Support\Carbon::parse($adj->created_at)->gte(now()->subMinutes(15));
+    }
+
     /** Откат админом: возвращает рейтинг (и подтверждение) как было, пишет отдельную строку с revert_of_id. */
     public static function revert(int $adjustmentId, User $admin): int
     {
-        if (!$admin->isAdmin()) {
+        if (!$admin->isAdmin() && !self::isOwnFreshConfirm($adjustmentId, $admin)) {
             self::bad('Откатывать может только админ.');
         }
 

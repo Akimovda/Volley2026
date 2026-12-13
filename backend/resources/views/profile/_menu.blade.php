@@ -203,6 +203,12 @@
                 <a href="{{ route('org.minors') }}" class="menu-item {{ $activeMenu === 'org_minors' ? 'active' : '' }}">
                     <span class="menu-text"><x-ico name="users" /> {{ __('levelscheme.minors_menu') }}@if($__mp > 0) <span class="badge badge-sm">{{ $__mp }}</span>@endif</span>
                 </a>
+                @if(\App\Services\RatingAdjustAccess::organizerIds($menuUser))
+                @php $__or = \App\Services\OrgRatingsService::countCached($menuUser); @endphp
+                <a href="{{ route('org.ratings') }}" class="menu-item {{ $activeMenu === 'org_ratings' ? 'active' : '' }}">
+                    <span class="menu-text"><x-ico name="check" /> {{ __('orgratings.menu') }}@if($__or > 0) <span class="badge badge-sm">{{ $__or }}</span>@endif</span>
+                </a>
+                @endif
                 {{-- 2. Панель арендатора — только для арендодателей кортов --}}
                 @if($menuUser->is_club_manager && $menuUser->ownedLocations()->exists())
                 <a href="{{ route('club.analytics.index') }}"

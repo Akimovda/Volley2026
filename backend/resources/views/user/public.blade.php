@@ -340,7 +340,7 @@ body.dark .lv-vote-btn { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
                 {{-- Skills --}}
 				@can('edit-player-levels', $user)@include('user._rating_journal')@endcan
 				<div class="ramka">  	
-					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> Навыки в волейболе <x-rating-info-button /></h2>
+					<h2 class="-mt-05 h2-ico"><x-ico name="ball" size="1.2em" /> {{ $isSelf ? __('profile.rating_block_self') : __('profile.rating_block_other') }} <x-rating-info-button /></h2>
 					<div class="row">
 						<div class="col-md-6 col-lg-12 col-xl-6">
 							<x-rating-card :user="$user" dir="classic" :scope="$levelScope">

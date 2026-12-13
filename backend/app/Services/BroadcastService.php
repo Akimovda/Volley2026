@@ -87,7 +87,10 @@ final class BroadcastService
         $channels = $this->decodeJsonArray($broadcast->channels_json);
         $channels = !empty($channels) ? $channels : ['in_app'];
 
-        $users = $this->resolveUsers($filters);
+        // Адресная рассылка (только админ, задаётся напрямую в meta, формой не редактируется): аудитория = фильтры И эти id.
+        $meta = $this->decodeJsonObject($broadcast->meta);
+        $onlyIds = array_key_exists('audience_user_ids', $meta) ? array_values(array_unique(array_map('intval', (array) $meta['audience_user_ids']))) : null;
+        $users = $this->resolveUsers($filters, $onlyIds);
 
         DB::table('broadcasts')
             ->where('id', $broadcastId)
@@ -191,11 +194,14 @@ final class BroadcastService
         ];
     }
 
-    private function resolveUsers(array $filters): Collection
+    private function resolveUsers(array $filters, ?array $onlyIds = null): Collection
     {
-        return $this->resolveUsersQuery($filters)
-            ->orderBy('id')
-            ->get();
+        $q = $this->resolveUsersQuery($filters);
+        if ($onlyIds !== null) {
+            $q->whereIn('users.id', $onlyIds ?: [0]);
+        }
+
+        return $q->orderBy('id')->get();
     }
 
     private function resolveUsersQuery(array $filters): Builder

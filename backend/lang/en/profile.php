@@ -1163,6 +1163,8 @@ return [
     'wst_f_show_legend' => 'Legend under the timeline (colors and price by interval)',
     'wst_f_confirm_step' => 'First select the time and show “Total”, then a “Book” button',
     'wst_f_book_button_text' => 'Confirm button text',
+    'rating_block_self' => 'Your rating',
+    'rating_block_other' => 'Player rating',
     'lv_title' => 'Level rated by players',
     'lv_note' => 'Does not affect the rating',
     'lv_my' => 'Your rating',
