@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MatchAdvancedStatsService
 {
-    private const CACHE_VERSION = 'v7';
+    private const CACHE_VERSION = 'v8';
 
     /** Версия шаблона PDF — повышать при правке matches/stats_pdf и его partial'ов (кэш PDF на диске). */
     private const PDF_TEMPLATE_VERSION = 't8';
