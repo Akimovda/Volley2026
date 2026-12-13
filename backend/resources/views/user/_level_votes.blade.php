@@ -9,9 +9,12 @@
 	];
 @endphp
 <div class="ramka">
-	<h2 class="-mt-05 h2-ico"><x-ico name="chart" size="1.2em" /> {{ __('profile.lv_title') }}</h2>
-	<p class="f-14 mb-1" style="opacity:.7">{{ __('profile.lv_note') }}</p>
-	<div class="row">
+	{{-- Свёрнут по умолчанию, состояние не запоминаем: виден заголовок с подписью и стрелка --}}
+	<details class="lvv-det">
+		<summary class="lvv-sum">
+			<span class="lvv-sum-t"><h2 class="-mt-05 h2-ico lvv-h"><x-ico name="chart" size="1.2em" /> {{ __('profile.lv_title') }}</h2><small class="f-14" style="opacity:.7">{{ __('profile.lv_note') }}</small></span>
+		</summary>
+	<div class="row mt-1">
 		@foreach($__lvDirs as $__dk => $__d)
 			@php
 				$__avg = $__d['avg'];
@@ -70,4 +73,5 @@
 			</div>
 		@endforeach
 	</div>
+	</details>
 </div>

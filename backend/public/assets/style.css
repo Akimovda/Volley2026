@@ -8921,3 +8921,11 @@ body.dark .rcard-num.level-8 { color: #e8e8ee !important; }
 body.dark .lvscale-seg { border-color: rgba(255,255,255,.25); }
 body.dark .lvscale-seg.is-current { border-color: rgba(255,255,255,.75); }
 .rcard-mid .lvlpill { overflow-wrap: anywhere; }
+
+/* «Оценка уровня игроками» на публичном профиле — раскрывающийся блок (по умолчанию свёрнут) */
+.lvv-sum { display: flex; align-items: center; gap: 1.2rem; min-height: 4.4rem; cursor: pointer; list-style: none; }
+.lvv-sum::-webkit-details-marker { display: none; }
+.lvv-sum::after { content: '⌄'; margin-left: auto; font-size: 2.4rem; line-height: 1; opacity: .6; transition: transform .2s; }
+.lvv-det[open] > .lvv-sum::after { transform: rotate(180deg); }
+.lvv-sum-t { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.lvv-h { margin-bottom: .4rem; }
