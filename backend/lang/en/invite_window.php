@@ -2,6 +2,7 @@
 
 return [
     'title'        => 'Invite players',
+    'link'         => 'Invite players',
     'game_line'    => 'Game: :title, :date, :time',
     'search_ph'    => 'Search by name or surname',
     'radius'       => 'Radius from the venue: :n km',

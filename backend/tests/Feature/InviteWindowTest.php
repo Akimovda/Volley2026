@@ -153,6 +153,13 @@ class InviteWindowTest extends PgsqlTestCase
         DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $u->id, 'status' => 'confirmed', 'position' => 'outside', 'created_at' => now(), 'updated_at' => now()]);
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/events/' . $occ->event_id . '?occurrence=' . $occ->id)->assertOk()->getContent();
         $this->assertStringContainsString('id="invite-player-form"', $html);
+        // ссылка «+ Пригласить игроков» в шапке списка игроков, окно — fancybox inline; блока на странице нет
+        $this->assertStringContainsString('data-src="#invite-modal"', $html);
+        $this->assertStringContainsString('id="invite-modal"', $html);
+        $this->assertStringNotContainsString('id="invite-players-block"', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="invite-open-link"[^>]*display:none/', $html);
+        // скрипт окна не зависит от jQuery (он подключается в конце страницы)
+        $this->assertStringNotContainsString('window.jQuery', substr($html, (int) strpos($html, 'id="invite-player-form"'), 20000));
         $this->assertStringContainsString('Найти игрока по имени или фамилии', $html);
         $this->assertStringContainsString('Радиус от площадки: 15 км', $html);
 
@@ -168,6 +175,26 @@ class InviteWindowTest extends PgsqlTestCase
         $settings = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/profile/settings')->getContent();
         $this->assertStringNotContainsStringIgnoringCase('геопозиц', $settings);
         $this->assertStringNotContainsString('geo_sharing', $settings);
+    }
+
+    public function test_organizer_staff_can_invite_without_registration(): void
+    {
+        [$occ] = $this->game();
+        $event = $occ->event;
+        $staff = $this->user();
+        $other = $this->user();
+        $this->assertFalse(InviteCandidatesService::canInvite($staff, $event, $occ));
+        DB::table('organizer_staff')->insert(['organizer_id' => $event->organizer_id, 'staff_user_id' => $staff->id, 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertTrue(InviteCandidatesService::canInvite($staff, $event, $occ));
+        $this->assertFalse(InviteCandidatesService::canInvite($other, $event, $occ));
+    }
+
+    public function test_invite_link_hidden_until_registered(): void
+    {
+        [$occ] = $this->game();
+        $u = $this->user();
+        $html = $this->actingAs($u)->get('/events/' . $occ->event_id . '?occurrence=' . $occ->id)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/id="invite-open-link"[^>]*display:none/', $html);
     }
 
     private function geo(User $u, float $lat, float $lng, $at = null): void

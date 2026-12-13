@@ -31,7 +31,12 @@ class InviteCandidatesService
             return true;
         }
 
-        return DB::table('event_trainers')->where('event_id', $event->id)->where('user_id', $user->id)->exists();
+        if (DB::table('event_trainers')->where('event_id', $event->id)->where('user_id', $user->id)->exists()) {
+            return true;
+        }
+
+        // стафф организатора мероприятия (organizer_staff)
+        return DB::table('organizer_staff')->where('organizer_id', (int) $event->organizer_id)->where('staff_user_id', (int) $user->id)->exists();
     }
 
     public static function isRegistered(User $user, EventOccurrence $occ): bool

@@ -528,8 +528,8 @@ function updateJoinBlock(data) {
     }
 
     // Показываем блок приглашений
-    const inviteBlock = document.getElementById('invite-players-block');
-    if (inviteBlock) inviteBlock.style.display = '';
+    const inviteLink = document.getElementById('invite-open-link');
+    if (inviteLink) inviteLink.style.display = '';
 
     // Обновляем статус-бар
     updatePlayers();

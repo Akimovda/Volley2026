@@ -922,7 +922,12 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 		}
 		@endphp
 	
-		<div class="ramka" id="invite-players-block" style="z-index:5;display:{{ ($isRegistered || \App\Services\InviteCandidatesService::isManager(auth()->user(), $event)) ? '' : 'none' }}">
+		@php
+			$canInviteLink = true;
+			$inviteLinkVisible = $isRegistered || \App\Services\InviteCandidatesService::isManager(auth()->user(), $event);
+		@endphp
+		{{-- Окно приглашения (fancybox inline); открывается ссылкой «+ Пригласить игроков» в шапке списка игроков --}}
+		<div id="invite-modal" style="display:none;width:100%;max-width:56rem">
 			<h2 class="-mt-05">{{ __('invite_window.title') }}</h2>
 
 			{{-- Радио-переключатель типа приглашения --}}
@@ -952,10 +957,6 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 						<span class="badge badge-sm" style="font-size:1.3rem;padding:.5rem 1.1rem">{{ $iuName }}</span>
 						@endforeach
 					</div>
-				</div>
-				@else
-				<div class="text-muted small mb-2">
-					{{ __('events.show_pl_invite_game_hint') }}
 				</div>
 				@endif
 				@include('events.show._invite_window')
@@ -1069,10 +1070,18 @@ $showWaitlistViewer = !$isTournament && !$isTeamGameWl && !$eventStarted && $wai
 		{{-- ===============================
 		СПИСОК ИГРОКОВ
 		=============================== --}}
+		@if(!$showParticipants && !empty($canInviteLink))
+		<div class="ramka pl-head">@include('events.show._invite_link', ['visible' => $inviteLinkVisible])</div>
+		@endif
 		@if($showParticipants)
 		
 		<div class="ramka">
-			<h2 class="-mt-05">{{ ($event->format === 'tournament' && !$isIndividualTournament) ? __('events.show_pl_list_h2_tournament') : __('events.show_pl_list_h2') }}</h2>
+			<div class="pl-head">
+				<h2 class="-mt-05">{{ ($event->format === 'tournament' && !$isIndividualTournament) ? __('events.show_pl_list_h2_tournament') : __('events.show_pl_list_h2') }}</h2>
+				@if(!empty($canInviteLink))
+				@include('events.show._invite_link', ['visible' => $inviteLinkVisible])
+				@endif
+			</div>
 			<style>
 				/* команды: первые 4 игрока, остальные раскрываются — при наведении (мышь) или по нажатию (телефон, приложение) */
 				.pl-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
