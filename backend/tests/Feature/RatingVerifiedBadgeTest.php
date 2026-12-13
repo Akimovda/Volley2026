@@ -18,7 +18,7 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
         return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => now()->subYears(30)->toDateString()], $a));
     }
 
-    /** Единое определение: организатор/админ, подтверждение при запуске, 5+ матчей — подтверждён; самоподтверждение, самооценка выше подтверждённого, самооценка без игр — нет */
+    /** Единое определение: организатор/админ и 5+ матчей — подтверждён; отметка запуска (confirmed_by пуст) — НЕ подтверждение; самоподтверждение, самооценка выше подтверждённого, самооценка без игр — нет */
     public function test_confirmed_is_one_definition_for_all_sources(): void
     {
         $admin = $this->makeUser(['role' => 'admin']);
@@ -28,9 +28,12 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
         $this->assertTrue(P::isConfirmed($byOrg, 'classic'));
         $this->assertNotNull(P::confirmedAt($byOrg, 'classic'));
 
-        // подтверждение при запуске (confirmed_by пуст, подтверждённое значение = рейтингу) — подтверждён
-        $mass = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 0, 'classic_rating_confirmed_value' => 4.00, 'classic_rating_confirmed_at' => now()]);
-        $this->assertTrue(P::isConfirmed($mass, 'classic'));
+        // отметка запуска (confirmed_by пуст, игр нет) — не подтверждение; по направлению независимо (пляж 5+ игр — только пляж)
+        $mass = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 0, 'classic_rating_confirmed_value' => 4.00, 'classic_rating_confirmed_at' => now(),
+            'beach_rating' => 3.50, 'beach_rating_games' => 6]);
+        $this->assertFalse(P::isConfirmed($mass, 'classic'));
+        $this->assertNull(P::confirmedAt($mass, 'classic'));
+        $this->assertTrue(P::isConfirmed($mass, 'beach'));
         // 5+ матчей — подтверждён играми (даты подтверждения нет)
         $games = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 9]);
         $this->assertTrue(P::isConfirmed($games, 'classic'));

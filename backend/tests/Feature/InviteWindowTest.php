@@ -294,10 +294,11 @@ class InviteWindowTest extends PgsqlTestCase
         $selfConf = $this->user(['city_id' => $cityId, 'classic_rating_games' => 0, 'classic_rating_confirmed_at' => now(), 'classic_rating_confirmed_value' => 3.00]);
         DB::table('users')->where('id', $selfConf->id)->update(['classic_rating_confirmed_by' => $selfConf->id]);                // самоподтверждение
         $ids = $this->ids($svc->candidates($occ->event, $occ, $inviter, 15));
-        foreach ([$byOrg, $launch, $games] as $u) {
+        foreach ([$byOrg, $games] as $u) {
             $this->assertContains($u->id, $ids, 'подтверждён: ' . $u->last_name);
         }
         $this->assertNotContains($few->id, $ids);
+        $this->assertNotContains($launch->id, $ids, 'отметка запуска — не подтверждение');
         $this->assertNotContains($selfConf->id, $ids);
     }
 
