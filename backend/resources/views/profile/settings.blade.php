@@ -660,7 +660,6 @@
                             <li>{{ __('profile.notif_vk_step_2') }}</li>
                             <li>{{ __('profile.notif_vk_step_3') }}</li>
                             <li>{{ __('profile.notif_vk_step_4') }}</li>
-                            <li>{{ __('profile.notif_vk_step_5') }}</li>
                         </ul>
                         <a style="word-break: break-all" id="connect-vk-link" href="#" target="_blank" rel="noopener" class="f-16 b-600"></a>
                         <div id="connect-vk-command-box" class="mt-1 hidden">

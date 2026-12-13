@@ -43,10 +43,26 @@ class VkNotifyBindingController extends Controller
 
         return response()->json([
             'ok' => true,
-            'link' => $vkBotLink,
+            'link' => self::refLink($vkBotLink, $command),
             'command' => $command,
             'expires_in' => 900,
         ]);
+    }
+
+    /**
+     * Ссылка с ref: https://vk.me/club<id>?ref=notify_<токен>&ref_source=site — VK передаёт ref боту в message_new.
+     * Из VK_BOT_LINK вида vk.com/im/convo/-<id> берём id сообщества; vk.me/... используем как есть; иначе — ссылка без ref.
+     */
+    public static function refLink(string $botLink, string $command): string
+    {
+        $base = null;
+        if (preg_match('#^https?://vk\.me/[A-Za-z0-9_.]+#i', $botLink, $m)) {
+            $base = $m[0];
+        } elseif (preg_match('#-(\d+)#', $botLink, $m)) {
+            $base = 'https://vk.me/club' . $m[1];
+        }
+
+        return $base ? $base . '?ref=' . $command . '&ref_source=site' : $botLink;
     }
 
     public function disconnect(Request $request)

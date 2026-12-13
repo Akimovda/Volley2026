@@ -74,4 +74,12 @@ class NotifyPromptTest extends PgsqlTestCase
         $html = $this->actingAs($this->player(['max_chat_id' => '9', 'max_notifications_enabled' => true]))->get('/profile')->assertOk()->getContent();
         $this->assertStringNotContainsString('id="vpn-card"', $html);
     }
+
+    public function test_vk_ref_link_built_from_bot_link(): void
+    {
+        $c = \App\Http\Controllers\VkNotifyBindingController::class;
+        $this->assertSame('https://vk.me/club163963992?ref=notify_abc&ref_source=site', $c::refLink('https://vk.com/im/convo/-163963992', 'notify_abc'));
+        $this->assertSame('https://vk.me/volleybot?ref=notify_abc&ref_source=site', $c::refLink('https://vk.me/volleybot', 'notify_abc'));
+        $this->assertSame('https://example.org/x', $c::refLink('https://example.org/x', 'notify_abc'));
+    }
 }

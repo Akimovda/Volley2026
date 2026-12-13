@@ -220,11 +220,11 @@ return [
     'notif_max_step_4' => 'After that, personal notifications will be connected automatically',
 
     'notif_vk_step_1' => 'Click the link below',
-    'notif_vk_step_2' => 'Open a personal chat with the VK bot',
-    'notif_vk_step_3' => 'The command is already copied to the clipboard',
-    'notif_vk_step_4' => 'Just paste it into the chat and send',
+    'notif_vk_step_2' => 'A personal chat with the VK bot will open',
+    'notif_vk_step_3' => 'Tap “Start” or the button at the bottom of the chat',
+    'notif_vk_step_4' => 'Done — personal notifications will be connected automatically',
     'notif_vk_step_5' => 'After that, personal notifications will be connected automatically',
-    'notif_vk_command_label' => 'Bot command (copied to clipboard):',
+    'notif_vk_command_label' => 'Bot did not reply? Send it this (copied to clipboard):',
 
     'notif_org_label'  => 'Notifications about player sign-ups',
     'notif_org_lead'   => 'A notification on the site and in the app, plus a personal message from our bot via Telegram, VK or MAX (if connected), every time someone signs up or cancels for your events. The organizer\'s assistants get the same notifications.',
