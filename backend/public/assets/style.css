@@ -8933,7 +8933,7 @@ body.dark .info-tip--hover .info-tip-content { background: #2b2c3d; color: #e8e8
 .radar-wrap { flex: 0 0 auto; }
 .radar-wrap[hidden] { display: none !important; }
 #nearbyFeed .nearby-empty { padding: 2.4rem 1.6rem; text-align: center; opacity: .75; }
-#nearbyFeed .nearby-km { margin-top: .2rem; opacity: .7; }
+#nearbyFeed .nearby-km { white-space: nowrap; opacity: .7; }
 /* вариант A: на экранах уже 420px «скрыть фото» уходит в окно «Фильтры», радар встаёт на её место */
 .filter-photos-row { display: none; }
 @media (max-width: 419px) {

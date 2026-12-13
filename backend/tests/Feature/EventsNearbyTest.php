@@ -20,7 +20,7 @@ class EventsNearbyTest extends PgsqlTestCase
 
     public function test_sorted_by_distance_radius_and_rounded_km_label(): void
     {
-        $this->gameAt(55.80, 37.62, 'ДалекоЧутьЧуть', 10);   // ~5.6 км, но раньше по времени
+        $this->gameAt(55.80, 37.62, 'ДалекоЧутьЧуть', 10);   // ~5.6 км → «~10», раньше по времени
         $this->gameAt(55.76, 37.62, 'БлизкоВсего', 50);      // ~1.1 км
         $this->gameAt(56.20, 37.62, 'Средне', 20);           // ~50 км (на границе или чуть дальше)
         $this->gameAt(57.50, 37.62, 'ОченьДалеко', 20);      // ~195 км — вне радиуса
@@ -30,7 +30,7 @@ class EventsNearbyTest extends PgsqlTestCase
         $res = $this->actingAs($viewer)->postJson(route('events.nearby'), ['lat' => 55.7512, 'lng' => 37.6184]);
 
         $res->assertOk()->assertJson(['ok' => true]);
-        $html = $res->json('html');
+        $html = str_replace("\u{a0}", ' ', $res->json('html'));
         $this->assertStringContainsString('БлизкоВсего', $html);
         $this->assertStringContainsString('ДалекоЧутьЧуть', $html);
         $this->assertStringNotContainsString('ОченьДалеко', $html);
@@ -39,7 +39,7 @@ class EventsNearbyTest extends PgsqlTestCase
         $this->assertLessThan(strpos($html, 'ДалекоЧутьЧуть'), strpos($html, 'БлизкоВсего'));
         // подписи «~N км» (округление: до 2 → «~2», до 5 шаг 1 …)
         $this->assertStringContainsString('~2 км', $html);
-        $this->assertStringContainsString('~6 км', $html);
+        $this->assertStringContainsString('~10 км', $html);
         $this->assertSame('no-store, private', $res->headers->get('Cache-Control'));
     }
 
