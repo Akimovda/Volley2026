@@ -24,7 +24,6 @@ class OrgMinorsController extends Controller
         $requests = Approval::query()->with(['user', 'requestedEvent'])
             ->whereIn('organizer_id', $orgIds)->where('status', Approval::PENDING)->orderBy('updated_at', 'desc')->get();
         $levels = MinorsAccessService::unconfirmedLevels($orgIds);
-        $adults = MinorsAccessService::unconfirmedAdultLevels($orgIds);
         $approved = Approval::query()->with('user')
             ->whereIn('organizer_id', $orgIds)->where('status', Approval::APPROVED)->orderBy('decided_at', 'desc')->get();
 
@@ -32,8 +31,7 @@ class OrgMinorsController extends Controller
             'requests' => $requests,
             'levels' => $levels,
             'approved' => $approved,
-            'adults' => $adults,
-            'waitCount' => $requests->count() + $levels->count() + $adults->count(),
+            'waitCount' => $requests->count() + $levels->count(),
         ]);
     }
 

@@ -84,6 +84,9 @@ return [
     'minors_done_revoked' => 'Одобрение отозвано — новые записи закрыты.',
     'minors_done_confirmed' => 'Уровень подтверждён.',
     'minors_menu' => 'Подростки',
+    'confirm_notif_title' => 'Рейтинг подтверждён',
+    'confirm_notif_body' => 'Организатор :name подтвердил ваш рейтинг (:direction).',
+
     'minors_title' => 'Подростки',
     'minors_wait_empty' => 'Нет подростков, ожидающих решения.',
     'minors_approved_empty' => 'Одобренных подростков пока нет.',

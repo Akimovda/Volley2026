@@ -84,6 +84,9 @@ return [
     'minors_done_revoked' => 'Approval revoked — new sign-ups are closed.',
     'minors_done_confirmed' => 'Level confirmed.',
     'minors_menu' => 'Teenagers',
+    'confirm_notif_title' => 'Rating confirmed',
+    'confirm_notif_body' => ':name confirmed your :direction rating.',
+
     'minors_title' => 'Teenagers',
     'minors_wait_empty' => 'No teenagers awaiting a decision.',
     'minors_approved_empty' => 'No approved teenagers yet.',

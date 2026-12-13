@@ -294,7 +294,7 @@ class MinorsAccessService
         }
         $reqs = Approval::query()->whereIn('organizer_id', $ids)->where('status', Approval::PENDING)->count();
 
-        return $reqs + self::unconfirmedLevels($ids)->count() + self::unconfirmedAdultLevels($ids)->count();
+        return $reqs + self::unconfirmedLevels($ids)->count();
     }
 
     /**

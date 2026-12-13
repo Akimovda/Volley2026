@@ -157,21 +157,14 @@ class ReliableAdmissionTest extends PgsqlTestCase
         }
     }
 
-    public function test_org_list_shows_unconfirmed_adults_and_confirm_clears_it(): void
+    public function test_org_minors_confirm_level_post_still_confirms_adult(): void
     {
         $player = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
-        $org = $this->flaggedOrganizerFor($player, ['event' => ['stats_rated' => true]]); // с правом; игрок записан на его рейтинговую игру
-        $html = $this->actingAs($org)->get('/org/minors')->assertOk()->getContent();
-        $this->assertStringContainsString('Пока не подтверждено', $html);
-        $this->assertStringContainsString('заявлено 5.00', $html);
-        $this->assertStringContainsString('Подтвердить 5.00', $html);
-        $this->assertStringContainsString('profile/complete?user_id=' . $player->id, $html);
-        $this->assertStringContainsString('3.00', $html);
+        $org = $this->flaggedOrganizerFor($player, ['event' => ['stats_rated' => true]]);
         $this->actingAs($org)->post('/org/minors/confirm-level', ['user_id' => $player->id, 'direction' => 'classic'])->assertRedirect();
         $player->refresh();
         $this->assertSame(5.00, (float) $player->classic_rating_confirmed_value);
         $this->assertSame(5.00, P::effectiveRating($player, 'classic'));
-        $this->assertStringNotContainsString('Пока не подтверждено', $this->actingAs($org)->get('/org/minors')->getContent());
     }
 
     public function test_waiting_list_only_for_rated_events(): void
@@ -180,21 +173,18 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $p1 = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
         $org1 = $this->flaggedOrganizerFor($p1);
         $this->assertSame(0, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org1->id])->count());
-        $html = $this->actingAs($org1)->get('/org/minors')->assertOk()->getContent();
-        $this->assertStringNotContainsString('Пока не подтверждено', $html);
         $this->assertSame(0, \App\Services\MinorsAccessService::pendingCount($org1));
 
         // рейтинговая игра (stats_rated) — запрос есть
         $p2 = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
         $org2 = $this->flaggedOrganizerFor($p2, ['event' => ['stats_rated' => true, 'collect_stats' => true]]);
         $this->assertSame(1, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org2->id])->count());
-        $this->assertStringContainsString('Пока не подтверждено', $this->actingAs($org2)->get('/org/minors')->getContent());
 
         // турнир — запрос есть
         $p3 = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
         $org3 = $this->flaggedOrganizerFor($p3, ['event' => ['format' => 'tournament']]);
         $this->assertSame(1, \App\Services\MinorsAccessService::unconfirmedAdultLevels([$org3->id])->count());
-        $this->assertSame(1, \App\Services\MinorsAccessService::pendingCount($org3));
+        $this->assertSame(0, \App\Services\MinorsAccessService::pendingCount($org3)); // взрослые — на /org/ratings, не в бейдже «Подростки»
     }
 
     public function test_organizer_without_right_cannot_confirm(): void
