@@ -290,6 +290,8 @@ Route::get('/logout', fn () => redirect('/'));
 			->name('profile.max.generate_link');
 		Route::post('/profile/max/disconnect', [\App\Http\Controllers\MaxBindingController::class, 'disconnect'])
 			->name('profile.max.disconnect');
+		Route::post('/profile/notify-prompt/dismiss', [\App\Http\Controllers\NotifyPromptController::class, 'dismiss'])
+			->name('profile.notify_prompt.dismiss');
 	});
 
 	/*

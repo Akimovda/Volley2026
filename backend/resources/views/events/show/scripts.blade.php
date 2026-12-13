@@ -515,6 +515,18 @@ function updateJoinBlock(data) {
 
     block.innerHTML = html;
 
+    // Строка «Подключите MAX или Telegram» (сервер присылает не чаще раза в 7 дней; скрипты внутри HTML вставляем вручную)
+    if (data.notify_line_html) {
+        const holder = document.createElement('div');
+        holder.innerHTML = data.notify_line_html;
+        holder.querySelectorAll('script').forEach(function (old) {
+            const s = document.createElement('script');
+            if (old.src) { s.src = old.src; s.defer = true; } else { s.textContent = old.textContent; }
+            old.replaceWith(s);
+        });
+        block.appendChild(holder);
+    }
+
     // Показываем блок приглашений
     const inviteBlock = document.getElementById('invite-players-block');
     if (inviteBlock) inviteBlock.style.display = '';

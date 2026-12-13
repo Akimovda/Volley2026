@@ -270,6 +270,21 @@ class EventRegistrationController extends Controller
         }
     }
 
+    /** Строка «Подключите MAX или Telegram» после записи: не чаще раза в 7 дней, только без подключённого канала. */
+    private function notifyLineHtml(): ?string
+    {
+        try {
+            $u = auth()->user();
+            if ($u && app(\App\Services\NotifyPromptService::class)->consumeLine($u)) {
+                return view('notify.line')->render() . view('notify._script')->render() . view('notify._styles')->render();
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('notify line failed: ' . $e->getMessage());
+        }
+
+        return null;
+    }
+
     /**
      * NEW: DELETE /occurrences/{occurrence}/leave
      */
@@ -601,6 +616,7 @@ class EventRegistrationController extends Controller
                 'yoomoney_url'     => $payment?->yoomoney_confirmation_url,
                 'user_confirmed'   => $payment?->user_confirmed ?? false,
                 'amount'           => $payment ? number_format($payment->amount_minor / 100, 2) : null,
+                'notify_line_html' => $this->notifyLineHtml(),
             ]);
         }
 

@@ -126,6 +126,7 @@ class MaxAuthController extends Controller
         if (empty($user->max_chat_id) && $a->max_chat_id) {
             $user->max_chat_id = $a->max_chat_id; // диалог с ботом уже есть — личные уведомления в MAX подключаются заодно
             $user->max_linked_at = now();
+            $user->max_notify_linked_at = now();
             $user->max_notifications_enabled = true;
         }
         $user->save();
@@ -162,7 +163,7 @@ class MaxAuthController extends Controller
             $isNew = true;
 
             $user = $this->createOAuthUser('max_user_id', $mid, trim((string) $a->max_name) !== '' ? trim((string) $a->max_name) : 'Пользователь', '', "max_{$mid}@max.local",
-                $a->max_chat_id ? ['max_chat_id' => $a->max_chat_id, 'max_linked_at' => now(), 'max_notifications_enabled' => true] : []);
+                $a->max_chat_id ? ['max_chat_id' => $a->max_chat_id, 'max_linked_at' => now(), 'max_notify_linked_at' => now(), 'max_notifications_enabled' => true] : []);
             $isNew = $user->wasRecentlyCreated; // false — пользователя уже создал параллельный запрос
         }
 

@@ -47,6 +47,7 @@ class MaxBindingController extends Controller
             'max_chat_id' => null,
             'meta' => json_encode([
                 'kind' => $kind,
+                'source' => \App\Services\NotifyPromptService::normalizeSource($request->input('source')),
             ], JSON_UNESCAPED_UNICODE),
             'created_at' => now(),
             'updated_at' => now(),
@@ -72,6 +73,7 @@ class MaxBindingController extends Controller
             ->update([
                 'max_chat_id' => null,
                 'max_linked_at' => null,
+                'max_notify_linked_at' => null,
                 'max_notifications_enabled' => false,
                 'updated_at' => now(),
             ]);

@@ -115,6 +115,7 @@ class MaxBindWebhookController extends Controller
                 ->update([
                     'max_chat_id' => $data['max_chat_id'],
                     'max_linked_at' => now(),
+                    'max_notify_linked_at' => now(),
                     'max_notifications_enabled' => true,
                     'updated_at' => now(),
                 ]);
