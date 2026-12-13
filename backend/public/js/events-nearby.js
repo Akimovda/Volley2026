@@ -81,10 +81,20 @@
 				var v = new URLSearchParams(window.location.search).get(k);
 				if (v) body.set(k, v);
 			});
-			return fetch(cfg.url, {
-				method: 'POST', credentials: 'same-origin',
-				headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
-				body: body.toString(), cache: 'no-store'
+			var send = function (token) {
+				return fetch(cfg.url, {
+					method: 'POST', credentials: 'same-origin',
+					headers: { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+					body: body.toString(), cache: 'no-store'
+				});
+			};
+			return send(csrf()).then(function (r) {
+				if (r.status !== 419) return r;
+				// у впервые зашедшего гостя сессия на сервере ещё не сохранена: перечитываем страницу (сессия создаётся) и берём свежий токен
+				return fetch(window.location.pathname, { credentials: 'same-origin', cache: 'no-store' }).then(function (pg) { return pg.text(); }).then(function (html) {
+					var m = html.match(/<meta name="csrf-token" content="([^"]+)"/);
+					return m ? send(m[1]) : r;
+				});
 			});
 		}).then(function (r) {
 			if (!r.ok) throw { code: 0 };
