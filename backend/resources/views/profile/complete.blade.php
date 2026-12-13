@@ -908,7 +908,7 @@
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'classic') !== null)
-														@php $__vOn = \App\Services\PlayerRatingService::organizerVerifiedAt($user, 'classic') !== null; @endphp
+														@php $__vOn = \App\Services\PlayerRatingService::isConfirmed($user, 'classic'); @endphp
 														<div class="up-row mt-1" style="padding:0">
 															<span class="up-row-l f-15 b-600">{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="classic" /></span>
 															<input type="hidden" name="classic_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
@@ -1058,7 +1058,7 @@
 														<div class="vp-rating-err red b-600 f-13"></div>
 														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
 														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'beach') !== null)
-														@php $__vOn = \App\Services\PlayerRatingService::organizerVerifiedAt($user, 'beach') !== null; @endphp
+														@php $__vOn = \App\Services\PlayerRatingService::isConfirmed($user, 'beach'); @endphp
 														<div class="up-row mt-1" style="padding:0">
 															<span class="up-row-l f-15 b-600">{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="beach" /></span>
 															<input type="hidden" name="beach_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">

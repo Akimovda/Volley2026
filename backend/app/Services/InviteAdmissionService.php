@@ -53,13 +53,13 @@ class InviteAdmissionService
      * Запись игрока прошла по допуску приглашения — отметка в журнале (как ручное добавление в обход диапазона,
      * источник invite): игрок не попадает в «Ждут решения», рейтинг не подтверждается.
      */
-    public static function auditRegistration(User $user, EventOccurrence $occ): void
+    public static function auditRegistration(User $user, EventOccurrence $occ, ?int $registrationId = null): void
     {
         if (!self::has($user, $occ) || !\App\Support\SchemaCache::hasTable('event_registration_logs')) {
             return;
         }
         $invite = DB::table('event_invites')->where('occurrence_id', $occ->id)->where('to_user_id', $user->id)->where('grants_admission', true)->first();
-        $regId = DB::table('event_registrations')->where('occurrence_id', $occ->id)->where('user_id', $user->id)->whereNull('cancelled_at')->orderByDesc('id')->value('id');
+        $regId = $registrationId ?: DB::table('event_registrations')->where('occurrence_id', $occ->id)->where('user_id', $user->id)->whereNull('cancelled_at')->orderByDesc('id')->value('id');
         if (!$invite || !$regId) {
             return;
         }

@@ -62,8 +62,8 @@ class PlayerDashboardService
             'left'     => $left !== null ? number_format($left, 2, '.', '') : null,
             'pct'      => $pct,
             'color'    => level_color($level, $scope),
-            'verified_at' => PlayerRatingService::organizerVerifiedAt($user, $dir),
-            'limited'  => PlayerRatingService::isLimited($user, $dir),
+            'confirmed' => PlayerRatingService::isConfirmed($user, $dir),
+            'confirmed_at' => PlayerRatingService::confirmedAt($user, $dir),
         ];
     }
 

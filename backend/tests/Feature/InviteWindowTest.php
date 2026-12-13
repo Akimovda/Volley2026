@@ -279,6 +279,43 @@ class InviteWindowTest extends PgsqlTestCase
         $this->assertFalse(\App\Services\InviteAdmissionService::has($target, $occ->fresh()));
     }
 
+    /** «Подтверждённый» для приглашающего игрока — любой источник: организатор, запуск (confirmed_by пуст), N+ матчей; не самоподтверждение */
+    public function test_player_sees_players_confirmed_by_any_source(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $inviter = $this->user();
+        DB::table('event_registrations')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $inviter->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+        $none = ['classic_rating_confirmed_at' => null, 'classic_rating_confirmed_by' => null, 'classic_rating_confirmed_value' => null];
+        $byOrg = $this->user(['city_id' => $cityId]);
+        $launch = $this->user(['city_id' => $cityId, 'classic_rating_games' => 0, 'classic_rating_confirmed_by' => null]);       // подтверждение при запуске
+        $games = $this->user(['city_id' => $cityId, 'classic_rating_games' => 7] + $none);                                       // 5+ матчей
+        $few = $this->user(['city_id' => $cityId, 'classic_rating_games' => 3] + $none);                                          // меньше 5, не подтверждён
+        $selfConf = $this->user(['city_id' => $cityId, 'classic_rating_games' => 0, 'classic_rating_confirmed_at' => now(), 'classic_rating_confirmed_value' => 3.00]);
+        DB::table('users')->where('id', $selfConf->id)->update(['classic_rating_confirmed_by' => $selfConf->id]);                // самоподтверждение
+        $ids = $this->ids($svc->candidates($occ->event, $occ, $inviter, 15));
+        foreach ([$byOrg, $launch, $games] as $u) {
+            $this->assertContains($u->id, $ids, 'подтверждён: ' . $u->last_name);
+        }
+        $this->assertNotContains($few->id, $ids);
+        $this->assertNotContains($selfConf->id, $ids);
+    }
+
+    /** Запись по допуску из листа ожидания/автозаписи (любой путь через модель) тоже отмечается в журнале */
+    public function test_admission_audit_via_observer_on_any_registration_path(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $target = $this->user(['city_id' => $cityId]);
+        DB::table('event_invites')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'from_user_id' => $this->organizer()->id, 'to_user_id' => $target->id,
+            'source' => 'city', 'status' => 'sent', 'grants_admission' => true, 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        \App\Services\InviteAdmissionService::flush();
+        $reg = new \App\Models\EventRegistration();
+        $reg->forceFill(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $target->id, 'status' => 'confirmed', 'position' => 'outside'])->save();
+        $log = DB::table('event_registration_logs')->where('registration_id', $reg->id)->where('action', 'manual_range_override')->first();
+        $this->assertNotNull($log, 'запись через модель (лист ожидания/автозапись) отмечена');
+        $this->assertSame('invite', json_decode($log->meta, true)['source']);
+    }
+
     public function test_admission_audit_marks_registration_with_invite_source(): void
     {
         [$occ, $cityId] = $this->game();

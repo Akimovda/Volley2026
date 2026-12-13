@@ -334,7 +334,7 @@ class ProfileExtraController extends Controller
                 foreach (['classic', 'beach'] as $cd) {
                     if (!empty($confirmFlags[$cd])
                         && \App\Services\RatingAdjustAccess::canConfirm($actor, $target)
-                        && \App\Services\PlayerRatingService::organizerVerifiedAt($target, $cd) === null
+                        && !\App\Services\PlayerRatingService::isConfirmed($target, $cd)
                         && \App\Services\PlayerRatingService::rating($target, $cd) !== null) {
                         \App\Services\PlayerRatingService::confirm($target, $cd, $actor);
                     }

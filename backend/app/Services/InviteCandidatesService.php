@@ -126,8 +126,14 @@ class InviteCandidatesService
             // Приглашает игрок: только с ПОДТВЕРЖДЁННЫМ рейтингом (метка «синяя розетка») И проходящие допуск мероприятия
             [$ratingSql, $ratingBind] = RatingRangeService::sqlCondition($dir, $min, $max, 'u');
             $users->whereRaw($ratingSql, $ratingBind);
-            $users->whereNotNull("u.{$dir}_rating_confirmed_at")->whereNotNull("u.{$dir}_rating_confirmed_by")
-                ->whereColumn("u.{$dir}_rating_confirmed_by", '!=', 'u.id');
+            // подтверждён: N+ матчей, либо подтверждение (организатор/помощник/админ/запуск), но не самоподтверждение; точная проверка — ниже в PHP
+            $users->where(function ($w) use ($dir) {
+                $w->where("u.{$dir}_rating_games", '>=', PlayerRatingService::reliableMatches())
+                    ->orWhere(function ($c) use ($dir) {
+                        $c->whereNotNull("u.{$dir}_rating_confirmed_at")
+                            ->where(fn ($x) => $x->whereNull("u.{$dir}_rating_confirmed_by")->orWhereColumn("u.{$dir}_rating_confirmed_by", '!=', 'u.id'));
+                    });
+            });
         }
         // Без рейтинга в направлении мероприятия — не показываем нигде (даже если границ рейтинга у игры нет)
         $users->whereNotNull("u.{$dir}_rating");
@@ -230,8 +236,8 @@ class InviteCandidatesService
                 }
                 $grants = true;
             }
-            // игрок приглашает только подтверждённых (метка розетки: подтверждение организатором/помощником/админом)
-            if (!$isMgr && PlayerRatingService::organizerVerifiedAt($u, $dir) === null) {
+            // игрок приглашает только игроков с подтверждённым рейтингом (любой источник подтверждения, см. PlayerRatingService::isConfirmed)
+            if (!$isMgr && !PlayerRatingService::isConfirmed($u, $dir)) {
                 continue;
             }
             // Подростки (MinorsAccess): строгий режим и отказ/уровень — никогда; без одобрения организатора приглашает только организатор/тренер

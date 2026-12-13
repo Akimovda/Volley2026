@@ -67,6 +67,51 @@ class PlayerRatingService
         return LevelScaleService::isMinor($user);
     }
 
+    /**
+     * Рейтинг ПОДТВЕРЖДЁН — единое определение для всего сайта: синяя розетка (дашборд, профиль, пилюли), «Как подтвердить?»,
+     * приглашения игрока. Подтверждено, если рейтинг есть, для допуска он учитывается ПОЛНОСТЬЮ (не isLimited: нет потолка
+     * подростка и сжатия по надёжной силе) И есть основание: N+ учтённых матчей либо подтверждение (организатор/помощник/админ,
+     * подтверждение при запуске, система по играм). Самоподтверждение (confirmed_by = сам игрок) и самооценка, поднятая выше
+     * подтверждённого значения, не считаются. Самооценка до 3.00 без подтверждения и игр — НЕ подтверждена (хотя для допуска
+     * учитывается как есть: эта осторожность допуска не меняется).
+     */
+    public static function isConfirmed(object $user, string $direction): bool
+    {
+        $d = self::dir($direction);
+        $r = self::rating($user, $d);
+        if ($r === null || self::isLimited($user, $d)) {
+            return false;
+        }
+        if ((int) ($user->{$d . '_rating_games'} ?? 0) >= self::reliableMatches()) {
+            return true;
+        }
+        $at = $user->{$d . '_rating_confirmed_at'} ?? null;
+        $by = $user->{$d . '_rating_confirmed_by'} ?? null;
+        if ($at === null || ($by !== null && (int) $by === (int) ($user->id ?? 0))) {
+            return false;
+        }
+        $cv = $user->{$d . '_rating_confirmed_value'} ?? null;
+        if ($cv !== null && (string) ($user->{$d . '_rating_source'} ?? '') === 'self' && (float) $r > (float) $cv + 0.004) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Дата подтверждения для подсказки розетки (если подтверждено подтверждением, а не только играми), иначе null. */
+    public static function confirmedAt(object $user, string $direction): ?\Carbon\CarbonInterface
+    {
+        if (!self::isConfirmed($user, $direction)) {
+            return null;
+        }
+        $at = $user->{self::dir($direction) . '_rating_confirmed_at'} ?? null;
+        if ($at === null) {
+            return null;
+        }
+
+        return $at instanceof \Carbon\CarbonInterface ? $at : \Illuminate\Support\Carbon::parse((string) $at);
+    }
+
     /** Середина «нейтрального» рейтинга для надёжной силы (допуск по «надёжной силе»). */
     public const RELIABLE_BASE = 3.00;
 
@@ -116,29 +161,6 @@ class PlayerRatingService
      * Рейтинг для проверки ВЕРХНЕЙ границы диапазона: заявленный (настоящий) рейтинг; сжатие по надёжной силе его не занижает
      * (иначе заявивший 5.00 без матчей попал бы в игры «до 3.50»). Потолок подростка без подтверждения 3.49 — прежний.
      */
-    /**
-     * Дата подтверждения рейтинга ОРГАНИЗАТОРОМ/помощником/админом (для бейджа «verified»), иначе null.
-     * Бейджа нет: у массового подтверждения при запуске (confirmed_by пуст), при самоподтверждении, при 5+ матчах без
-     * подтверждения организатора, и если самооценку после подтверждения подняли выше подтверждённого значения.
-     */
-    public static function organizerVerifiedAt(object $user, string $direction): ?\Carbon\CarbonInterface
-    {
-        $d = self::dir($direction);
-        $by = $user->{$d . '_rating_confirmed_by'} ?? null;
-        $at = $user->{$d . '_rating_confirmed_at'} ?? null;
-        if ($by === null || $at === null || (int) $by === (int) ($user->id ?? 0)) {
-            return null;
-        }
-        $cv = $user->{$d . '_rating_confirmed_value'} ?? null;
-        $r = $user->{$d . '_rating'} ?? null;
-        $src = (string) ($user->{$d . '_rating_source'} ?? '');
-        if ($cv !== null && $r !== null && $src === 'self' && (float) $r > (float) $cv + 0.004) {
-            return null; // самооценку подняли после подтверждения
-        }
-
-        return $at instanceof \Carbon\CarbonInterface ? $at : \Illuminate\Support\Carbon::parse((string) $at);
-    }
-
     public static function upperRating(object $user, string $direction): ?float
     {
         $r = self::rating($user, $direction);

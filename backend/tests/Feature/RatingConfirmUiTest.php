@@ -79,7 +79,7 @@ class RatingConfirmUiTest extends PgsqlTestCase
         // сохранение с галочкой — подтверждение (журнал), без изменения рейтинга
         $this->actingAs($flagged)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating_confirmed' => 1])->assertSessionHasNoErrors()->assertRedirect();
         $p->refresh();
-        $this->assertNotNull(P::organizerVerifiedAt($p, 'classic'));
+        $this->assertTrue(P::isConfirmed($p, 'classic'));
         $this->assertSame($flagged->id, (int) $p->classic_rating_confirmed_by);
         $this->assertSame('confirm', P::lastAdjustment($p, 'classic')->action);
 
@@ -93,13 +93,13 @@ class RatingConfirmUiTest extends PgsqlTestCase
         $flagged = $this->flaggedOrganizerFor($p);
         // переключатель выключен (0), число не менялось — подтверждения нет
         $this->actingAs($flagged)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating_confirmed' => 0])->assertSessionHasNoErrors();
-        $this->assertNull(P::organizerVerifiedAt($p->fresh(), 'classic'));
+        $this->assertFalse(P::isConfirmed($p->fresh(), 'classic'));
         // число поправили и переключатель включён — подтверждается НОВОЕ значение
         $this->actingAs($flagged)->post(route('profile.extra.update'), ['user_id' => $p->id, 'classic_rating' => '5.25', 'classic_rating_confirmed' => 1])->assertSessionHasNoErrors();
         $p->refresh();
         $this->assertSame(5.25, P::rating($p, 'classic'));
         $this->assertSame(5.25, (float) $p->classic_rating_confirmed_value);
-        $this->assertNotNull(P::organizerVerifiedAt($p, 'classic'));
+        $this->assertTrue(P::isConfirmed($p, 'classic'));
     }
 
     public function test_edit_form_checkbox_hidden_and_ignored_for_own_placeholder_without_right(): void
@@ -110,6 +110,6 @@ class RatingConfirmUiTest extends PgsqlTestCase
         $form = $this->actingAs($org)->get('/profile/complete?user_id=' . $ph->id)->assertOk()->getContent();
         $this->assertStringNotContainsString('classic_rating_confirmed', $form);
         $this->actingAs($org)->post(route('profile.extra.update'), ['user_id' => $ph->id, 'classic_rating_confirmed' => 1]);
-        $this->assertNull(P::organizerVerifiedAt($ph->fresh(), 'classic'));
+        $this->assertFalse(P::isConfirmed($ph->fresh(), 'classic'));
     }
 }

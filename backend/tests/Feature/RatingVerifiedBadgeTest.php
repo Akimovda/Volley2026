@@ -18,29 +18,38 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
         return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => now()->subYears(30)->toDateString()], $a));
     }
 
-    public function test_badge_only_for_organizer_confirmation(): void
+    /** Единое определение: организатор/админ, подтверждение при запуске, 5+ матчей — подтверждён; самоподтверждение, самооценка выше подтверждённого, самооценка без игр — нет */
+    public function test_confirmed_is_one_definition_for_all_sources(): void
     {
         $admin = $this->makeUser(['role' => 'admin']);
         $byOrg = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 0, 'classic_rating_source' => 'organizer']);
         P::confirm($byOrg, 'classic', $admin);
         $byOrg->refresh();
-        $this->assertNotNull(P::organizerVerifiedAt($byOrg, 'classic'));
+        $this->assertTrue(P::isConfirmed($byOrg, 'classic'));
+        $this->assertNotNull(P::confirmedAt($byOrg, 'classic'));
 
-        // массовое подтверждение при запуске (confirmed_by пуст) — бейджа нет
+        // подтверждение при запуске (confirmed_by пуст, подтверждённое значение = рейтингу) — подтверждён
         $mass = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 0, 'classic_rating_confirmed_value' => 4.00, 'classic_rating_confirmed_at' => now()]);
-        $this->assertNull(P::organizerVerifiedAt($mass, 'classic'));
-        // 5+ матчей без подтверждения организатора — бейджа нет
+        $this->assertTrue(P::isConfirmed($mass, 'classic'));
+        // 5+ матчей — подтверждён играми (даты подтверждения нет)
         $games = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 9]);
-        $this->assertNull(P::organizerVerifiedAt($games, 'classic'));
-        // самооценку подняли после подтверждения организатором — бейджа нет
+        $this->assertTrue(P::isConfirmed($games, 'classic'));
+        $this->assertNull(P::confirmedAt($games, 'classic'));
+        // самооценку подняли после подтверждения — не подтверждён
         $byOrg->classic_rating = 5.00;
         $byOrg->classic_rating_source = 'self';
-        $this->assertNull(P::organizerVerifiedAt($byOrg, 'classic'));
-        // самоподтверждение — не «организатором»
+        $this->assertFalse(P::isConfirmed($byOrg, 'classic'));
+        // самоподтверждение — не подтверждение
         $self = $this->adult(['classic_rating' => 4.00, 'classic_rating_games' => 0]);
         $self->classic_rating_confirmed_by = $self->id;
         $self->classic_rating_confirmed_at = now();
-        $this->assertNull(P::organizerVerifiedAt($self, 'classic'));
+        $this->assertFalse(P::isConfirmed($self, 'classic'));
+        // самооценка до 3.00 без подтверждения и игр: для допуска учитывается как есть, но подтверждённой не считается
+        $newbie = $this->adult(['classic_rating' => 2.50, 'classic_rating_games' => 0]);
+        $this->assertFalse(P::isLimited($newbie, 'classic'));
+        $this->assertFalse(P::isConfirmed($newbie, 'classic'));
+        // нет рейтинга — не подтверждён
+        $this->assertFalse(P::isConfirmed($this->adult(), 'classic'));
     }
 
     public function test_badge_is_shown_on_dashboard_rating_page_chart_and_public_profile_with_date_only(): void
@@ -52,8 +61,8 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
 
         $dash = $this->actingAs($u)->get('/profile')->assertOk()->getContent();
         $this->assertStringContainsString('class="rbadge"', $dash);
-        $this->assertStringContainsString('Подтверждён организатором · ' . $date, $dash);
-        $this->assertStringNotContainsString(trim($admin->last_name . ' ' . $admin->first_name), explode('Подтверждён организатором', $dash)[1] ?? ''); // имени подтвердившего нет рядом
+        $this->assertStringContainsString('Рейтинг подтверждён · ' . $date, $dash);
+        $this->assertStringNotContainsString(trim($admin->last_name . ' ' . $admin->first_name), explode('Рейтинг подтверждён', $dash)[1] ?? ''); // имени подтвердившего нет рядом
         $this->assertStringNotContainsString('Как подтвердить?', $dash); // подтверждён → ссылки нет
 
         $this->actingAs($u)->get('/profile/rating')->assertOk()->assertSee('class="rbadge"', false);
@@ -61,7 +70,7 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
         $this->assertStringContainsString('class="rbadge"', $chart);
         $pubHtml = $this->actingAs($this->adult())->get(route('users.show', $u->id))->assertOk()->getContent();
         $this->assertStringContainsString('class="rbadge"', $pubHtml);
-        $this->assertStringContainsString('Подтверждён организатором · ' . $date, $pubHtml);
+        $this->assertStringContainsString('Рейтинг подтверждён · ' . $date, $pubHtml);
     }
 
     public function test_how_to_confirm_link_for_unconfirmed_only_and_no_badge_for_minor_clock(): void
