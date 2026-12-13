@@ -96,7 +96,7 @@ class EventRegistrationInviteController extends Controller
             // Запись об приглашении (unique occurrence+получатель — защита от двойной отправки)
             $inserted = DB::table('event_invites')->insertOrIgnore([
                 'event_id' => (int) $event->id, 'occurrence_id' => $occurrenceId, 'from_user_id' => (int) $user->id, 'to_user_id' => $toUserId,
-                'source' => $it['source'], 'status' => 'sent', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                'source' => $it['source'], 'grants_admission' => (bool) ($it['grants'] ?? false), 'status' => 'sent', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             if (!$inserted) {
                 continue;

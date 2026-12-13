@@ -244,6 +244,11 @@ class EventRegistrationController extends Controller
             $response = $this->persistRegistration($user, $occurrence, $position, $subscriptionId, $couponCode);
             // Статистика приглашений: приглашённый записался
             try {
+                \App\Services\InviteAdmissionService::auditRegistration($user, $occurrence);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+            try {
                 DB::table('event_invites')->where('occurrence_id', $occurrence->id)->where('to_user_id', $user->id)->where('status', 'sent')
                     ->update(['status' => 'registered', 'registered_at' => now(), 'updated_at' => now()]);
             } catch (\Throwable $e) {

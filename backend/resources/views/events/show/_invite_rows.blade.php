@@ -14,7 +14,7 @@
 		<span class="invw-name">{{ $nm }}</span>
 		@if($cap !== '')<span class="invw-cap">{{ $cap }}</span>@endif
 	</span>
-	<span class="invw-pill"><x-level-pill :user="$u" :dir="$dir" :scope="$scope" /></span>
+	<span class="invw-pill"><x-level-pill :user="$u" :dir="$dir" :scope="$scope" /><x-rating-badge :user="$u" :dir="$dir" /></span>
 </label>
 @empty
 <p class="invw-empty">{{ __('invite_window.empty') }}</p>

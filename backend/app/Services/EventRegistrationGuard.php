@@ -499,6 +499,11 @@
             $rrDir = $dir === 'beach' ? 'beach' : 'classic';
             [$rMin, $rMax] = $occurrence->ratingBounds($rrDir);
             $rrStatus = \App\Services\RatingRangeService::check($user, $rrDir, $rMin, $rMax);
+            // приглашение организатора/помощника/тренера с допуском — обход диапазона (только этот игрок и эта игра, до начала)
+            if (in_array($rrStatus, [\App\Services\RatingRangeService::TOO_LOW, \App\Services\RatingRangeService::TOO_HIGH, \App\Services\RatingRangeService::PENDING], true)
+                && \App\Services\InviteAdmissionService::has($user, $occurrence)) {
+                $rrStatus = \App\Services\RatingRangeService::OK;
+            }
             if ($rrStatus === \App\Services\RatingRangeService::TOO_HIGH) {
                 return (object)['allowed' => false, 'code' => 'level_too_high',
                     'message' => __('😎 Вы слишком крут(а) для этого мероприятия!')];
@@ -1195,6 +1200,11 @@
 			$rrDir = $direction === 'beach' ? 'beach' : 'classic';
 			[$min, $max] = $occurrence->ratingBounds($rrDir);
 			$status = \App\Services\RatingRangeService::check($user, $rrDir, $min, $max);
+			// допуск по приглашению организатора/помощника/тренера (см. InviteAdmissionService)
+			if (in_array($status, [\App\Services\RatingRangeService::TOO_LOW, \App\Services\RatingRangeService::TOO_HIGH, \App\Services\RatingRangeService::PENDING], true)
+				&& \App\Services\InviteAdmissionService::has($user, $occurrence)) {
+				return;
+			}
 
 			if ($status === \App\Services\RatingRangeService::NO_RATING) {
 				$result->errors[] = 'Для записи необходимо указать игровой уровень.';

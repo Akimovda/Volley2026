@@ -106,20 +106,28 @@ class InviteCandidatesService
 
         // Допуск по рейтингу мероприятия
         [$min, $max] = RatingRangeService::bounds($occ, $event, $dir);
-        // нижняя граница — по заявленному рейтингу: игрок, чей рейтинг подходит, но ещё не подтверждён, тоже показывается
-        // (при записи ему будет «ждёт подтверждения»); верхняя — как при записи (потолок неподтверждённого подростка)
-        $ratingParts = [];
-        $ratingBind = [];
-        if ($min !== null) {
-            $ratingParts[] = "u.{$dir}_rating >= ?";
-            $ratingBind[] = $min;
-        }
-        if ($max !== null) {
-            $ratingParts[] = RatingRangeService::upperRatingSql($dir, 'u') . ' <= ?';
-            $ratingBind[] = $max;
-        }
-        if ($ratingParts) {
-            $users->whereRaw('(' . implode(' AND ', $ratingParts) . ')', $ratingBind);
+        if ($isMgr) {
+            // Приглашает организатор/помощник/тренер: нижняя граница — по заявленному рейтингу, неподтверждённые тоже показываются
+            // (приглашение даст им допуск в обход диапазона, см. InviteAdmissionService); верхняя — как при записи
+            $ratingParts = [];
+            $ratingBind = [];
+            if ($min !== null) {
+                $ratingParts[] = "u.{$dir}_rating >= ?";
+                $ratingBind[] = $min;
+            }
+            if ($max !== null) {
+                $ratingParts[] = RatingRangeService::upperRatingSql($dir, 'u') . ' <= ?';
+                $ratingBind[] = $max;
+            }
+            if ($ratingParts) {
+                $users->whereRaw('(' . implode(' AND ', $ratingParts) . ')', $ratingBind);
+            }
+        } else {
+            // Приглашает игрок: только с ПОДТВЕРЖДЁННЫМ рейтингом (метка «синяя розетка») И проходящие допуск мероприятия
+            [$ratingSql, $ratingBind] = RatingRangeService::sqlCondition($dir, $min, $max, 'u');
+            $users->whereRaw($ratingSql, $ratingBind);
+            $users->whereNotNull("u.{$dir}_rating_confirmed_at")->whereNotNull("u.{$dir}_rating_confirmed_by")
+                ->whereColumn("u.{$dir}_rating_confirmed_by", '!=', 'u.id');
         }
         // Без рейтинга в направлении мероприятия — не показываем нигде (даже если границ рейтинга у игры нет)
         $users->whereNotNull("u.{$dir}_rating");
@@ -211,13 +219,20 @@ class InviteCandidatesService
 
             // Допуск: возраст/личные данные/уровень/пол (как при записи, без окна регистрации)
             $res = $guard->checkStaticEligibility($u, $occ);
+            $grants = false;
             if (!$res->allowed) {
-                // единственная причина — «рейтинг подходит, но не подтверждён» (PENDING): показываем
-                $pending = RatingRangeService::check($u, $dir, $min, $max) === RatingRangeService::PENDING
+                // организатор/помощник/тренер: единственная причина — «рейтинг подходит по заявленному, но не подтверждён» (PENDING):
+                // показываем, приглашение даст допуск
+                $pending = $isMgr && RatingRangeService::check($u, $dir, $min, $max) === RatingRangeService::PENDING
                     ? RatingRangeService::pendingMessage($u, $dir, $min, $max) : null;
                 if ($pending === null || collect($res->errors)->contains(fn ($e) => $e !== $pending)) {
                     continue;
                 }
+                $grants = true;
+            }
+            // игрок приглашает только подтверждённых (метка розетки: подтверждение организатором/помощником/админом)
+            if (!$isMgr && PlayerRatingService::organizerVerifiedAt($u, $dir) === null) {
+                continue;
             }
             // Подростки (MinorsAccess): строгий режим и отказ/уровень — никогда; без одобрения организатора приглашает только организатор/тренер
             if (MinorsAccessService::isMinorAt($u, $occ->starts_at)) {
@@ -237,6 +252,7 @@ class InviteCandidatesService
                 'same_venue' => !$inGeo && ($d['same'] ?? false),
                 'city_name' => (string) ($cityNames[$u->city_id] ?? ''),
                 'has_channel' => isset($withChannel[(int) $u->id]),
+                'grants' => $grants,
                 'last' => (string) ($lastActive[$u->id] ?? ''),
             ]);
         }

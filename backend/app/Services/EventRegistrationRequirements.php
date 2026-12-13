@@ -28,6 +28,10 @@ class EventRegistrationRequirements
 
     public function ensureEligible(User $user, Event $event): void
     {
+        // приглашение организатора/помощника/тренера с допуском в обход диапазона рейтинга
+        if (InviteAdmissionService::hasForEvent($user, $event)) {
+            return;
+        }
         foreach (['classic' => 'классике', 'beach' => 'пляже'] as $d => $title) {
             [$min, $max] = RatingRangeService::bounds(null, $event, $d);
             $st = RatingRangeService::check($user, $d, $min, $max);

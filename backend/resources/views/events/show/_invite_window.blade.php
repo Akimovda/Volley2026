@@ -40,7 +40,7 @@
 	.invw-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 	.invw-name { display: block; font-size: 1.6rem; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.invw-cap { display: block; font-size: 1.3rem; line-height: 1.3; color: #8a8d98; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.invw-pill { flex: none; margin-left: auto; }
+	.invw-pill { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; }
 	.invw-state, .invw-empty { opacity: .7; padding: 1rem 0; }
 	.invw-foot { flex: none; padding-top: 1rem; border-top: 1px solid var(--invw-line); }
 	.invw-hint { margin: .8rem 0 0; font-size: 1.2rem; line-height: 1.4; opacity: .65; text-align: center; }

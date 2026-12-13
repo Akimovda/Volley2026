@@ -23,7 +23,11 @@ class InviteWindowTest extends PgsqlTestCase
 
     private function user(array $attrs = []): User
     {
-        return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => '1990-01-01', 'classic_rating' => 3.00, 'classic_rating_games' => 20, 'beach_rating' => 3.00, 'beach_rating_games' => 20], $attrs));
+        $confirmer = $this->organizer()->id;
+
+        return $this->makeUser(array_merge(['profile_completed_at' => now(), 'birth_date' => '1990-01-01',
+            'classic_rating' => 3.00, 'classic_rating_games' => 20, 'classic_rating_confirmed_at' => now(), 'classic_rating_confirmed_by' => $confirmer, 'classic_rating_confirmed_value' => 3.00,
+            'beach_rating' => 3.00, 'beach_rating_games' => 20, 'beach_rating_confirmed_at' => now(), 'beach_rating_confirmed_by' => $confirmer, 'beach_rating_confirmed_value' => 3.00], $attrs));
     }
 
     private function playedAt(User $u, float $lat, float $lng): int
@@ -197,17 +201,17 @@ class InviteWindowTest extends PgsqlTestCase
         $this->actingAs($inviter)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => [$noRating->id]]);
         $this->assertSame(0, DB::table('event_invites')->where('to_user_id', $noRating->id)->count());
 
-        // 2) границы рейтинга 4.00–5.00: подходящий по рейтингу, но неподтверждённый (игр 0), показывается; ниже — нет
+        // 2) границы рейтинга 4.00–5.00: подтверждённый подходящий показывается; неподтверждённый (игр 0) игроку не показывается; ниже и выше — нет
         DB::table('events')->where('id', $occ->event_id)->update(['classic_rating_min' => 4.00, 'classic_rating_max' => 5.00]);
         DB::table('event_occurrences')->where('id', $occ->id)->update(['classic_rating_min' => null, 'classic_rating_max' => null]);
         $occ = $occ->fresh();
         $fits = $this->user(['city_id' => $cityId, 'last_name' => 'Подходящев', 'classic_rating' => 4.50, 'classic_rating_games' => 20]);
-        $unconfirmed = $this->user(['city_id' => $cityId, 'last_name' => 'Неподтверждёнов', 'classic_rating' => 4.50, 'classic_rating_games' => 0]);
+        $unconfirmed = $this->user(['city_id' => $cityId, 'last_name' => 'Неподтверждёнов', 'classic_rating' => 4.50, 'classic_rating_games' => 0, 'classic_rating_confirmed_at' => null, 'classic_rating_confirmed_by' => null, 'classic_rating_confirmed_value' => null]);
         $low = $this->user(['city_id' => $cityId, 'last_name' => 'Низкорейтингов', 'classic_rating' => 3.00, 'classic_rating_games' => 20]);
         $high = $this->user(['city_id' => $cityId, 'last_name' => 'Высокорейтингов', 'classic_rating' => 5.50, 'classic_rating_games' => 20]);
         $ids = $this->ids($svc->candidates($occ->event->fresh(), $occ, $inviter, 15));
         $this->assertContains($fits->id, $ids);
-        $this->assertContains($unconfirmed->id, $ids);
+        $this->assertNotContains($unconfirmed->id, $ids); // игрок приглашает только подтверждённых
         $this->assertNotContains($low->id, $ids);
         $this->assertNotContains($high->id, $ids);
         // поиск по имени — вне города и радиуса, но с допуском
@@ -235,6 +239,60 @@ class InviteWindowTest extends PgsqlTestCase
         // нулевой результат — текст «Подходящих игроков не нашли.»
         $html = $this->actingAs($inviter)->getJson('/events/' . $occ->event_id . '/invite/candidates?occurrence_id=' . $occ->id . '&q=Женщинова')->assertOk()->json('html');
         $this->assertStringContainsString('Подходящих игроков не нашли.', $html);
+    }
+
+    /** Организатор приглашает неподтверждённого (заявленный в диапазоне, надёжная сила ниже границы) — допуск только ему, этой игре, до начала */
+    public function test_manager_invite_grants_admission_for_unconfirmed(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $svc = app(InviteCandidatesService::class);
+        $org = $this->organizer();
+        DB::table('events')->where('id', $occ->event_id)->update(['organizer_id' => $org->id, 'classic_rating_min' => 4.00, 'classic_rating_max' => 5.00]);
+        DB::table('event_occurrences')->where('id', $occ->id)->update(['classic_rating_min' => null, 'classic_rating_max' => null]);
+        $occ = $occ->fresh(); $event = $occ->event->fresh();
+        $unc = ['classic_rating' => 4.50, 'classic_rating_games' => 0, 'classic_rating_confirmed_at' => null, 'classic_rating_confirmed_by' => null, 'classic_rating_confirmed_value' => null];
+        $target = $this->user(['city_id' => $cityId, 'last_name' => 'Заявленнов'] + $unc);
+        $declaredLow = $this->user(['city_id' => $cityId, 'last_name' => 'Заниженов', 'classic_rating' => 3.00, 'classic_rating_games' => 0] + array_slice($unc, 2));
+        $guard = app(\App\Services\EventRegistrationGuard::class);
+
+        $this->assertFalse($guard->checkEligibility($target, $occ)->allowed, 'до приглашения: рейтинг не подтверждён — отказ');
+        $items = $svc->candidates($event, $occ, $org, 15);
+        $this->assertContains($target->id, $this->ids($items));
+        $this->assertNotContains($declaredLow->id, $this->ids($items)); // заявленный вне диапазона — только ручное добавление
+        $this->assertTrue((bool) $items->firstWhere(fn ($i) => $i['user']->id === $target->id)['grants']);
+
+        $this->actingAs($org)->post('/events/' . $occ->event_id . '/invite', ['occurrence_id' => $occ->id, 'to_user_ids' => [$target->id, $declaredLow->id]]);
+        $this->assertTrue((bool) DB::table('event_invites')->where('to_user_id', $target->id)->where('occurrence_id', $occ->id)->value('grants_admission'));
+        $this->assertSame(0, DB::table('event_invites')->where('to_user_id', $declaredLow->id)->count());
+
+        \App\Services\InviteAdmissionService::flush();
+        $level = fn ($r) => collect($r->errors)->contains(fn ($e) => str_contains($e, 'уров') || str_contains($e, 'рейтинг') || str_contains($e, 'подтвержд'));
+        $this->assertFalse($level($guard->checkEligibility($target, $occ)), 'с допуском отказа по рейтингу нет');
+
+        // другая игра того же мероприятия — допуска нет
+        $other = (int) DB::table('event_occurrences')->insertGetId(['event_id' => $occ->event_id, 'uniq_key' => 'other' . $occ->id, 'starts_at' => now()->addDays(9), 'timezone' => 'Europe/Moscow', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertFalse(\App\Services\InviteAdmissionService::has($target, \App\Models\EventOccurrence::find($other)));
+
+        // после начала игры допуск не действует
+        DB::table('event_occurrences')->where('id', $occ->id)->update(['starts_at' => now()->subMinute()]);
+        \App\Services\InviteAdmissionService::flush();
+        $this->assertFalse(\App\Services\InviteAdmissionService::has($target, $occ->fresh()));
+    }
+
+    public function test_admission_audit_marks_registration_with_invite_source(): void
+    {
+        [$occ, $cityId] = $this->game();
+        $target = $this->user(['city_id' => $cityId]);
+        DB::table('event_invites')->insert(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'from_user_id' => $this->organizer()->id, 'to_user_id' => $target->id,
+            'source' => 'city', 'status' => 'sent', 'grants_admission' => true, 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $regId = DB::table('event_registrations')->insertGetId(['event_id' => $occ->event_id, 'occurrence_id' => $occ->id, 'user_id' => $target->id, 'status' => 'confirmed', 'created_at' => now(), 'updated_at' => now()]);
+        \App\Services\InviteAdmissionService::flush();
+        \App\Services\InviteAdmissionService::auditRegistration($target, $occ->fresh());
+        $log = DB::table('event_registration_logs')->where('registration_id', $regId)->where('action', 'manual_range_override')->first();
+        $this->assertNotNull($log);
+        $this->assertSame('invite', json_decode($log->meta, true)['source']);
+        \App\Services\InviteAdmissionService::auditRegistration($target, $occ->fresh()); // повторно — без дубля
+        $this->assertSame(1, DB::table('event_registration_logs')->where('registration_id', $regId)->count());
     }
 
     public function test_organizer_staff_can_invite_without_registration(): void

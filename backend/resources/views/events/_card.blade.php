@@ -29,7 +29,9 @@ $hasLevelRestriction = \App\Services\RatingRangeService::hasLimit($__rMin, $__rM
 
 $levelRestrictionActive = false;
 $__authUser = auth()->user();
-if ($__authUser && \App\Services\PlayerRatingService::rating($__authUser, $dir === 'beach' ? 'beach' : 'classic') !== null) {
+if ($__authUser && \App\Services\InviteAdmissionService::has($__authUser, $occ)) {
+$levelRestrictionActive = false;
+} elseif ($__authUser && \App\Services\PlayerRatingService::rating($__authUser, $dir === 'beach' ? 'beach' : 'classic') !== null) {
 $levelRestrictionActive = !in_array(\App\Services\RatingRangeService::check($__authUser, $dir === 'beach' ? 'beach' : 'classic', $__rMin, $__rMax), [\App\Services\RatingRangeService::OK, \App\Services\RatingRangeService::NO_RATING], true);
 } else {
 $levelRestrictionActive = $hasLevelRestriction;
