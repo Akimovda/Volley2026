@@ -195,6 +195,7 @@ class OccurrenceAnnouncementMessageBuilder
         $levelLine = $this->buildLevelLine($event, $direction);
         if ($levelLine !== '') {
             $lines[] = "📈 Уровень: {$levelLine}";
+            $lines[] = '⭐ Рейтинг: ' . $this->ratingRangeText($event, $direction);
         }
 
         // ── Цена ──────────────────────────────────────────────────────────────
@@ -526,6 +527,7 @@ class OccurrenceAnnouncementMessageBuilder
         $levelLine = $this->buildLevelLine($event, $direction);
         if ($levelLine !== '') {
             $lines[] = "📈 Уровень: {$levelLine}";
+            $lines[] = '⭐ Рейтинг: ' . $this->ratingRangeText($event, $direction);
         }
 
         // ── Цена ──────────────────────────────────────────────────────────────
@@ -592,9 +594,9 @@ class OccurrenceAnnouncementMessageBuilder
 
             // Средний уровень записавшихся — пересчитывается при каждом обновлении анонса вместе со списком игроков
             if (!$finalized) {
-                $avgLevel = $this->averagePlayerLevel((int) $occurrence->id, $direction);
-                if ($avgLevel !== null) {
-                    $lines[] = '💪 : ' . $avgLevel . ' из 7';
+                $avgRating = app(\App\Services\PlayerQualityService::class)->forOccurrence($occurrence);
+                if ($avgRating !== null) {
+                    $lines[] = '📊 Средний рейтинг: ' . number_format($avgRating, 2, '.', '');
                 }
             }
         }
@@ -719,23 +721,6 @@ class OccurrenceAnnouncementMessageBuilder
         return rtrim($cut, " \t\n.,;:—-") . '…';
     }
 
-    /** Средний уровень записавшихся (по направлению мероприятия), «3.82»; null — ни у кого не указан уровень. */
-    private function averagePlayerLevel(int $occurrenceId, string $direction): ?string
-    {
-        $col = $direction === 'beach' ? 'beach_level' : 'classic_level';
-        $avg = DB::table('event_registrations as er')
-            ->join('users as u', 'u.id', '=', 'er.user_id')
-            ->where('er.occurrence_id', $occurrenceId)
-            ->whereNull('er.cancelled_at')
-            ->where(function ($q) {
-                $q->whereNull('er.status')->orWhere('er.status', 'confirmed');
-            })
-            ->whereNotNull('u.' . $col)
-            ->avg(DB::raw(\App\Services\LevelScaleService::effectiveLevelSql($direction, 'u')));
-
-        return $avg === null ? null : number_format((float) $avg, 2, '.', '');
-    }
-
     private function bold(string $platform, string $text): string
     {
         if ($platform === 'telegram') {
@@ -833,7 +818,17 @@ class OccurrenceAnnouncementMessageBuilder
         $label = \App\Services\RatingRangeService::label($min, $max, ['scope' => $scope, 'organizer_id' => (int) ($event->organizer_id ?? 0) ?: null]);
         $e = $emoji(($min === null || $min === '') ? '1.00' : $min);
 
+        // диапазон числами — отдельной строкой «Рейтинг», в строке уровня остаются только названия
+        $label = trim(str_replace(' · ' . $this->ratingRangeText($event, $direction), '', (string) $label));
+
         return trim($e . ' ' . $label);
+    }
+
+    private function ratingRangeText(object $event, string $direction): string
+    {
+        $d = $direction === 'beach' ? 'beach' : 'classic';
+
+        return rating_range_text($event->{$d . '_rating_min'} ?? null, $event->{$d . '_rating_max'} ?? null);
     }
 
     private function levelEmoji(int $level): string
