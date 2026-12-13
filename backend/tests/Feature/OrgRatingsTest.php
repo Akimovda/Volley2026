@@ -97,7 +97,8 @@ class OrgRatingsTest extends PgsqlTestCase
         // уведомление игроку: только in-app, текст по плану
         $n = DB::table('user_notifications')->where('user_id', $p->id)->where('type', 'rating_confirmed')->first();
         $this->assertNotNull($n);
-        $this->assertStringContainsString('подтвердил ваш рейтинг (классика)', $n->body);
+        $this->assertStringContainsString('Ваш рейтинг по классическому волейболу подтверждён организатором', $n->body);
+        $this->assertStringContainsString('4.50', $n->body);
         $this->assertStringContainsString($org->first_name, $n->body);
 
         // отмена своего свежего подтверждения

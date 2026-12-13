@@ -370,7 +370,7 @@ class PlayerRatingService
                 userId: (int) $user->id,
                 type: 'rating_confirmed',
                 title: __('levelscheme.confirm_notif_title', [], $loc),
-                body: __('levelscheme.confirm_notif_body', ['name' => $name, 'direction' => __('levelscheme.dir_' . $d . '_short', [], $loc)], $loc),
+                body: __('levelscheme.confirm_notif_body', ['name' => $name, 'direction' => __('levelscheme.dir_' . $d . '_adj', [], $loc), 'rating' => number_format((float) self::rating($user, $d), 2, '.', '')], $loc),
                 payload: ['direction' => $d, 'actor_id' => (int) $actor->id],
                 channels: ['in_app'],
             );

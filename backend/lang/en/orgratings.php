@@ -5,7 +5,7 @@ return [
     'title' => 'Players without confirmation',
     'intro' => "Players who attended your events in the last 12 months and whose rating isn't confirmed yet. By confirming, you vouch that the level matches how the player plays.",
     'all' => 'All',
-    'classic' => 'Classic',
+    'classic' => 'Indoor',
     'beach' => 'Beach',
     'search' => 'Name or surname',
     'btn_confirm' => 'Confirm',
