@@ -802,7 +802,7 @@ class OccurrenceAnnouncementMessageBuilder
     }
 
     /**
-     * Строка уровня: «🟠 Ср- – 🔴 КМС». Сокращения и терминология (в т.ч.
+     * Строка уровня: «🟠 Ср- — 🟣 Ср+». Сокращения и терминология (в т.ч.
      * питерская Lite/Medium/Hard для событий в СПб/ЛО) — те же, что и на сайте
      * (level_name_short() + level_terminology_scope_for_event()).
      */
@@ -812,16 +812,28 @@ class OccurrenceAnnouncementMessageBuilder
         $min = $event->{$d . '_rating_min'} ?? null;
         $max = $event->{$d . '_rating_max'} ?? null;
 
-        // «🟣 Средний+ · 3.50–3.99», несколько уровней — «🟣 Средний+ — 🟤 Сильный · 3.50–4.99»; названия по шкале контекста
+        // «🟠 Ср- — 🟣 Ср+»: сокращённые названия по шкале контекста (СПб/ЛО — Lite/Medium/Hard и т.д.) и цветной кружок у КАЖДОГО конца;
+        // один уровень на оба конца — один кружок с названием. Диапазон числами — отдельной строкой «Рейтинг».
         $scope = level_terminology_scope_for_event($event);
-        $emoji = fn ($r) => $this->levelEmoji(\App\Services\LevelScaleService::platformLevelForRating((string) $r));
-        $label = \App\Services\RatingRangeService::label($min, $max, ['scope' => $scope, 'organizer_id' => (int) ($event->organizer_id ?? 0) ?: null]);
-        $e = $emoji(($min === null || $min === '') ? '1.00' : $min);
+        $scale = \App\Services\LevelScaleService::resolve(['scope' => $scope, 'organizer_id' => (int) ($event->organizer_id ?? 0) ?: null]);
+        $en    = app()->getLocale() === 'en';
+        $norm  = fn ($v) => ($v === null || $v === '') ? null : number_format((float) $v, 2, '.', '');
+        $lo = $norm($min) ?? '1.00';
+        $hi = $norm($max) ?? '7.00';
 
-        // диапазон числами — отдельной строкой «Рейтинг», в строке уровня остаются только названия
-        $label = trim(str_replace(' · ' . $this->ratingRangeText($event, $direction), '', (string) $label));
+        $part = function (string $r) use ($scale, $en): array {
+            $it    = \App\Services\LevelScaleService::itemForRating($scale, $r);
+            $short = (string) (($en ? ($it['short_en'] ?? null) : null) ?: ($it['short_ru'] ?? null) ?: ($it['name_ru'] ?? ''));
 
-        return trim($e . ' ' . $label);
+            return [
+                trim($this->levelEmoji(\App\Services\LevelScaleService::platformLevelForRating($r)) . ' ' . $short),
+                (string) ($it['rating_from'] ?? $r),
+            ];
+        };
+        [$a, $aKey] = $part($lo);
+        [$b, $bKey] = $part($hi);
+
+        return $aKey === $bKey ? $a : $a . ' — ' . $b;
     }
 
     private function ratingRangeText(object $event, string $direction): string
