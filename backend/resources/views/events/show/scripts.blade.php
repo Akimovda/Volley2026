@@ -35,6 +35,7 @@
 		// Единый источник цвета уровня — тот же PHP-хелпер level_color(), что и на
 		// турнирных карточках (events/show/players.blade.php), карта не дублируется вручную.
 		const LEVEL_COLORS = @json(collect(level_numbers())->mapWithKeys(fn ($l) => [$l => level_color($l)]));
+		const HOLD_MARK = @json(__('levelscheme.mh_mark_wait'));
 		const playersCount = document.getElementById('players-count');
 		const playersList = document.getElementById('players-list');
 		const progress = document.getElementById('players-progress');
@@ -185,7 +186,7 @@
 							el.innerHTML = `
 								<div class="f-13" style="width:20px;text-align:right;color:#aaa">${displayIndex++}.</div>
 								${avatarHtml(p)}
-								<div class="f-16" style="flex:1"><a href="${p.url || '/user/'+p.id}" class="blink">${levelDotHtml(p.level)} ${p.name}</a></div>
+								<div class="f-16" style="flex:1"><a href="${p.url || '/user/'+p.id}" class="blink">${levelDotHtml(p.level)} ${p.name}</a>${p.on_hold ? ' <span class="badge badge-sm">' + HOLD_MARK + '</span>' : ''}</div>
 								<div class="f-13 text-muted">${p.position && p.position !== 'player' ? positionLabel(p.position) : ''}</div>
 							`;
 							playersList.appendChild(el);
@@ -201,7 +202,7 @@
 								el.innerHTML = `
 									${prefix}
 									${avatarHtml(p, mi > 0 ? 'margin-left:4px;' : '')}
-									<div class="f-16" style="flex:1"><a href="${p.url || '/user/'+p.id}" class="blink">${levelDotHtml(p.level)} ${p.name}</a></div>
+									<div class="f-16" style="flex:1"><a href="${p.url || '/user/'+p.id}" class="blink">${levelDotHtml(p.level)} ${p.name}</a>${p.on_hold ? ' <span class="badge badge-sm">' + HOLD_MARK + '</span>' : ''}</div>
 									<div class="f-13 text-muted">${p.position && p.position !== 'player' ? positionLabel(p.position) : ''}</div>
 								`;
 								playersList.appendChild(el);
@@ -221,7 +222,7 @@
 							el.innerHTML = `
 								<div class="f-13" style="width:20px;text-align:right;color:#aaa">${i + 1}.</div>
 								${avatarHtml(p)}
-								<div class="f-16" style="flex:1"><a href="${p.url || '/user/'+p.id}" class="blink">${levelDotHtml(p.level)} ${p.name}</a></div>
+								<div class="f-16" style="flex:1"><a href="${p.url || '/user/'+p.id}" class="blink">${levelDotHtml(p.level)} ${p.name}</a>${p.on_hold ? ' <span class="badge badge-sm">' + HOLD_MARK + '</span>' : ''}</div>
 							`;
 							reserveList.appendChild(el);
 						});

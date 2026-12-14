@@ -27,11 +27,15 @@ class OrgMinorsController extends Controller
         $approved = Approval::query()->with('user')
             ->whereIn('organizer_id', $orgIds)->where('status', Approval::APPROVED)->orderBy('decided_at', 'desc')->get();
 
+        $holds = \App\Models\MinorLevelHold::query()->with(['user', 'event'])
+            ->whereIn('organizer_id', $orgIds)->where('status', \App\Models\MinorLevelHold::HELD)->orderBy('starts_at')->get();
+
         return view('dashboard.org_minors', [
+            'holds' => $holds,
             'requests' => $requests,
             'levels' => $levels,
             'approved' => $approved,
-            'waitCount' => $requests->count() + $levels->count(),
+            'waitCount' => $requests->count() + $levels->count() + $holds->count(),
         ]);
     }
 
@@ -56,6 +60,26 @@ class OrgMinorsController extends Controller
         return $this->back('revoked');
     }
 
+    /** «Разрешить» участие подростка (запись «на подтверждении») — действует на все мероприятия организатора по направлению. */
+    public function holdAllow(Request $request, \App\Models\MinorLevelHold $hold, \App\Services\MinorLevelHoldService $svc)
+    {
+        $svc->allow($hold, $request->user());
+
+        return $this->back('hold_allowed');
+    }
+
+    /** «Отклонить» — запись снимается, игроку уходит бережное уведомление со ссылкой на подходящие игры. */
+    public function holdReject(Request $request, \App\Models\MinorLevelHold $hold, \App\Services\MinorLevelHoldService $svc)
+    {
+        try {
+            $svc->reject($hold, $request->user());
+        } catch (\DomainException $e) {
+            return redirect()->route('org.minors')->with('status', __('levelscheme.mh_flash_captain'));
+        }
+
+        return $this->back('hold_rejected');
+    }
+
     /** «Подтвердить» уровень прямо в строке — тот же сервис и журнал, что кнопка в профиле. */
     public function confirmLevel(Request $request)
     {
@@ -71,6 +95,7 @@ class OrgMinorsController extends Controller
         abort_unless(\Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $row->user), 403);
 
         PlayerRatingService::confirm($row->user, $data['direction'], $actor);
+        \App\Services\MinorLevelHoldService::markReviewDone((int) $row->user->id, $data['direction']);
 
         return $this->back('confirmed');
     }

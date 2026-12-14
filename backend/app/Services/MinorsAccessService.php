@@ -230,6 +230,9 @@ class MinorsAccessService
                         ->whereIn('e.organizer_id', $organizerIds);
                 })->orWhereIn('id', function ($q) use ($organizerIds) {
                     $q->select('a.user_id')->from('organizer_minor_level_asks as a')->whereIn('a.organizer_id', $organizerIds);
+                })->orWhereIn('id', function ($q) use ($organizerIds) {
+                    // записи «на подтверждении» (в т.ч. командные) и уже разрешённые организатором
+                    $q->select('h.user_id')->from('minor_level_holds as h')->whereIn('h.organizer_id', $organizerIds)->whereIn('h.status', ['held', 'allowed', 'auto']);
                 });
             })
             ->whereNotNull('birth_date')

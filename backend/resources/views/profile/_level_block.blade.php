@@ -114,6 +114,10 @@
 				<a href="/level_players" class="level-info-link lvb-more">{{ __('profile.lvb_more') }} →</a>
 			</div>
 
+			<div class="lvb-nobirth" hidden>
+				<span>{{ __('profile.lvb_need_birth') }}</span>
+				<a href="#birth_day" class="lvb-gobirth">{{ __('profile.lvb_need_birth_go') }}</a>
+			</div>
 			<div class="lvb-scale-box">
 				<div class="lvb-scale" role="group" aria-label="{{ __('profile.lvb_scale_label') }}">
 					@foreach($__nums as $__n)
@@ -279,8 +283,11 @@
 			b.disabled = s.frozen || state === 'none';
 		});
 		p.querySelectorAll('.lvb-step').forEach(function (b) { b.disabled = s.frozen || state === 'none'; });
-		var tl = p.querySelector('.lvb-testlink');
-		if (tl) tl.hidden = state === 'none';
+		// нет даты рождения — вместо шкалы подсказка со ссылкой к полю (первое заполнение)
+		var nb = p.querySelector('.lvb-nobirth'), sb = p.querySelector('.lvb-scale-box');
+		var needBirth = state === 'none' && !s.frozen;
+		if (nb) nb.hidden = !needBirth;
+		if (sb) sb.hidden = needBirth;
 
 		var age = p.querySelector('.lvb-age');
 		if (age) {
@@ -300,6 +307,24 @@
 		document.dispatchEvent(new CustomEvent('lvb:picked', { detail: { dir: d, level: lvl, user: !!user } }));
 	}
 	window.lvbSetLevel = function (d, lvl) { setLevel(d, Number(lvl), false); };
+
+	// Прокрутка к полю даты рождения (rAF, отступ под липкой шапкой — не нативный smooth, он ломается в WKWebView)
+	root.addEventListener('click', function (e) {
+		var go = e.target.closest ? e.target.closest('.lvb-gobirth') : null;
+		if (!go) return;
+		e.preventDefault();
+		var el = document.getElementById('birth_day');
+		if (!el) return;
+		var off = typeof window.getFixedHeaderBottom === 'function' ? window.getFixedHeaderBottom() : 80;
+		var from = window.pageYOffset, to = Math.max(0, el.getBoundingClientRect().top + from - off - 16), t0 = null;
+		function step(ts) {
+			if (t0 === null) t0 = ts;
+			var k = Math.min(1, (ts - t0) / 350), ease = 1 - Math.pow(1 - k, 3);
+			window.scrollTo(0, from + (to - from) * ease);
+			if (k < 1) requestAnimationFrame(step); else { try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); } }
+		}
+		requestAnimationFrame(step);
+	});
 
 	root.addEventListener('click', function (e) {
 		var seg = e.target.closest ? e.target.closest('.lvb-seg') : null;

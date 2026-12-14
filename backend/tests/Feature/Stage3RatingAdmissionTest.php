@@ -311,8 +311,9 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
 
     public function test_premium_digest_filters_per_direction_by_intersection(): void
     {
-        $cityId = DB::table('cities')->value('id');
-        $this->assertNotNull($cityId);
+        // город не зависит от данных тестовой базы: свой, если справочник пуст
+        $cityId = DB::table('cities')->value('id')
+            ?? DB::table('cities')->insertGetId(['name' => 'Тестоград', 'country_code' => 'RU', 'timezone' => 'Europe/Moscow', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('locations')->where('id', $this->locationId())->update(['city_id' => $cityId]);
 
         $mk = function (string $dir, ?float $min, ?float $max) {

@@ -30,6 +30,7 @@ class EventRegistrationObserver
     public function created(EventRegistration $registration): void
     {
         $this->auditInviteAdmission($registration);
+        app(\App\Services\MinorLevelHoldService::class)->onRegistration($registration);
 
         // Удаляем из резерва если записался
         if ($registration->occurrence_id && $registration->user_id) {
@@ -42,6 +43,7 @@ class EventRegistrationObserver
 
     public function deleted(EventRegistration $registration): void
     {
+        app(\App\Services\MinorLevelHoldService::class)->onRegistrationCancelled($registration);
         $this->triggerWaitlist($registration);
     }
 
@@ -49,6 +51,12 @@ class EventRegistrationObserver
     {
         if ($registration->wasChanged(['status', 'cancelled_at', 'is_cancelled'])) {
             $this->auditInviteAdmission($registration);
+            $hold = app(\App\Services\MinorLevelHoldService::class);
+            if ($registration->is_cancelled || $registration->cancelled_at !== null || $registration->status === 'cancelled') {
+                $hold->onRegistrationCancelled($registration);
+            } else {
+                $hold->onRegistration($registration); // запись стала активной (оплата/лист ожидания): захват, если нужен
+            }
         }
         $cancelledByStatus    = $registration->wasChanged('status') && $registration->status === 'cancelled';
         $cancelledByIsFlag    = $registration->wasChanged('is_cancelled') && $registration->is_cancelled;

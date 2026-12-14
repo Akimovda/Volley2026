@@ -239,6 +239,9 @@
 		->first();
 		}
 		@endphp
+		@if($myReg && \App\Services\MinorLevelHoldService::isUserHeld((int) auth()->id(), (int) $event->id, (int) $occurrence->id))
+		<div class="alert alert-info mt-1">{{ __('levelscheme.mh_player_wait') }}</div>
+		@endif
 		@if($myReg && $myReg->subscription_id && $myReg->auto_booked && !$myReg->confirmed_at)
 		<div class="alert alert-warning mt-1">
 			<strong>{{ __('events.sp_confirm_subscription') }}</strong>

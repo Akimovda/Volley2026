@@ -17,6 +17,30 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         return $u->fresh();
     }
 
+    /** Региональная шкала spb создаётся самим тестом (не зависит от данных тестовой базы): 7 уровней, 5-й охватывает платформенные 5 и 6. */
+    private function seedSpbScale(): void
+    {
+        DB::table('level_scale_items')->whereIn('scale_id', DB::table('level_scales')->where('owner_type', 'region')->where('owner_key', 'spb')->select('id'))->delete();
+        DB::table('level_scales')->where('owner_type', 'region')->where('owner_key', 'spb')->delete();
+        $id = DB::table('level_scales')->insertGetId([
+            'owner_type' => 'region', 'owner_id' => null, 'owner_key' => 'spb', 'name' => 'СПб (тест)',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([['1.00', 'Начальный'], ['1.50', 'Lite'], ['2.00', 'Lite+'], ['2.50', 'Medium'], ['3.50', 'Medium+'], ['5.00', 'Hard'], ['6.00', 'Профи']] as $i => [$from, $name]) {
+            DB::table('level_scale_items')->insert([
+                'scale_id' => $id, 'position' => $i + 1, 'rating_from' => $from, 'name_ru' => $name,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        LevelScaleService::forget();
+    }
+
+    protected function tearDown(): void
+    {
+        LevelScaleService::forget();
+        parent::tearDown();
+    }
+
     public function test_guest_sees_scale_and_all_levels_without_marker(): void
     {
         $html = $this->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
@@ -61,6 +85,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
 
     public function test_regional_scale_wider_level_lists_all_platform_descriptions(): void
     {
+        $this->seedSpbScale();
         $items = LevelScaleService::pageItems(['scope' => 'spb']);
         $wide = collect($items)->first(fn ($i) => count($i['levels']) > 1);
         $this->assertNotNull($wide, 'в шкале spb есть уровень шире платформенного');
@@ -75,6 +100,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
 
     public function test_scale_covers_1_to_7_without_gaps(): void
     {
+        $this->seedSpbScale();
         foreach (['standard', 'spb', 'intl'] as $scope) {
             $items = LevelScaleService::pageItems(['scope' => $scope]);
             $this->assertSame('1.00', $items[0]['from']);

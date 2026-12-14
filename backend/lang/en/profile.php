@@ -1209,4 +1209,6 @@ return [
     'lvb_zone_universal' => 'Universal',
     'lvb_zone_hint' => 'If “Universal” is selected, zones 2 and 4 are marked along with the “universal player” tag.',
     'lvb_level_of' => 'Level :name, rating :range',
+    'lvb_need_birth' => 'Enter your date of birth to choose a level.',
+    'lvb_need_birth_go' => 'Enter date of birth ↑',
 ];
