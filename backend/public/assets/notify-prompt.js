@@ -55,8 +55,14 @@
 				if (!denied) return;
 				var hint = card.querySelector('[data-vpn-settings-hint]');
 				var btn = card.querySelector('[data-vpn-settings]');
-				if (isAndroid) {
-					// без нативного плагина открыть настройки нельзя — только подсказка
+				// плагин AppSettings (сборки 1.3.0+): открывает настройки уведомлений приложения (iOS и Android)
+				var AS = window.Capacitor.Plugins && window.Capacitor.Plugins.AppSettings;
+				var hasAS = !!AS && typeof window.Capacitor.isPluginAvailable === 'function' && window.Capacitor.isPluginAvailable('AppSettings');
+				if (hasAS) {
+					btn.hidden = false;
+					btn.addEventListener('click', function () { AS.openNotificationSettings().catch(function () {}); });
+				} else if (isAndroid) {
+					// старые сборки: нативного плагина нет — только подсказка
 					hint.textContent = window.vpnTexts.hintAndroid;
 					hint.hidden = false;
 				} else {

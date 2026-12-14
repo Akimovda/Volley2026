@@ -1157,19 +1157,39 @@
 		</script>
 		
 		@auth
-		@if(config('geo.sharing_enabled') && auth()->user()->geo_sharing)
+		@if(config('geo.sharing_enabled'))
 		<script>
 			// Сохранение геопозиции (согласие включено в настройках): не чаще раза в 6 часов, POST (координаты не попадают в URL/логи)
+			// Геопозиция: в приложении (Capacitor) — только через плагин Geolocation (один системный запрос);
+			// navigator.geolocation в приложении не трогаем (двойной запрос). В старых сборках без плагина — недоступна.
+			window.vpGeoMode = function () {
+				var c = window.Capacitor;
+				if (c && typeof c.isNativePlatform === 'function' && c.isNativePlatform()) {
+					return (typeof c.isPluginAvailable === 'function' && c.isPluginAvailable('Geolocation') && c.Plugins && c.Plugins.Geolocation) ? 'native' : 'none';
+				}
+				return navigator.geolocation ? 'web' : 'none';
+			};
+			window.vpGetPosition = function (ok, fail, opts) {
+				var mode = window.vpGeoMode();
+				if (mode === 'native') {
+					window.Capacitor.Plugins.Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: (opts && opts.timeout) || 15000, maximumAge: (opts && opts.maximumAge) || 3600000 })
+						.then(function (p) { ok(p); }).catch(function (e) { fail(e); });
+				} else if (mode === 'web') {
+					navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: (opts && opts.timeout) || 15000, maximumAge: (opts && opts.maximumAge) || 3600000 });
+				} else { fail({ code: 0 }); }
+			};
 			window.vpGeoCapture = function (force) {
-				if (!navigator.geolocation || !window.jQuery) return;
+				if (window.vpGeoMode() === 'none' || !window.jQuery) return;
 				try { var ts = +localStorage.getItem('vp_geo_ts') || 0; if (!force && Date.now() - ts < 6 * 3600 * 1000) return; } catch (e) {}
-				navigator.geolocation.getCurrentPosition(function (p) {
+				window.vpGetPosition(function (p) {
 					window.jQuery.ajax({ url: @json(route('profile.geo.store')), method: 'POST', xhrFields: { withCredentials: true },
 						data: { _token: (document.querySelector('meta[name=csrf-token]') || {}).content, lat: p.coords.latitude, lng: p.coords.longitude } })
 					.done(function () { try { localStorage.setItem('vp_geo_ts', Date.now()); } catch (e) {} });
-				}, function () {}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
+				}, function () {});
 			};
+			@if(auth()->user()->geo_sharing)
 			window.addEventListener('load', function () { window.vpGeoCapture(false); });
+			@endif
 		</script>
 		@endif
 		<script>

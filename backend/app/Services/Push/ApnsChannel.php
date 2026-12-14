@@ -65,6 +65,12 @@ final class ApnsChannel implements PushChannelInterface
         if ($category !== null) {
             $aps['category'] = $category;
         }
+        // Картинка в push (Notification Service Extension, сборки 1.3.0+): только для https image_url.
+        // Старые сборки игнорируют mutable-content и ключ image_url.
+        $imageUrl = (string) ($data['image_url'] ?? '');
+        if ($imageUrl !== '' && preg_match('~^https://~i', $imageUrl)) {
+            $aps['mutable-content'] = 1;
+        }
 
         $payload = json_encode(array_merge(['aps' => $aps], $data), JSON_UNESCAPED_UNICODE);
 

@@ -692,7 +692,7 @@
 							</div>
 						</div>
 						@if(config('geo.sharing_enabled'))
-						<div id="notif-setting-geo_sharing" class="mt-1">
+						<div id="notif-setting-geo_sharing" class="mt-1" hidden>
 							<div class="up-row" style="border-top:0">
 								<span class="up-row-l"><x-ico name="pin" /> <span>{{ __('notify_prompt.geo_label') }}</span></span>
 								<button type="button" class="up-switch {{ $u->geo_sharing ? 'is-on' : '' }}" id="notif-toggle-geo_sharing" role="switch"
@@ -1373,6 +1373,9 @@
 		@if(config('geo.sharing_enabled'))
 		// «Сохранять мою геопозицию»: включение — запрос позиции браузера и отправка (округляется на сервере)
 		var geo = document.getElementById('notif-toggle-geo_sharing');
+		// выключатель — только когда геолокация доступна: в браузере или в приложении с плагином Geolocation (старые сборки — скрыт)
+		var geoBox = document.getElementById('notif-setting-geo_sharing');
+		if (geoBox) window.addEventListener('load', function () { if (window.vpGeoMode && window.vpGeoMode() !== 'none') geoBox.hidden = false; });
 		if (geo) geo.addEventListener('click', async function () {
 			var want = !geo.classList.contains('is-on'); setSwitch(geo, want); geo.disabled = true;
 			try {
