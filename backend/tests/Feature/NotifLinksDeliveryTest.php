@@ -42,7 +42,7 @@ class NotifLinksDeliveryTest extends PgsqlTestCase
         app(NotificationDeliverySender::class)->sendById($id);
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'sendMessage')
             && ($r['parse_mode'] ?? null) === 'HTML'
-            && str_contains($r['text'], '<a href="https://volleyplay.club/events/367?occurrence=12592">Классика игра &lt;1&gt;</a>')
+            && str_contains($r['text'], '<b><a href="https://volleyplay.club/events/367?occurrence=12592">Классика игра &lt;1&gt;</a></b>')
             && ($r['disable_web_page_preview'] ?? null) === true);
         $this->assertSame('sent', DB::table('notification_deliveries')->where('id', $id)->value('status'));
     }

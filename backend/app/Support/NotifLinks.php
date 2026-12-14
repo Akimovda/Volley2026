@@ -72,7 +72,7 @@ final class NotifLinks
     }
 
     /** HTML для Telegram/MAX/веба ($bareUrlLabel — подпись для «голых» адресов, только веб): весь текст экранируется, ссылки нашего домена → <a href>, чужие — просто текст. */
-    public static function toHtml(?string $text, ?string $bareUrlLabel = null): string
+    public static function toHtml(?string $text, ?string $bareUrlLabel = null, bool $boldLinks = false): string
     {
         $text = (string) $text;
         $parts = preg_split(self::RE, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
@@ -91,9 +91,9 @@ final class NotifLinks
             if (isset($parts[$i + 1])) {
                 $label = htmlspecialchars($parts[$i + 1], ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 $url   = $parts[$i + 2];
-                $html .= self::isOurUrl($url)
-                    ? '<a href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . $label . '</a>'
-                    : $label;
+                $a = '<a href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . $label . '</a>';
+                // $boldLinks (Telegram): жирным — синяя ссылка на тёмной теме плохо читается
+                $html .= self::isOurUrl($url) ? ($boldLinks ? '<b>' . $a . '</b>' : $a) : $label;
             }
         }
 

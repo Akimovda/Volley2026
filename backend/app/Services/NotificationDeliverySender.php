@@ -238,7 +238,7 @@ final class NotificationDeliverySender
         $hasLinks  = $rich['format'] === 'plain' && NotifLinks::has($payload['body'] ?? null);
         if ($hasLinks) {
             // ссылки в тексте → HTML <a href> (весь остальной текст экранируется)
-            $text      = NotifLinks::toHtml($this->buildFormattedText($payload, true));
+            $text      = NotifLinks::toHtml($this->buildFormattedText($payload, true), null, true); // ссылки жирным
             $parseMode = 'HTML';
         } else {
             $text = $this->buildFormattedText($payload);
