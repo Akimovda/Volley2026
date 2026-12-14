@@ -1296,8 +1296,8 @@ jQuery(document).on('click', '.js-like-toggle', function (e) {
    и 1–2 доп. <img class="card-gal-extra" data-gallery-src>. Один общий таймер на страницу,
    меняются только карточки в зоне видимости; доп. фото подгружаются лениво при первом показе. */
 (function () {
-	var cards = document.querySelectorAll('.card-img-top[data-gallery]');
-	if (!cards.length || !('IntersectionObserver' in window)) return;
+	window.initCardGalleries = function () {};   // заглушка, если галерея отключена (нет IO / reduced-motion / saveData)
+	if (!('IntersectionObserver' in window)) return;
 	if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 	var conn = navigator.connection || {};
 	if (conn.saveData) return;
@@ -1376,13 +1376,19 @@ jQuery(document).on('click', '.js-like-toggle', function (e) {
 		if (visible.size) startTimer(); else stopTimer();
 	}, { threshold: 0.4 });
 
-	cards.forEach(function (card) {
-		var pause = function () { state(card).pausedUntil = Date.now() + PAUSE; };
-		card.addEventListener('mouseenter', pause);
-		card.addEventListener('mousemove', pause);
-		card.addEventListener('touchstart', pause, { passive: true });
-		io.observe(card);
-	});
+	// вызывается при загрузке страницы и после динамической вставки карточек (радар /events); повторно карточки не берёт
+	window.initCardGalleries = function (root) {
+		(root || document).querySelectorAll('.card-img-top[data-gallery]').forEach(function (card) {
+			if (card._galBound) return;
+			card._galBound = true;
+			var pause = function () { state(card).pausedUntil = Date.now() + PAUSE; };
+			card.addEventListener('mouseenter', pause);
+			card.addEventListener('mousemove', pause);
+			card.addEventListener('touchstart', pause, { passive: true });
+			io.observe(card);
+		});
+	};
+	window.initCardGalleries(document);
 })();
 
 /* ---------------------------------------------------------------------------

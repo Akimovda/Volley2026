@@ -671,7 +671,10 @@ $levelOptions = level_numbers();
 					}
 				}
 				
-				document.querySelectorAll('.js-open-join').forEach(btn => {
+				function bindJoinButtons(root) {
+				(root || document).querySelectorAll('.js-open-join').forEach(btn => {
+					if (btn.dataset.joinBound === '1') return;
+					btn.dataset.joinBound = '1';
 					btn.addEventListener('click', async () => {
 						const occurrenceId = btn.dataset.occurrenceId;
 						openJoinModal({
@@ -687,6 +690,8 @@ $levelOptions = level_numbers();
 						renderPositions(occurrenceId, data.free_positions || data.data?.free_positions || []);
 					});
 				});
+				}
+				bindJoinButtons(document);
 				
 				@include('events._partials.seatline_script')
 
@@ -1094,6 +1099,22 @@ $levelOptions = level_numbers();
 				
 				window.toggleAllImgs = function(btn) {
 					applyImgState(!_allHidden);
+				};
+
+				// Единая инициализация карточек, вставленных в страницу после загрузки (радар «Игры рядом», events-nearby.js):
+				// иконки колонок, фото (с учётом «Скрыть все фото»), места, кнопки записи, обратный отсчёт, галерея.
+				window.initEventCards = function(root) {
+					root = root || document;
+					if (typeof initIcons === 'function') initIcons();   // lib.js: SVG в .icon-calendar/level/men
+					root.querySelectorAll('.card-img-top img').forEach(function(img) {
+						if (_allHidden) { img.style.display = 'none'; return; }
+						if (img.hasAttribute('data-src')) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }
+					});
+					root.querySelectorAll('[data-countdown]').forEach(tickCountdown);
+					bindJoinButtons(root);
+					initSeatLines(root);
+					watchEventStart();
+					if (window.initCardGalleries) window.initCardGalleries(root);
 				};
 
 				// ===== Поп-ап "Фильтры" (тип/уровень/локация) =====

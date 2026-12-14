@@ -2,7 +2,6 @@
 {{-- Общий скрипт подсчёта занятых мест/команд на карточке мероприятия (events/_card.blade.php, data-seatline). --}}
 {{-- Подключать внутри <script> блока на любой странице, где рендерятся карточки events._card. --}}
 // ===== Seats line =====
-const seatLines = Array.from(document.querySelectorAll('[data-seatline]'));
 
 // Шкала заполненности: 0-50% свободно (зелёный), 51-70% заполняется (оранж),
 // 71-99% почти нет мест (красный), 100% мест нет (серый) — та же шкала, что на
@@ -85,7 +84,12 @@ async function loadSeatLine(el) {
 	} catch (e) {}
 }
 
-if (seatLines.length) {
+// Загрузка заполненности для карточек внутри root (при загрузке — весь документ; после вставки радара — его контейнер)
+function initSeatLines(root) {
+	const seatLines = Array.from((root || document).querySelectorAll('[data-seatline]'))
+		.filter(el => el.dataset.seatBound !== '1');
+	seatLines.forEach(el => { el.dataset.seatBound = '1'; });
+	if (!seatLines.length) return;
 	const concurrency = 3;
 	let i = 0;
 	async function worker() {
@@ -93,6 +97,7 @@ if (seatLines.length) {
 	}
 	for (let k = 0; k < concurrency; k++) worker();
 }
+initSeatLines(document);
 
 // ===== Состояние кнопки на карточке: «Записаться в резерв» (мест нет) и «Уже идёт» (началось, пока страница открыта) =====
 const VP_RESERVE_LABEL = @json(__('events.btn_join_reserve'));
