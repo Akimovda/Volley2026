@@ -203,7 +203,7 @@ class ProfileNotificationChannelController extends Controller
     {
         $titleSuffix = $title !== '' ? " ({$title})" : '';
         $maxBotLink = rtrim((string) config('services.max.bot_link', ''), '/');
-        $maxBotHandle = $maxBotLink !== '' ? trim(parse_url($maxBotLink, PHP_URL_PATH) ?? '', '/') : '';
+        $maxBotHandle = (string) config('services.max.bot_nick', '@VolleyEvents'); // бот ищется в MAX по нику
 
         return match ($platform) {
             'telegram' => [
@@ -245,7 +245,7 @@ class ProfileNotificationChannelController extends Controller
                 'link' => $maxBotLink !== '' ? ($maxBotLink . '?start=' . $token) : '',
                 'command' => null,
                 'instruction' => implode("\n", [
-                    '1. Открой свой чат/группу в MAX и добавь туда бота' . ($maxBotHandle !== '' ? ' ' . $maxBotHandle : '') . ' с правами администратора. Без этого шага список чатов будет пустым.',
+                    '1. Открой свой чат/группу в MAX и добавь туда бота' . ($maxBotHandle !== '' ? ' ' . $maxBotHandle . ' (найди его в поиске MAX по нику)' : '') . ' с правами администратора. Без этого шага список чатов будет пустым.',
                     '2. Нажми кнопку «Открыть MAX» ниже — откроется личный диалог с ботом.',
                     '3. Бот пришлёт список чатов, в которых он состоит, с номерами (1, 2, ...).',
                     '4. Отправь боту в этот же диалог номер нужного чата (например: 1).',

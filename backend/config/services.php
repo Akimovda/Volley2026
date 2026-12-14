@@ -60,6 +60,8 @@ return [
     'max' => [
         'bot_api_url'  => env('MAX_BOT_API_URL'),
         'bot_link'     => env('MAX_BOT_LINK'),
+        // Ник бота для поиска в MAX (в инструкциях показываем его, а не техническое имя из ссылки)
+        'bot_nick'     => env('MAX_BOT_NICK', '@VolleyEvents'),
         'bot_id'       => env('MAX_BOT_ID'),
         'bot_token'    => env('MAX_BOT_TOKEN'),
         // Прямые вызовы MAX API (персональные боты) — миграция platform-api.max.ru →
