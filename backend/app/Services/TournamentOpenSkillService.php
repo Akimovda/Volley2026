@@ -752,13 +752,18 @@ class TournamentOpenSkillService
                     $s2 = $r['sigma'] ** 2;
                     $rf = $s2 / $c; $vf = ($s2 / $cSq) * $wv;
                     $newSig = sqrt(max(self::MIN_SIGMA ** 2, $s2 * (1 - $vf) + self::TAU ** 2));
-                    $dSg[$uid] += $un['w'] * ($r['sigma'] - $newSig);
+                    $sgPart = $un['w'] * ($r['sigma'] - $newSig);
                     if ($share !== null) {
                         $d = $un['w'] * $rf * $gain * $side * $share;
-                        if ($isWinner) $d = max(0.0, $d);     // allow_winner_loss = false: выигравший партию не теряет; проигравший, обыгравший ожидание по очкам, может расти
+                        // allow_winner_loss = false: выигравший партию не теряет, проигравший не растёт; счёт влияет только на размер.
+                        // Обрезан сдвиг — σ за эту партию не падает (пропорционально применённому, т.е. 0).
+                        $dc = $isWinner ? max(0.0, $d) : min(0.0, $d);
+                        if (abs($d) > 1e-12 && $dc !== $d) $sgPart = 0.0;
+                        $d = $dc;
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v;
                     }
+                    $dSg[$uid] += $sgPart;
                     $dMu[$uid] += $d;
                 }
             }
@@ -768,8 +773,10 @@ class TournamentOpenSkillService
             $this->traceDetail = [];
             foreach (array_merge($winnerIds, $loserIds) as $uid) $this->traceDetail[$uid] = ['raw_dmu' => round($dMu[$uid], 4), 'side' => in_array($uid, $winnerIds, true) ? 'W' : 'L'];
         }
-        // итог по матчу: победитель матча не теряет рейтинг (allow_winner_loss = false); проигравший, превзошедший ожидание по очкам, может вырасти (как в DUPR), даже если отдельную партию проиграл
+        // итог по матчу: победитель матча не теряет рейтинг, проигравший не растёт (allow_winner_loss = false), даже если отдельную партию проиграл
+        $dPre = $dMu;
         foreach ($winnerIds as $uid) $dMu[$uid] = max(0.0, $dMu[$uid]);
+        foreach ($loserIds as $uid) $dMu[$uid] = min(0.0, $dMu[$uid]);
 
         $capHi = (float) config('rating.f1_cap_hi', 0.50); $capLo = (float) config('rating.f1_cap_lo', 0.20);
         $sHi = (float) config('rating.f1_sigma_hi', 5.0); $sLo = (float) config('rating.f1_sigma_lo', 2.0);
@@ -787,7 +794,8 @@ class TournamentOpenSkillService
                     $this->eveningCum[$eveningKey][$uid] = $cum + $ap;
                 }
                 $sg = $dSg[$uid];
-                if (abs($tot) > 1e-12 && abs($ap) < abs($tot)) $sg *= abs($ap) / abs($tot);   // F1: обрезан сдвиг — σ падает пропорционально
+                $t0 = $dPre[$uid] ?? $tot;
+                if (abs($t0) > 1e-12 && abs($ap) < abs($t0)) $sg *= abs($ap) / abs($t0);   // F1: обрезан сдвиг (потолок, зажим знака) — σ падает пропорционально применённому
                 $out[$g][$i] = ['mu' => round($r['mu'] + $ap, 4), 'sigma' => round(max(self::MIN_SIGMA, $r['sigma'] - $sg), 4)];
             }
             ksort($out[$g]);

@@ -256,13 +256,18 @@ final class BenchEngine
                     $s2 = $this->st[$dir][$u]['sigma'] ** 2;
                     $rf = $s2 / $c; $vf = ($s2 / $cSq) * $wv;
                     $newSig = sqrt(max($this->p['min_sigma'] ** 2, $s2 * (1 - $vf) + $this->p['tau'] ** 2));
-                    $dSg[$u] += $un['w'] * ($this->st[$dir][$u]['sigma'] - $newSig);
+                    $sgPart = $un['w'] * ($this->st[$dir][$u]['sigma'] - $newSig);
                     if ($this->p['v3'] && $share !== null) {
                         $d = $un['w'] * $rf * $this->p['v3_gain'] * $side * $share;
-                        if (!$this->p['allow_winner_loss'] && $isWinner) $d = max(0.0, $d);
+                        if (!$this->p['allow_winner_loss']) {
+                            $dc = $isWinner ? max(0.0, $d) : ($this->p['loser_gain'] ? $d : min(0.0, $d));
+                            if ($this->p['s_prop'] && abs($d) > 1e-12 && $dc !== $d) $sgPart = 0.0;
+                            $d = $dc;
+                        }
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v * $mult;
                     }
+                    $dSg[$u] += $sgPart;
                     $dMu[$u] += $d;
                 }
             }
@@ -270,9 +275,12 @@ final class BenchEngine
 
         // итог по матчу: победитель не теряет рейтинг (allow_winner_loss = false); проигравший может вырасти — и при V1, когда партия проиграна
         if ($this->p['v3'] && !$this->p['allow_winner_loss']) {
+            $dPre = $dMu;
             foreach ($winA ? $A : $B as $u) $dMu[$u] = max(0.0, $dMu[$u]);
+            if (!$this->p['loser_gain']) foreach ($winA ? $B : $A as $u) $dMu[$u] = min(0.0, $dMu[$u]);
         }
 
+        $dPre = $dPre ?? $dMu;
         // потолок изменения за матч, потолок за вечер (Король пляжа), запись
         foreach (array_unique($allUsers) as $u) {
             $s = &$this->st[$dir][$u];
@@ -285,7 +293,8 @@ final class BenchEngine
                 $this->evening[$m['evening']][$u] = $cum + $ap;
             }
             $sg = $dSg[$u];
-            if ($this->p['f1'] && abs($tot) > 1e-12 && abs($ap) < abs($tot)) $sg *= abs($ap) / abs($tot);
+            $t0 = $this->p['s_prop'] ? ($dPre[$u] ?? $tot) : $tot;
+            if (($this->p['f1'] || ($this->p['s_prop'] && $this->p['v3'])) && abs($t0) > 1e-12 && abs($ap) < abs($t0)) $sg *= abs($ap) / abs($t0);
             $s['mu'] += $ap; $s['sigma'] = max($this->p['min_sigma'], $s['sigma'] - $sg);
             $s['n']++; $s['last'] = $ts;
             if (isset($this->truth[$dir][$u])) {

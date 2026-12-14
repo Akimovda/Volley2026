@@ -24,7 +24,7 @@ final class BenchParams
             // V1–V3
             'v1' => false,
             'v2' => false, 'mov_min' => 0.6, 'mov_max' => 1.4, 'mov_k' => 1.5, 'mov_ac' => 1.0,
-            'v3' => false, 'v3_gain' => 3.2, 'allow_winner_loss' => false,
+            'v3' => false, 'v3_gain' => 3.2, 'allow_winner_loss' => false, 'loser_gain' => false, 's_prop' => true,
             // F1–F5
             'f1' => false, 'f1_hi' => 0.50, 'f1_lo' => 0.20, 'f1_sigma_hi' => 5.0, 'f1_sigma_lo' => 2.0,
             'f2' => false, 'f2_offset' => 0.50,
