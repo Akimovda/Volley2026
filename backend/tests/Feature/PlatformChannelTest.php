@@ -123,4 +123,16 @@ class PlatformChannelTest extends PgsqlTestCase
         $this->actingAs($admin)->delete("/admin/platform-channel/ban/{$org->id}")->assertRedirect();
         $this->assertFalse(Ch::platformBanned($org->id));
     }
+
+    public function test_channels_state_signature_changes_when_a_channel_is_bound(): void
+    {
+        $user = $this->makeUser();
+        $sig = fn () => $this->actingAs($user)->getJson('/user/profile/notification-channels/state')->assertOk()->json('sig');
+
+        $before = $sig();
+        $this->assertSame($before, $sig());
+        Ch::query()->create(['user_id' => $user->id, 'platform' => 'max', 'chat_id' => '-1', 'title' => 'x', 'is_verified' => true, 'bot_type' => 'system']);
+        $this->assertNotSame($before, $sig());
+        $this->getJson('/user/profile/notification-channels/state')->assertOk(); // та же сессия
+    }
 }

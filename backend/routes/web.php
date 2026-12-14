@@ -256,6 +256,11 @@ Route::get('/logout', fn () => redirect('/'));
 		Route::post('/user/profile/notification-channels/bind', [ProfileNotificationChannelController::class, 'createBind'])
         ->name('profile.notification_channels.bind');
 		
+		// «Что изменилось» для автообновления страницы после привязки в мессенджере (опрос с открытой страницы)
+		Route::get('/user/profile/notification-channels/state', [ProfileNotificationChannelController::class, 'state'])
+        ->middleware('throttle:60,1')
+        ->name('profile.notification_channels.state');
+
 		Route::delete('/user/profile/notification-channels/{channel}', [ProfileNotificationChannelController::class, 'destroy'])
         ->name('profile.notification_channels.destroy');
 

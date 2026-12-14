@@ -156,6 +156,10 @@
             <div class="ramka"><div class="alert alert-error">{{ session('error') }}</div></div>
         @endif
 
+        @if(request()->boolean('bound'))
+            <div class="ramka"><div class="alert alert-success"><x-ico name="check" /> Готово: привязка завершена, список ниже обновлён.</div></div>
+        @endif
+
         @php $bindInstruction = session('bind_instruction'); @endphp
 
         @if(!empty($bindInstruction))
@@ -188,7 +192,7 @@
                 @endif
 
                 <div class="f-13 text-muted mt-2">
-                    ⏱ Ссылка действительна 30 минут. После добавления бота в чат — обновите страницу.
+                    ⏱ Ссылка действительна 30 минут. Страница обновится сама, когда привязка завершится в мессенджере.
                 </div>
             </div>
         </div>
@@ -535,6 +539,29 @@
             }
         });
     }
+
+    // Привязка завершается в мессенджере, а страница остаётся открытой: опрашиваем состояние и сами обновляемся,
+    // чтобы пользователь увидел результат без выхода/входа в настройки.
+    (function() {
+        if (!document.getElementById('bind-result')) return;
+        var url = @json(route('profile.notification_channels.state'));
+        var done = @json(route('profile.notification_channels') . '?bound=1');
+        var base = null, stopped = false, started = Date.now();
+        function check() {
+            if (stopped || Date.now() - started > 35 * 60 * 1000) return;
+            fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    if (!d) return;
+                    if (base === null) { base = d.sig; return; }
+                    if (d.sig !== base) { stopped = true; window.location.href = done; }
+                }).catch(function () {});
+        }
+        check();
+        setInterval(check, 4000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+        window.addEventListener('focus', check);
+    })();
 
     (function() {
         var target = document.getElementById('bind-result');

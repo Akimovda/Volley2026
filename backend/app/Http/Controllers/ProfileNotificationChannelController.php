@@ -47,6 +47,20 @@ class ProfileNotificationChannelController extends Controller
         ]);
     }
 
+    /** GET …/state — отпечаток подключений пользователя: страница опрашивает его и перезагружается, когда привязка завершилась в мессенджере. */
+    public function state(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+
+        $channels = UserNotificationChannel::query()->where('user_id', (int) $user->id)->orderBy('id')
+            ->get(['id', 'platform', 'chat_id', 'is_verified'])
+            ->map(fn ($c) => [$c->id, $c->platform, $c->chat_id, (bool) $c->is_verified])->all();
+        $fresh = \App\Models\User::query()->whereKey($user->id)->first(['telegram_notify_chat_id', 'vk_notify_user_id', 'max_chat_id']);
+
+        return response()->json(['sig' => md5(json_encode([$channels, $fresh?->only(['telegram_notify_chat_id', 'vk_notify_user_id', 'max_chat_id'])]))]);
+    }
+
     public function createBind(Request $request): RedirectResponse
     {
         $user = $request->user();
