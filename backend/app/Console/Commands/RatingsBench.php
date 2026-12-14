@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RatingsBench extends Command
 {
-    protected $signature = 'ratings:bench {--source=synthetic : synthetic|real} {--seeds=3} {--out=/tmp/ratings-bench} {--best= : JSON переопределений для варианта BEST (real)} {--quick}';
+    protected $signature = 'ratings:bench {--source=synthetic : synthetic|real} {--seeds=3} {--out=/tmp/ratings-bench} {--best= : JSON переопределений для варианта BEST (real)} {--extra= : JSON {имя: переопределения} — дополнительные варианты} {--quick}';
     protected $description = 'Стенд вариантов расчёта рейтинга (dry-run, БД не меняет)';
 
     public function handle(): int
@@ -40,6 +40,7 @@ class RatingsBench extends Command
                 $this->line(sprintf('%-10s score=%.4f truth_early=%.3f', $name, $variants[$name]['score'], $variants[$name]['truth_early']));
             }
             $res['variants'] = $variants;
+            $extra = json_decode((string) $this->option('extra'), true) ?: [];
             if (!$this->option('quick')) {
                 $g = $runner->greedy($sets);
                 $res['greedy'] = ['steps' => $g['steps'], 'best' => $g['best']];
@@ -57,7 +58,7 @@ class RatingsBench extends Command
                 $res['kb_grid'] = $kb;
                 // проверка на новых сидах, которых жадный отбор не видел
                 $val = []; for ($sd = 21; $sd <= 25; $sd++) $val[] = $gen->generate($sd);
-                foreach (['V0' => [], 'BEST' => $g['best']] as $nm => $ov) {
+                foreach (['V0' => [], 'BEST' => $g['best']] + $extra as $nm => $ov) {
                     $a = $runner->evaluate($ov, $val); $a['score'] = BenchRunner::score($a); unset($a['series']);
                     $res['validation'][$nm] = $a;
                 }
@@ -71,12 +72,14 @@ class RatingsBench extends Command
                     }
                 }
                 $res['f2_grid'] = $f2;
+                foreach ($extra as $nm => $ov) { $a = $runner->evaluate($ov, $sets); $a['score'] = BenchRunner::score($a); $res['variants'][$nm] = $a; }
             }
         } else {
             $d = (new BenchRealData())->load();
             $res['data_report'] = $d['report'];
             $variants = BenchParams::presets();
             if ($this->option('best')) $variants['BEST'] = json_decode((string) $this->option('best'), true) ?: [];
+            foreach (json_decode((string) $this->option('extra'), true) ?: [] as $nm => $ov) $variants[$nm] = $ov;
             $users = [];
             $out2 = [];
             foreach ($variants as $name => $ov) {
