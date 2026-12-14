@@ -23,9 +23,16 @@
 	function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 	function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
 
+	// В режиме радара лента дней и блок «Скоро» скрыты, а пилюли дат (.days-nav-row) остаются и фильтруют список «рядом»
 	var hideNodes = function () {
-		return [].slice.call(document.querySelectorAll('.days-nav-row, #daysFeed, [data-upcoming-special]'));
+		return [].slice.call(document.querySelectorAll('#daysFeed, [data-upcoming-special]'));
 	};
+	var selDate = null;        // выбранная пилюля даты (Y-m-d) или null = все ближайшие дни
+	var savedActive = null;    // какая пилюля была активной до включения радара
+	function chips() { return [].slice.call(document.querySelectorAll('.day-chip[data-date]')); }
+	function paintChips() {
+		chips().forEach(function (c) { c.classList.toggle('active', !!selDate && c.getAttribute('data-date') === selDate); });
+	}
 
 	function toast(msg) {
 		var el = document.createElement('div');
@@ -42,11 +49,23 @@
 
 	function showFeed(on) {
 		hideNodes().forEach(function (n) {
-			if (on) { n.setAttribute('data-nearby-hidden', n.style.display || ''); n.style.display = 'none'; }
+			if (on) { if (!n.hasAttribute('data-nearby-hidden')) n.setAttribute('data-nearby-hidden', n.style.display || ''); n.style.display = 'none'; }
 			else if (n.hasAttribute('data-nearby-hidden')) { n.style.display = n.getAttribute('data-nearby-hidden'); n.removeAttribute('data-nearby-hidden'); }
 		});
 		feed.hidden = !on;
-		if (!on) feed.innerHTML = '';
+		document.body.classList.toggle('nearby-mode', on);
+		if (on) {
+			if (savedActive === null) { var a = document.querySelector('.day-chip.active'); savedActive = a ? a.getAttribute('data-date') : ''; }
+			paintChips();
+		} else {
+			feed.innerHTML = '';
+			selDate = null;
+			if (savedActive !== null) {
+				var sa = savedActive;
+				chips().forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-date') === sa); });
+				savedActive = null;
+			}
+		}
 	}
 
 	function getPosition() {
@@ -81,6 +100,7 @@
 				var v = new URLSearchParams(window.location.search).get(k);
 				if (v) body.set(k, v);
 			});
+			if (selDate) body.set('date', selDate);
 			var send = function (token) {
 				return fetch(cfg.url, {
 					method: 'POST', credentials: 'same-origin',
@@ -131,6 +151,17 @@
 		$.fancybox.open({ src: '#nearbyAskModal', type: 'inline',
 			opts: { hideScrollbar: false, touch: false, toolbar: false, smallBtn: true, baseClass: 'invw-fb' } });
 	}
+
+	// Пилюли дат в режиме радара: выбрать день → показать только его игры (сортировка по расстоянию сохраняется); повторный тап — снова все дни
+	chips().forEach(function (c) {
+		c.addEventListener('click', function () {
+			if (!btn.classList.contains('is-active')) return;
+			var d = c.getAttribute('data-date');
+			selDate = (selDate === d) ? null : d;
+			paintChips();
+			load().catch(fail);
+		});
+	});
 
 	btn.addEventListener('click', function () {
 		if (btn.classList.contains('is-active')) return turnOff();

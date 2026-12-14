@@ -972,6 +972,7 @@ $levelOptions = level_numbers();
 
 					document.querySelectorAll('.day-chip[data-date]').forEach(chip => {
 						chip.addEventListener('click', () => {
+							if (document.body.classList.contains('nearby-mode')) return; // режим радара: пилюли фильтруют список «рядом» (events-nearby.js)
 							setActiveChip(chip.dataset.date, { centerChip: true, updateUrl: true });
 							scrollToDaySection(chip.dataset.date);
 						});
@@ -994,6 +995,7 @@ $levelOptions = level_numbers();
 							// границу под шапкой" (максимальный top среди top ≤ границы).
 							function recomputeActiveDay() {
 								if (performance.now() < suppressObserverUntil) return;
+								if (document.body.classList.contains('nearby-mode')) return;
 								// stickyBottom()+12 — ТА ЖЕ граница и тот же запас, что и в
 								// alignedTop() при скролле к разделу (иначе систематическое
 								// смещение активного дня "на один", см. комментарий выше про

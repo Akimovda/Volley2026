@@ -400,7 +400,7 @@ class EventIndexService
      *
      * @return array{occurrences: \Illuminate\Support\Collection, card: array}
      */
-    public function nearby($user, float $lat, float $lng, string $direction, string $format, ?int $level, string $location, int $radiusKm = 50, int $limit = 30): array
+    public function nearby($user, float $lat, float $lng, string $direction, string $format, ?int $level, string $location, int $radiusKm = 50, int $limit = 30, ?string $date = null): array
     {
         $userId  = (int) ($user?->id ?? 0);
         $role    = strtolower(trim((string) ($user?->role ?? 'user')));
@@ -414,6 +414,12 @@ class EventIndexService
         $nowUtc = now('UTC');
         $q->reorder()->orderBy('starts_at', 'asc')
             ->where('starts_at', '>=', $nowUtc)->where('starts_at', '<=', $nowUtc->copy()->addDays(30));
+        // выбрана пилюля даты — только этот календарный день (в часовом поясе пользователя, как и пилюли ленты)
+        if ($date !== null) {
+            $tz    = \App\Support\DateTime::effectiveUserTz($user);
+            $start = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $date, $tz)->startOfDay()->utc();
+            $q->where('starts_at', '>=', $start)->where('starts_at', '<', $start->copy()->addDay());
+        }
 
         $scored = [];
         foreach ($q->limit(800)->get() as $occ) {

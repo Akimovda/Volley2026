@@ -20,6 +20,7 @@ class EventsNearbyController extends Controller
             'format'    => ['nullable', 'string', 'max:40'],
             'level'     => ['nullable', 'integer', 'min:0', 'max:20'],
             'location'  => ['nullable', 'string', 'max:120'],
+            'date'      => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         // грубо, ~1 км
@@ -30,7 +31,9 @@ class EventsNearbyController extends Controller
             $request->user(), $lat, $lng,
             (string) ($data['direction'] ?? ''), (string) ($data['format'] ?? ''),
             isset($data['level']) && $data['level'] !== '' ? (int) $data['level'] : null,
-            trim((string) ($data['location'] ?? ''))
+            trim((string) ($data['location'] ?? '')),
+            50, 30,
+            isset($data['date']) && $data['date'] !== '' ? (string) $data['date'] : null
         );
 
         $html = view('events._nearby_cards', ['occurrences' => $res['occurrences'], 'card' => $res['card']])->render();

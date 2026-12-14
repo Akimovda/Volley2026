@@ -88,7 +88,7 @@ class BroadcastImageUploadTest extends PgsqlTestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/notifications')->assertOk()->getContent();
-        $this->assertStringContainsString('class="notif-img"', $html);
+        $this->assertStringContainsString('class="notif-img-full"', $html);
         $this->assertStringContainsString('https://example.test/storage/broadcasts/a.jpg', $html);
     }
 }

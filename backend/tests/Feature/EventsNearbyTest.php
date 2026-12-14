@@ -43,6 +43,26 @@ class EventsNearbyTest extends PgsqlTestCase
         $this->assertSame('no-store, private', $res->headers->get('Cache-Control'));
     }
 
+    public function test_date_pill_filters_to_that_day_keeping_distance_order(): void
+    {
+        $near = $this->gameAt(55.76, 37.62, 'ДеньБлиз', 30);
+        $far  = $this->gameAt(55.80, 37.62, 'ДеньДалеко', 30);
+        $this->gameAt(55.76, 37.62, 'ДругойДень', 100);
+
+        $viewer = $this->makeUser();
+        $tz  = \App\Support\DateTime::effectiveUserTz($viewer);
+        $day = \Illuminate\Support\Carbon::parse($near->fresh()->starts_at, 'UTC')->setTimezone($tz)->format('Y-m-d');
+
+        $res = $this->actingAs($viewer)->postJson(route('events.nearby'), ['lat' => 55.7512, 'lng' => 37.6184, 'date' => $day])->assertOk();
+        $html = $res->json('html');
+        $this->assertStringContainsString('ДеньБлиз', $html);
+        $this->assertStringContainsString('ДеньДалеко', $html);
+        $this->assertStringNotContainsString('ДругойДень', $html);
+        $this->assertLessThan(strpos($html, 'ДеньДалеко'), strpos($html, 'ДеньБлиз'));
+
+        $this->actingAs($viewer)->postJson(route('events.nearby'), ['lat' => 55.7512, 'lng' => 37.6184, 'date' => 'вчера'])->assertStatus(422);
+    }
+
     public function test_coordinates_are_rounded_not_stored_and_required(): void
     {
         $this->gameAt(55.76, 37.62, 'Рядом');

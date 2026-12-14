@@ -112,19 +112,21 @@
 								$notifImg = (string) ($payload['image_url'] ?? '');
 								$notifImg = preg_match('~^https://~i', $notifImg) ? $notifImg : '';
 								@endphp
-								<div class="notif-row">
-									<div class="notif-row-text">
-										@if(!empty($notification->body))
-										@php
-										$message = \App\Support\NotifLinks::toHtml($notification->body, __('notifications.follow_link'));
-										@endphp
-										{!! $message !!}
-										@endif
-									</div>
-									@if($notifImg !== '')
-									<img src="{{ $notifImg }}" alt="" class="notif-thumb" loading="lazy" data-notif-full="{{ $notifImg }}" role="button" tabindex="0">
+								<div class="notif-row-text">
+									@if(!empty($notification->body))
+									@php
+									$message = \App\Support\NotifLinks::toHtml($notification->body, __('notifications.follow_link'));
+									@endphp
+									{!! $message !!}
 									@endif
 								</div>
+								{{-- Список всегда «раскрыт»: картинка под текстом на всю ширину, пропорции сохраняются; до загрузки — плейсхолдер 16:9, чтобы текст не прыгал --}}
+								@if($notifImg !== '')
+								<div class="notif-img-wrap">
+									<img src="{{ $notifImg }}" alt="" class="notif-img-full" loading="lazy" data-notif-full="{{ $notifImg }}" role="button" tabindex="0"
+										onload="if(this.naturalWidth&&this.naturalHeight){this.parentNode.style.aspectRatio=Math.min(Math.max(this.naturalWidth/this.naturalHeight,0.625),2.4)}">
+								</div>
+								@endif
 
 
 								@if($type === 'group_invite' && $eventId > 0 && $inviteId > 0)
