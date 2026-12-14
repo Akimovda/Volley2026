@@ -1176,4 +1176,5 @@ return [
     'played_team_hint' => 'Tick the players who play for the team. This lineup is used in all team matches where you did not mark the players separately. If nothing is set, the whole roster counts.',
     'played_by_set' => 'The lineup changed between sets',
     'played_set_n' => 'Set :n',
+    'played_btn' => 'Mark who played',
 ];

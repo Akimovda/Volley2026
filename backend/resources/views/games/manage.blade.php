@@ -61,6 +61,12 @@
         @if($errors->any())<div class="alert alert-danger mb-2">{{ $errors->first() }}</div>@endif
 
         {{-- Чек-лист: свёрнут, когда обязательные шаги выполнены --}}
+        @if(\App\Services\MatchPlayedService::matchesOf((int) $event->id, (int) $occurrence->id)->isNotEmpty())
+        <div class="ramka">
+            <a href="{{ route('tournament.played', ['event' => $event->id, 'occurrence' => $occurrence->id]) }}" class="btn btn-secondary">{{ __('tournaments.played_btn') }}</a>
+        </div>
+        @endif
+
         <div class="ramka" id="gm-checklist">
             @if($checklist['ready'])
             <details>

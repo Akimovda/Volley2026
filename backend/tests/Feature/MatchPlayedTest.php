@@ -285,4 +285,17 @@ class MatchPlayedTest extends PgsqlTestCase
         Artisan::call('matches:played-asks');
         $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count());
     }
+
+    public function test_organizer_sees_button_on_event_page_for_past_event_without_notifications(): void
+    {
+        config(['rating.played_asks_since' => now()->addDay()->toDateTimeString()]);   // прошлое мероприятие — уведомлений нет
+        $ev = $this->ev(null, ['registration_mode' => 'team']); [$a1, $a2] = [$this->makeUser(), $this->makeUser()]; [$b1, $b2] = [$this->makeUser(), $this->makeUser()];
+        $occ = DB::table('event_occurrences')->insertGetId(['event_id' => $ev['event'], 'uniq_key' => 'u' . $ev['event'], 'starts_at' => now()->subDays(2), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('tournament_stages')->where('id', $ev['stage'])->update(['occurrence_id' => $occ]);
+        $this->match($ev, $this->team($ev['event'], [$a1, $a2]), $this->team($ev['event'], [$b1, $b2]));
+        Artisan::call('matches:played-asks');
+        $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count());
+        $this->assertCount(1, \App\Services\MatchPlayedService::matchesOf($ev['event'], $occ), 'матч доступен для отметки через страницу');
+        $this->actingAs($ev['org'])->get("/events/{$ev['event']}/played?occurrence=$occ")->assertOk();
+    }
 }

@@ -143,6 +143,12 @@
 		<a href="{{ route('tournament.setup', $event) . '?occurrence_id=' . $occurrence->id }}" class="btn btn-primary btn-sm">{{ __('events.sp_setup_btn') }}</a>
 	</div>
 	@endif
+	@if(auth()->check() && app(\App\Services\EventAccessService::class)->canManageEvent(auth()->user(), (int) $event->organizer_id) && \App\Services\MatchPlayedService::matchesOf((int) $event->id, (int) $occurrence->id)->isNotEmpty())
+	{{-- «Кто играл»: та же форма, что приходит в уведомлении; для прошедших мероприятий уведомлений нет — только эта кнопка --}}
+	<div class="mt-1 mb-1">
+		<a href="{{ route('tournament.played', ['event' => $event->id, 'occurrence' => $occurrence->id]) }}" class="btn btn-secondary btn-sm">{{ __('tournaments.played_btn') }}</a>
+	</div>
+	@endif
     @elseif(!is_null($registeredTotal))
 	<div class="text-muted small mb-1">
 		{{ __('events.sp_free_spots_label') }}
