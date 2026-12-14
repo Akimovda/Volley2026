@@ -5424,10 +5424,13 @@ body.dark.events-page .day-chip.active .dc-date {
     cursor: pointer;
     transition: all .2s ease;
 }
-.events-topbar .topbar-icon-btn:hover {
-    background: #2967BA;
-    color: #fff;
-    border-color: #2967BA;
+/* hover только на устройствах с мышью: на тач-экранах «залипший» :hover после тапа выглядел как включённая кнопка */
+@media (hover: hover) {
+    .events-topbar .topbar-icon-btn:hover {
+        background: #2967BA;
+        color: #fff;
+        border-color: #2967BA;
+    }
 }
 .events-topbar .topbar-icon-btn.is-active {
     background: #2967BA;
@@ -5453,11 +5456,17 @@ body.dark .events-topbar .topbar-icon-btn {
     color: #E7612F;
     border-color: rgba(231, 97, 45, 0.35);
 }
-body.dark .events-topbar .topbar-icon-btn:hover,
 body.dark .events-topbar .topbar-icon-btn.is-active {
     background: #E7612F;
     color: #fff;
     border-color: #E7612F;
+}
+@media (hover: hover) {
+    body.dark .events-topbar .topbar-icon-btn:hover {
+        background: #E7612F;
+        color: #fff;
+        border-color: #E7612F;
+    }
 }
 body.dark .events-topbar .topbar-icon-btn.has-active::after {
     border-color: #1a1b27;
