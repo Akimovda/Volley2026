@@ -319,6 +319,10 @@ class PlayerRatingService
             if ((int) $lv === (int) $target->{$lk}) {
                 continue; // уровень не менялся — рейтинг не трогаем
             }
+            // Подтверждённый рейтинг: сам игрок уровень не меняет (его определяют игры; вручную — только организатор)
+            if (!$other && self::isConfirmed($target, $d)) {
+                continue;
+            }
             // Выбран ровно тот уровень, который рекомендовал тест — source=test, иначе self (тест остаётся подсказкой)
             $src = $other ? 'organizer' : (((int) ($testLevels[$d] ?? 0)) === (int) $lv ? 'test' : 'self');
             self::setFromLevel($target, $d, (int) $lv, $src, $actor);

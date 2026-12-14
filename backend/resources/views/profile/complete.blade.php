@@ -829,288 +829,7 @@
 									
 									
 									
-									<div class="ramka">	
-										
-										{{-- -------- Classic -------- --}}
-										
-										<h2 class="-mt-05 h2-ico" id="levels-classic"><x-ico name="ball" size="1.2em" /> {{ __('profile.cp_sec_classic') }}</h2>
-										<div class="row">		
-											<div class="col-12">		
-												<div class="hideselect">									
-													<label>
-														<div>{{ __('profile.cp_lvl_label') }}</div>
-														<div class="f-16 b-500">{{ __('profile.cp_visible_all') }}</div>
-													</label>	
-													
-													{{-- Скрытый оригинальный select --}}
-													<select
-													name="classic_level"
-													id="classic_level_select"
-													style="display: none;"
-													@disabled($lockedClassic)
-													>
-														<option value="">{{ __('profile.cp_select_pick') }}</option>
-														@foreach($levels as $lvl)
-														<option value="{{ $lvl }}" @selected((string)$currentClassicLevel === (string)$lvl)>{{ $lvl }}</option>
-														@endforeach
-													</select>
-													<ul class="list f-16 mt-1">
-														<li><a href="/level_players" class="level-info-link">{{ __('profile.cp_lvl_link') }}</a></li>
-													</ul>
-													{{-- Кнопки уровней --}}
-													<div class="level-hint f-15 mt-1 mb-1">
-														<span class="level-hint-ico" aria-hidden="true"><x-ico name="pointer" size="1.8rem" /></span>
-														<span>{!! __('profile.cp_lvl_hint') !!}</span>
-													</div>
-													<div class="swiper levelmark-row" id="levelmark-wrap-classic" data-type="classic">
-														<div class="swiper-wrapper">
-															@foreach(level_numbers() as $lvl)
-															@php
-															$isDisabled = $lockedClassic || !in_array($lvl, $availableLevels);
-															$isAgeRestricted = !$lockedClassic && !in_array($lvl, $availableLevels) && $birthDate && $age < 18;
-															$isSelected = !$isDisabled && (string)$currentClassicLevel === (string)$lvl;
-															
-															$classes = ['levelmark'];
-															$classes[] = 'level-' . $lvl;
-															if ($isSelected) $classes[] = 'levelmark--selected';
-															if ($isDisabled) $classes[] = 'levelmark--disabled';
-															if ($isAgeRestricted) $classes[] = 'levelmark--age-restricted';
-															
-															$currentted = (string)$currentClassicLevel === (string)$lvl;
-															@endphp
-															
-															
-															<div class="swiper-slide @if($currentted) current-slide @endif">
-																
-																<div 
-																class="{{ implode(' ', $classes) }}"
-																data-level="{{ $lvl }}"
-																data-available="{{ in_array($lvl, $availableLevels) ? 'true' : 'false' }}"
-																data-selected="{{ $isSelected ? 'true' : 'false' }}"
-																data-type="classic"
-																@if($isDisabled) aria-disabled="true" @endif
-																>
-																	<div class="level-number" data-from="{{ \App\Services\LevelScaleService::platformRange($lvl)['from'] }}" data-to="{{ \App\Services\LevelScaleService::platformRange($lvl)['to'] }}">{{ level_range_text($lvl) }}</div>
-																	<div class="level-name">{{ level_name($lvl, $levelScope) }}</div>
-																</div>
-															</div>
-															@endforeach
-														</div>
-														<div class="swiper-pagination"></div>
-													</div>
-													<div class="level-picked" id="level-picked-classic" data-type="classic" aria-live="polite"></div>
-													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
-													<div class="mt-1 vp-rating-edit" id="rating-classic" data-dir="classic">
-														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
-															<input type="text" name="classic_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('classic_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'classic')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
-														</label>
-														<div class="vp-rating-note">{{ __('levelscheme.rating_hint') }}</div>
-														<div class="vp-rating-err red b-600 f-13"></div>
-														@error('classic_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
-														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'classic') !== null)
-														@php $__vOn = \App\Services\PlayerRatingService::isConfirmed($user, 'classic'); @endphp
-														<div class="up-row mt-1" style="padding:0">
-															<span class="up-row-l f-15 b-600">{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="classic" /></span>
-															<input type="hidden" name="classic_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
-															<button type="button" class="up-switch js-rating-confirm-switch {{ $__vOn ? 'is-on' : '' }}" role="switch" aria-checked="{{ $__vOn ? 'true' : 'false' }}" aria-label="{{ __('levelscheme.rating_confirmed_label') }}"><i></i></button>
-														</div>
-														<div class="vp-rating-note">{{ __('levelscheme.rating_confirmed_hint') }}</div>
-														@endif
-													</div>
-													@endif
-													<ul class="list f-16 mt-1">
-														@error('classic_level')
-														<li class="red b-600">{{ $message }}</li>
-														@else
-														@if($lockedClassic)
-														<li>{{ $lockHint }}</li>
-														<li>{{ __('profile.cp_lvl_yours') }} <strong class="cd">{{ $user->classic_level }}</strong></li>
-														@elseif($ageRestrictionMessage)
-														<li class="level-mes">{{ $ageRestrictionMessage }}</li> {{-- Если не заблокировано и есть возрастные ограничения --}}
-														@else
-														<li style="display: none" class="level-mes">{{ $ageRestrictionMessage }}</li>
-														@endif
-														@enderror
-													</ul>  
-												</div>							
-											</div>								
-											
-											<div class="col-sm-6">
-												<div class="card">
-													<label>{{ __('profile.cp_role_primary') }}</label>
-													<div class="space-y-1">
-														@foreach($posMap as $key => $label)
-														<label class="radio-item">
-															<input type="radio" name="classic_primary_position" value="{{ $key }}"
-															@checked(old('classic_primary_position', $classicPrimary) === $key)>
-															<div class="custom-radio"></div>
-															<span>{{ $label }}</span>
-														</label>
-														@endforeach
-													</div>
-												</div>	
-											</div>
-											
-											
-											<div class="col-sm-6">
-												<div class="card">
-													<label>{{ __('profile.cp_role_extra') }}</label>
-													@php $primaryNow = old('classic_primary_position', $classicPrimary); @endphp
-													<div class="space-y-1">
-														@foreach($posMap as $key => $label)
-														@php
-														$checked  = in_array($key, (array)old('classic_extra_positions', $classicAll), true);
-														$disabled = ($primaryNow === $key);
-														@endphp
-														<label class="checkbox-item">
-															<input type="checkbox" name="classic_extra_positions[]" value="{{ $key }}"
-															@checked($checked) @disabled($disabled)>
-															<div class="custom-checkbox"></div>
-															<span>{{ $label }}
-																@if($disabled)<span class="f-15">{{ __('profile.cp_role_primary_tag') }}</span>@endif
-															</span>
-														</label>
-														@endforeach
-													</div>
-												</div>	
-											</div>
-										</div>
-										
-									</div>
-									<div class="ramka">		
-										
-										<h2 class="-mt-05 h2-ico" id="levels-beach"><x-ico name="sun" size="1.2em" /> {{ __('profile.cp_sec_beach') }}</h2>
-										
-										<label>
-											<div>{{ __('profile.cp_lvl_label') }}</div>
-											<div class="f-16 b-500">{{ __('profile.cp_visible_all') }}</div>
-										</label>
-										
-										{{-- -------- Beach -------- --}}
-										<div class="row">
-											<div class="col-12">
-												<div class="hideselect">				
-													{{-- Скрытый оригинальный select --}}
-													<select
-													name="beach_level"
-													id="beach_level_select"
-													style="display: none;"
-													@disabled($lockedBeach)
-													>
-														<option value="">{{ __('profile.cp_select_pick') }}</option>
-														@foreach($levels as $lvl)
-														<option value="{{ $lvl }}" @selected((string)$currentBeachLevel === (string)$lvl)>{{ $lvl }}</option>
-														@endforeach
-													</select>
-													
-													<ul class="list f-16 mt-1">
-														<li><a href="/level_players" class="level-info-link">{{ __('profile.cp_lvl_link') }}</a></li>
-													</ul>
-													
-													{{-- Кнопки уровней --}}
-													<div class="level-hint f-15 mt-1 mb-1">
-														<span class="level-hint-ico" aria-hidden="true"><x-ico name="pointer" size="1.8rem" /></span>
-														<span>{!! __('profile.cp_lvl_hint') !!}</span>
-													</div>
-													<div class="swiper levelmark-row" id="levelmark-wrap-beach" data-type="beach">
-														<div class="swiper-wrapper">
-															@foreach(level_numbers() as $lvl)
-															
-															@php
-															$isDisabled = $lockedBeach || !in_array($lvl, $availableLevels);
-															$isAgeRestricted = !$lockedBeach && !in_array($lvl, $availableLevels) && $birthDate && $age < 18;
-															$isSelected = !$isDisabled && (string)$currentBeachLevel === (string)$lvl;
-															$classes = ['levelmark'];
-															$classes[] = 'level-' . $lvl;
-															if ($isSelected) $classes[] = 'levelmark--selected';
-															if ($isDisabled) $classes[] = 'levelmark--disabled';
-															if ($isAgeRestricted) $classes[] = 'levelmark--age-restricted';
-															
-															$currentted = (string)$currentBeachLevel === (string)$lvl;
-															@endphp
-															
-															
-															<div class="swiper-slide @if($currentted) current-slide @endif">
-																
-																<div 
-																class="{{ implode(' ', $classes) }}"
-																data-level="{{ $lvl }}"
-																data-available="{{ in_array($lvl, $availableLevels) ? 'true' : 'false' }}"
-																data-selected="{{ $isSelected ? 'true' : 'false' }}"
-																data-type="beach"
-																@if($isDisabled) aria-disabled="true" @endif
-																>
-																	<div class="level-number" data-from="{{ \App\Services\LevelScaleService::platformRange($lvl)['from'] }}" data-to="{{ \App\Services\LevelScaleService::platformRange($lvl)['to'] }}">{{ level_range_text($lvl) }}</div>
-																	<div class="level-name">{{ level_name($lvl, $levelScope) }}</div>
-																</div>
-															</div>
-															@endforeach
-														</div>
-														<div class="swiper-pagination"></div>
-													</div>
-													<div class="level-picked" id="level-picked-beach" data-type="beach" aria-live="polite"></div>
-													@if($isEditingOther && in_array($mode, ['admin_other', 'organizer_other'], true))
-													<div class="mt-1 vp-rating-edit" id="rating-beach" data-dir="beach">
-														<label class="f-15 b-600">{{ __('levelscheme.rating_label') }}
-															<input type="text" name="beach_rating" class="vp-rating-input" inputmode="decimal" autocomplete="off" maxlength="4" placeholder="0.00" value="{{ old('beach_rating', ($__r = \App\Services\PlayerRatingService::rating($user, 'beach')) !== null ? number_format($__r, 2, '.', '') : '') }}" style="width:7em">
-														</label>
-														<div class="vp-rating-note">{{ __('levelscheme.rating_hint') }}</div>
-														<div class="vp-rating-err red b-600 f-13"></div>
-														@error('beach_rating')<div class="red b-600 f-13">{{ $message }}</div>@enderror
-														@if(\App\Services\RatingAdjustAccess::canConfirm(auth()->user(), $user) && \App\Services\PlayerRatingService::rating($user, 'beach') !== null)
-														@php $__vOn = \App\Services\PlayerRatingService::isConfirmed($user, 'beach'); @endphp
-														<div class="up-row mt-1" style="padding:0">
-															<span class="up-row-l f-15 b-600">{{ __('levelscheme.rating_confirmed_label') }}<x-rating-badge :user="$user" dir="beach" /></span>
-															<input type="hidden" name="beach_rating_confirmed" value="{{ $__vOn ? 1 : 0 }}">
-															<button type="button" class="up-switch js-rating-confirm-switch {{ $__vOn ? 'is-on' : '' }}" role="switch" aria-checked="{{ $__vOn ? 'true' : 'false' }}" aria-label="{{ __('levelscheme.rating_confirmed_label') }}"><i></i></button>
-														</div>
-														<div class="vp-rating-note">{{ __('levelscheme.rating_confirmed_hint') }}</div>
-														@endif
-													</div>
-													@endif
-													
-													<ul class="list f-16 mt-1">
-														@error('beach_level')
-														<li class="red b-600">{{ $message }}</li>
-														@else
-														@if($lockedBeach)
-														<li>{{ $lockHint }}</li> 
-														<li>{{ __('profile.cp_lvl_yours') }} <strong class="cd">{{ $user->beach_level }}</strong></li>
-														@elseif($ageRestrictionMessage)
-														<li class="level-mes">{{ $ageRestrictionMessage }}</li> {{-- Если не заблокировано и есть возрастные ограничения --}}
-														@else
-														<li style="display: none" class="level-mes">{{ $ageRestrictionMessage }}</li>
-														@endif
-														@enderror
-													</ul>
-												</div>
-											</div>
-											
-											<div class="col-sm-12">
-												<div class="card">
-													<label>{{ __('profile.cp_beach_mode_q') }}</label>
-													
-													<label class="radio-item">
-														<input type="radio" name="beach_mode" value="2" @checked(old('beach_mode', $beachModeCurrent) === '2')>
-														<div class="custom-radio"></div>
-														<span>{{ __('profile.cp_beach_zone_2') }}</span>
-													</label>
-													<label class="radio-item">
-														<input type="radio" name="beach_mode" value="4" @checked(old('beach_mode', $beachModeCurrent) === '4')>
-														<div class="custom-radio"></div>
-														<span>{{ __('profile.cp_beach_zone_4') }}</span>
-													</label>
-													<label class="radio-item">
-														<input type="radio" name="beach_mode" value="universal" @checked(old('beach_mode', $beachModeCurrent) === 'universal')>
-														<div class="custom-radio"></div>
-														<span>{{ __('profile.cp_beach_universal') }}</span>
-													</label>
-													<div class="f-16 b-500">{{ __('profile.cp_beach_universal_hint') }}</div>
-													
-												</div>
-											</div>	
-										</div>											
-									</div>
+									@include('profile._level_block')
 									
 									@include('profile._trainer_fields', ['user' => $user])
 
@@ -1162,52 +881,6 @@
 					</script>
 					@endif
 					<script>
-						$('.levelmark-row').each(function() {
-							const initialIndex = $(this).find('.swiper-slide.current-slide').index();
-							
-							new Swiper(this, {
-								slidesPerView: 2,
-								centeredSlides: true,
-								initialSlide: initialIndex >= 0 ? initialIndex : 0,
-								spaceBetween: 6,
-								loop: false,
-								pagination: {
-									el: '.swiper-pagination',
-									clickable: true,
-								},    
-								// На мобилке показываем 1 по центру + части соседей
-								breakpoints: {
-									480: {
-										slidesPerView: 3, 
-										centeredSlides: false
-									},
-									640: {
-										slidesPerView: 4, 
-										centeredSlides: false 
-									},
-									768: {
-										slidesPerView: 5,
-										centeredSlides: false
-									},
-									992: {
-										slidesPerView: 4,
-										centeredSlides: false
-									},
-									1024: {
-										slidesPerView: 5,
-										centeredSlides: false
-									},
-									1280: {
-										slidesPerView: 7,
-										centeredSlides: false
-									}
-								}
-							});	
-						});
-						
-						
-						
-						
 						(function () {
 							
 							// Конфигурация для обоих типов уровней
@@ -1847,16 +1520,13 @@
 	function box(type) { return document.querySelector('.vp-rating-edit[data-dir="' + type + '"]'); }
 	function inputOf(type) { var b = box(type); return b ? b.querySelector('.vp-rating-input') : null; }
 
-	// Клик по плитке ставит середину диапазона (если поле рейтинга есть; ввод рейтинга уровень не перетирает)
-	document.addEventListener('click', function (e) {
-		var btn = e.target.closest ? e.target.closest('.levelmark[data-level]') : null;
-		if (!btn) return;
-		var wrap = btn.closest('[data-type]');
-		var type = wrap && wrap.getAttribute('data-type');
-		if (!type) return;
-		var inp = inputOf(type);
+	// Выбор уровня на шкале ставит середину диапазона (если поле рейтинга есть; ввод рейтинга уровень не перетирает)
+	document.addEventListener('lvb:picked', function (e) {
+		var d = e.detail || {};
+		if (!d.user) return;
+		var inp = inputOf(d.dir);
 		if (!inp || inp.dataset.typing) return;
-		var mid = MID[btn.getAttribute('data-level')];
+		var mid = MID[d.level];
 		if (mid !== undefined) { inp.value = Number(mid).toFixed(2); setErr(inp, false); }
 	});
 
@@ -1876,28 +1546,13 @@
 	function inRange(v) { var n = parseFloat(v); return v !== '' && !isNaN(n) && n >= 1 && n <= 7; }
 
 	function pickTile(type, v) {
-		var wrap = document.getElementById('levelmark-wrap-' + type);
-		if (!wrap) return;
+		var levels = @json(collect(level_numbers())->mapWithKeys(fn ($n) => [$n => \App\Services\LevelScaleService::platformRange($n)]));
 		var cents = Math.round(parseFloat(v) * 100), hit = null;
-		wrap.querySelectorAll('.levelmark').forEach(function (t) {
-			var n = t.querySelector('.level-number');
-			if (!n) return;
-			if (cents >= Math.round(parseFloat(n.dataset.from) * 100) && cents <= Math.round(parseFloat(n.dataset.to) * 100)) hit = t;
+		Object.keys(levels).forEach(function (n) {
+			if (cents >= Math.round(parseFloat(levels[n].from) * 100) && cents <= Math.round(parseFloat(levels[n].to) * 100)) hit = n;
 		});
-		if (!hit || hit.dataset.available !== 'true') return;
-		var inp = inputOf(type);
-		if (!hit.classList.contains('levelmark--selected')) {
-			inp.dataset.typing = '1';
-			hit.click();
-			delete inp.dataset.typing;
-		}
-		var slide = hit.closest('.swiper-slide');
-		if (wrap.swiper && slide) {
-			var idx = Array.prototype.indexOf.call(slide.parentNode.children, slide);
-			wrap.swiper.slideTo(idx);
-		} else if (hit.scrollIntoView) {
-			hit.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-		}
+		if (!hit || !window.lvbSetLevel) return;
+		window.lvbSetLevel(type, hit);
 	}
 
 	document.querySelectorAll('.vp-rating-input').forEach(function (inp) {
