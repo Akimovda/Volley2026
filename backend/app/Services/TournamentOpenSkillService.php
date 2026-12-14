@@ -107,6 +107,18 @@ class TournamentOpenSkillService
             [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
         }
 
+        if ($this->trace) {
+            foreach ([[$winnerIds, $winnerRatings, $newWinner, 'W'], [$loserIds, $loserRatings, $newLoser, 'L']] as [$ids, $before, $after, $side]) {
+                foreach ($ids as $i => $uid) {
+                    ($this->trace)(['match_id' => $matchId, 'user_id' => $uid, 'dir' => $direction, 'side' => $side, 'at' => $at, 'weight' => $weight,
+                        'mu_before' => $before[$i]['mu'], 'mu_after' => $after[$i]['mu'], 'sigma_before' => $before[$i]['sigma'], 'sigma_after' => $after[$i]['sigma'],
+                        'shifted' => in_array($uid, $shiftIds, true), 'strength' => $strength[$uid] ?? null, 'n_sets' => $sets ? count($sets) : 0,
+                        'detail' => $this->traceDetail[$uid] ?? null, 'team_size' => count($ids), 'opp_size' => $side === 'W' ? count($loserIds) : count($winnerIds)]);
+                }
+            }
+            $this->traceDetail = [];
+        }
+
         // --- Записываем историю + обновляем пик (до save) ---
         $this->recordHistoryAndPeak($winnerIds, $winnerRatings, $newWinner, $careerMap, $eventId, $matchId);
         $this->recordHistoryAndPeak($loserIds,  $loserRatings,  $newLoser,  $careerMap, $eventId, $matchId);
@@ -345,6 +357,10 @@ class TournamentOpenSkillService
     // ---------------------------------------------------------------
     //  Этап 5: якоря, составы на площадке, итоговые рейтинги
     // ---------------------------------------------------------------
+
+    /** Диагностика (dry-run): вызывается для каждого игрока каждого матча: fn(array $info). Не влияет на расчёт. */
+    public ?\Closure $trace = null;
+    private array $traceDetail = [];
 
     /** @var array<string,array<int,int>> игры по [направление][игрок] */
     private array $games = [];
@@ -748,6 +764,10 @@ class TournamentOpenSkillService
             }
         }
 
+        if ($this->trace) {
+            $this->traceDetail = [];
+            foreach (array_merge($winnerIds, $loserIds) as $uid) $this->traceDetail[$uid] = ['raw_dmu' => round($dMu[$uid], 4), 'side' => in_array($uid, $winnerIds, true) ? 'W' : 'L'];
+        }
         // итог по матчу: победитель матча не теряет рейтинг, проигравший не получает (allow_winner_loss = false), даже если отдельную партию проиграл
         foreach ($winnerIds as $uid) $dMu[$uid] = max(0.0, $dMu[$uid]);
         foreach ($loserIds as $uid) $dMu[$uid] = min(0.0, $dMu[$uid]);
