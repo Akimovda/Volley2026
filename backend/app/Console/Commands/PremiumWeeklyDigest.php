@@ -10,18 +10,24 @@ use Illuminate\Support\Facades\DB;
 
 class PremiumWeeklyDigest extends Command
 {
-    protected $signature   = 'premium:weekly-digest';
+    protected $signature   = 'premium:weekly-digest {--user= : только этому пользователю (проверка рассылки: без Premium и фильтров, город — из профиля)}';
     protected $description = 'Отправить Premium-пользователям недельную сводку игр';
 
     public function handle(UserNotificationService $notificationService): void
     {
         // Берём всех активных Premium с включённой сводкой
-        $subscriptions = PremiumSubscription::query()
-            ->where('status', 'active')
-            ->where('expires_at', '>', now())
-            ->where('weekly_digest', true)
-            ->with('user')
-            ->get();
+        $only = (int) $this->option('user');
+        if ($only > 0) {
+            $u = User::query()->find($only);
+            $subscriptions = collect($u ? [tap(new PremiumSubscription(), fn ($s) => $s->setRelation('user', $u))] : []);
+        } else {
+            $subscriptions = PremiumSubscription::query()
+                ->where('status', 'active')
+                ->where('expires_at', '>', now())
+                ->where('weekly_digest', true)
+                ->with('user')
+                ->get();
+        }
 
         $this->info("Найдено подписок: {$subscriptions->count()}");
 
