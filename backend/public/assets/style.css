@@ -9031,3 +9031,4 @@ body.dark .lvb-badge.is-wait { color: #ffb171; }
 body.dark .lvb-badge.is-ok { color: #5ee6b0; }
 body.dark .lvb-lock { background: rgba(16, 185, 129, .16); }
 @media (min-width: 640px) { .lvb-seg { min-width: 4.4rem; } }
+@media (max-width: 639px) { .lvb-pills { justify-content: center; } .lvb-group-l { text-align: center; } }
