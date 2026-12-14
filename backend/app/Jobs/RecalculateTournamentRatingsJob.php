@@ -7,6 +7,7 @@ use App\Services\TournamentOpenSkillService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
@@ -27,8 +28,22 @@ class RecalculateTournamentRatingsJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $tries   = 3;
-    public int $backoff = 30;
+    // Два воркера default → два полных пересчёта одновременно давали deadlock
+    // на player_rating_recalc (GlitchTip #137). Пересчёты идут строго по очереди;
+    // ожидающий не теряется (release), а повторяется после освобождения замка.
+    public int $tries         = 0;
+    public int $maxExceptions = 3;
+    public int $backoff       = 30;
+
+    public function retryUntil(): \DateTimeInterface
+    {
+        return now()->addMinutes(30);
+    }
+
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping('ratings-full-rebuild'))->releaseAfter(20)->expireAfter(900)];
+    }
 
     public function __construct(public ?int $triggeredByEventId = null)
     {
