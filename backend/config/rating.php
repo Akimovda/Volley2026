@@ -58,6 +58,11 @@ return [
     // ── Модель расчёта v2 (решение владельца 14.12.2026, стенд ratings:bench): V1 партии + V3 доля очков (победитель не уходит в минус) +
     // F1 потолок от σ + F2 пол + F5 «кто играл» + Король пляжа. ОДИН выключатель на всё; включается вместе с `ratings:recalc-history --apply`.
     'model_v2' => (bool) env('RATING_MODEL_V2', false),
+
+    // Автоуведомление «уровень изменился» после любого пересчёта (ВЫКЛ; включаем вместе с model_v2).
+    // Не чаще раза в N дней на игрока и направление; если за N дней уровень вернулся — не шлём.
+    'auto_level_notify' => (bool) env('RATING_AUTO_LEVEL_NOTIFY', false),
+    'auto_level_notify_days' => (int) env('RATING_AUTO_LEVEL_NOTIFY_DAYS', 7),
     // F2: единый параметр поправки по полу (рейтинга): женщине в команде, где есть мужчина, −0.50 к рейтингу — в ожидании матча,
     // в PlayerQualityService и в tournament_max_rating_sum. Без порога «женщин ≤ мужчин». Действует только при model_v2.
     'gender_offset' => (float) env('RATING_GENDER_OFFSET', 0.50),

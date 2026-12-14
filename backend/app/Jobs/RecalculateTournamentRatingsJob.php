@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\RatingRecalcAnnouncer;
 use App\Services\TournamentEloService;
 use App\Services\TournamentOpenSkillService;
 use Illuminate\Bus\Queueable;
@@ -65,8 +66,20 @@ class RecalculateTournamentRatingsJob implements ShouldQueue, ShouldBeUniqueUnti
     {
         Log::info('[Ratings] Full rebuild triggered', ['event_id' => $this->triggeredByEventId]);
 
+        $notify = (bool) config('rating.auto_level_notify', false);
+        $before = $notify ? RatingRecalcAnnouncer::snapshot() : [];
+
         $elo->rebuildAll();
         $openSkill->rebuildAll();
+
+        if ($notify) {
+            try {
+                $r = app(RatingRecalcAnnouncer::class)->autoNotify($before);
+                Log::info('[Ratings] Auto level notify', $r);
+            } catch (\Throwable $e) {
+                Log::warning('[Ratings] Auto level notify failed: ' . $e->getMessage());   // уведомления не должны валить пересчёт
+            }
+        }
 
         Log::info('[Ratings] Full rebuild finished', ['event_id' => $this->triggeredByEventId]);
     }

@@ -146,4 +146,98 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
         $this->assertSame(2, (int) $row->classic_rating_games);
         $this->assertDatabaseMissing('player_rating_recalcs', ['user_id' => $u->id, 'batch' => $batch]);
     }
+
+    // ───────── автоуведомление после пересчёта (флаг rating.auto_level_notify) ─────────
+
+    private function auto(User $u, string $dir, float $before, float $after, ?\Illuminate\Support\Carbon $now = null): array
+    {
+        DB::table('users')->where('id', $u->id)->update(["{$dir}_rating" => $before]);
+        $snap = RatingRecalcAnnouncer::snapshot();
+        DB::table('users')->where('id', $u->id)->update(["{$dir}_rating" => $after]);
+
+        return app(RatingRecalcAnnouncer::class)->autoNotify($snap, null, $now);
+    }
+
+    private function autoNotes(User $u)
+    {
+        return DB::table('user_notifications')->where('user_id', $u->id)->where('type', 'level_changed')->get();
+    }
+
+    public function test_auto_level_up_sends_one_notification(): void
+    {
+        $u = $this->player();
+        $to = (float) LevelScaleService::platformRatingFrom(4);
+        $r = $this->auto($u, 'classic', $to - 0.10, $to + 0.05);
+        $this->assertSame(1, $r['notified']);
+        $this->assertSame(1, $this->autoNotes($u)->count());
+        $this->assertStringContainsString('вырос', $this->autoNotes($u)->first()->title);
+    }
+
+    public function test_auto_no_level_change_no_notification_and_no_row(): void
+    {
+        $u = $this->player();
+        $from = (float) LevelScaleService::platformRatingFrom(4);
+        $r = $this->auto($u, 'classic', $from + 0.20, $from + 0.30);
+        $this->assertSame(0, $r['notified']);
+        $this->assertSame(0, $this->autoNotes($u)->count());
+        $this->assertSame(0, DB::table('player_rating_recalcs')->where('user_id', $u->id)->count());
+    }
+
+    public function test_auto_down_text_is_gentle(): void
+    {
+        $u = $this->player();
+        $from = (float) LevelScaleService::platformRatingFrom(4);
+        $this->auto($u, 'classic', $from + 0.05, $from - 0.10);
+        $n = $this->autoNotes($u)->first();
+        $this->assertNotNull($n);
+        $txt = mb_strtolower($n->title . ' ' . $n->body);
+        foreach (['понижен', 'снижен', 'потерял', 'штраф:'] as $bad) {
+            $this->assertStringNotContainsString($bad, $txt);
+        }
+        $this->assertStringContainsString('это не штраф', $txt);
+    }
+
+    public function test_auto_rate_limited_once_per_week_then_allowed_after(): void
+    {
+        $u = $this->player();
+        $l4 = (float) LevelScaleService::platformRatingFrom(4);
+        $l5 = (float) LevelScaleService::platformRatingFrom(5);
+        $t0 = now()->startOfSecond();
+        $this->assertSame(1, $this->auto($u, 'classic', $l4 + 0.05, $l5 + 0.05, $t0)['notified']);
+        // через 2 дня ещё один рост уровня — слишком рано
+        $r = $this->auto($u, 'classic', $l5 + 0.05, (float) LevelScaleService::platformRatingFrom(6) + 0.05, $t0->copy()->addDays(2));
+        $this->assertSame(1, $r['rate_limited']);
+        $this->assertSame(0, $r['notified']);
+        $this->assertSame(1, $this->autoNotes($u)->count());
+        // через 8 дней — можно
+        $r = $this->auto($u, 'classic', (float) LevelScaleService::platformRatingFrom(6) + 0.05, (float) LevelScaleService::platformRatingFrom(7) + 0.05, $t0->copy()->addDays(8));
+        $this->assertSame(1, $r['notified']);
+        $this->assertSame(2, $this->autoNotes($u)->count());
+    }
+
+    public function test_auto_flip_flop_within_week_is_not_sent(): void
+    {
+        $u = $this->player();
+        $l4 = (float) LevelScaleService::platformRatingFrom(4);
+        $l5 = (float) LevelScaleService::platformRatingFrom(5);
+        $t0 = now()->startOfSecond();
+        // первая смена в окне подавлена лимитом (уже было уведомление 3 дня назад по другому событию)
+        DB::table('player_rating_recalcs')->insert(['user_id' => $u->id, 'direction' => 'classic', 'batch' => 'auto_x', 'rating_before' => $l5 + 0.05, 'rating_after' => $l4 + 0.05,
+            'notified' => false, 'applied_at' => $t0->copy()->subDays(1), 'created_at' => $t0, 'updated_at' => $t0]);
+        // 4-й уровень → 5-й: за неделю уровень вернулся (5 → 4 → 5) — не слать
+        $r = $this->auto($u, 'classic', $l4 + 0.05, $l5 + 0.05, $t0);
+        $this->assertSame(1, $r['flipflop']);
+        $this->assertSame(0, $r['notified']);
+        $this->assertSame(0, $this->autoNotes($u)->count());
+    }
+
+    public function test_job_does_not_snapshot_or_notify_when_flag_off(): void
+    {
+        config(['rating.auto_level_notify' => false]);
+        $u = $this->player();
+        DB::table('users')->where('id', $u->id)->update(['classic_rating' => 3.40]);
+        app()->call([new \App\Jobs\RecalculateTournamentRatingsJob(), 'handle']);
+        $this->assertSame(0, $this->autoNotes($u)->count());
+        $this->assertSame(0, DB::table('player_rating_recalcs')->where('batch', 'like', 'auto_%')->count());
+    }
 }

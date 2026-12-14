@@ -185,6 +185,94 @@ class RatingRecalcAnnouncer
         return ['restored' => $restored, 'recalcs_deleted' => $deleted, 'tables' => $tables];
     }
 
+    /**
+     * Автоуведомления после пересчёта (за флагом rating.auto_level_notify): игроку, у которого сменился уровень по его шкале,
+     * одно уведомление; не чаще раза в N дней на игрока+направление; если за N дней уровень вернулся — не шлём.
+     * В player_rating_recalcs пишутся только смены уровня (batch auto_*), в т.ч. подавленные (notified=false) — для памяти окна.
+     * @return array{changed:int,notified:int,up:int,down:int,rate_limited:int,flipflop:int}
+     */
+    public function autoNotify(array $before, ?UserNotificationService $notifications = null, ?Carbon $now = null): array
+    {
+        $res = ['changed' => 0, 'notified' => 0, 'up' => 0, 'down' => 0, 'rate_limited' => 0, 'flipflop' => 0];
+        $now ??= now();
+        $since = $now->copy()->subDays(max(1, (int) config('rating.auto_level_notify_days', 7)));
+        $batch = 'auto_' . self::newBatch();
+        $after = self::snapshot();
+        $cand = [];
+        foreach ($after as $key => $a) {
+            $b = $before[$key] ?? null;
+            if ($b !== null && abs($a - $b) >= self::MIN_DELTA) {
+                [$d, $uid] = explode(':', $key);
+                $cand[(int) $uid][$d] = [$b, $a];
+            }
+        }
+        if (!$cand) {
+            return $res;
+        }
+        $users = User::query()->with('city')->whereIn('id', array_keys($cand))->get()->keyBy('id');
+        $notifications ??= app(UserNotificationService::class);
+        foreach ($cand as $uid => $dirs) {
+            $u = $users[$uid] ?? null;
+            if (!$u) {
+                continue;
+            }
+            foreach ($dirs as $d => [$b, $a]) {
+                if (!$this->levelChange($u, $b, $a)) {
+                    continue;
+                }
+                $res['changed']++;
+                $hist = DB::table('player_rating_recalcs')->where('user_id', $uid)->where('direction', $d)->where('applied_at', '>=', $since)->orderBy('id')->get();
+                $base = $hist->isNotEmpty() ? (float) $hist->first()->rating_before : $b;
+                $row = ['user_id' => $uid, 'direction' => $d, 'batch' => $batch, 'rating_before' => $b, 'rating_after' => $a, 'notified' => false,
+                    'applied_at' => $now, 'created_at' => $now, 'updated_at' => $now];
+                if ($hist->contains(fn ($h) => (bool) $h->notified)) {
+                    $res['rate_limited']++;
+                    DB::table('player_rating_recalcs')->insert($row);
+                    continue;
+                }
+                $level = $this->levelChange($u, $base, $a);
+                if (!$level) {
+                    $res['flipflop']++;
+                    DB::table('player_rating_recalcs')->insert($row);
+                    continue;
+                }
+                try {
+                    $this->notifyAuto($notifications, $u, ['direction' => $d, 'before' => $base, 'after' => $a], $level);
+                    $row['notified'] = true;
+                    $res['notified']++;
+                    $level['up'] ? $res['up']++ : $res['down']++;
+                } catch (\Throwable $e) {
+                    Log::warning('level_changed auto notification failed: ' . $e->getMessage(), ['user_id' => $uid]);
+                }
+                DB::table('player_rating_recalcs')->insert($row);
+            }
+        }
+
+        return $res;
+    }
+
+    private function notifyAuto(UserNotificationService $svc, User $u, array $c, array $level): void
+    {
+        $loc = $u->locale === 'en' ? 'en' : 'ru';
+        $t = fn (string $key, array $r = []) => __("levelchange.$key", $r, $loc);
+        $r = ['dir' => $t('dir_' . $c['direction']), 'to' => number_format($c['after'], 2, '.', ''), 'level' => $level['name']];
+        $k = $level['up'] ? 'up' : 'down';
+        $svc->create(
+            userId: (int) $u->id,
+            type: 'level_changed',
+            title: $t($k . '_title'),
+            body: $t($k . '_body', $r),
+            payload: [
+                'direction'   => $c['direction'],
+                'button_text' => $t('button'),
+                'button_url'  => url('/profile/rating') . '?dir=' . $c['direction'],
+                'push_title'  => $t($k . '_title'),
+                'push_body'   => $t('push_' . $k, $r),
+            ],
+            channels: ['in_app', 'telegram', 'vk', 'max', 'push'],
+        );
+    }
+
     /** Смена уровня по шкале игрока; null — уровень по его шкале не сменился. */
     public function levelChange(User $u, float $before, float $after): ?array
     {
