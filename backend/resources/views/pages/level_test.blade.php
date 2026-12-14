@@ -136,6 +136,9 @@
 
 			$('[data-lang]').on('click', function () {
 				lang = $(this).data('lang'); applyLang(); show('#lt-start');
+				// ?sport=classic|beach (ссылка из профиля) — сразу к вопросам выбранного вида
+				var sp = new URLSearchParams(location.search).get('sport');
+				if (sp === 'classic' || sp === 'beach') { $('[data-disc="' + sp + '"]').first().trigger('click'); }
 			});
 			$('[data-disc]').on('click', function () {
 				disc = $(this).data('disc'); step = 0; answers = [];

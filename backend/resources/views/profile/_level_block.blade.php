@@ -27,10 +27,11 @@
 
 	$__dirs = [];
 	foreach (['classic', 'beach'] as $__d) {
+		$__locked = $__d === 'classic' ? $lockedClassic : $lockedBeach;
 		$__cur = $__d === 'classic' ? $currentClassicLevel : $currentBeachLevel;
 		$__confirmed = \App\Services\PlayerRatingService::isConfirmed($user, $__d);
-		// подтверждённый рейтинг: сам игрок уровень не меняет, только организатор/админ (в чужой анкете)
-		$__confLock = $__confirmed && !$__otherEdit;
+		// сам игрок выбирает уровень только при первом заполнении; дальше — организатор/админ и система по играм
+		$__frozen = (bool) $__locked;
 		$__r = \App\Services\PlayerRatingService::rating($user, $__d);
 		$__dirs[$__d] = [
 			'selected' => $__cur !== null && $__cur !== '' ? (int) $__cur : null,
@@ -40,8 +41,7 @@
 			'pending' => \App\Services\LevelScaleService::needsConfirmation($user, $__d),
 			'games' => (int) ($user->{$__d . '_rating_games'} ?? 0),
 			'manual' => $__confirmed && (int) ($user->{$__d . '_rating_games'} ?? 0) < $__need,
-			'frozen' => (bool) $__confLock,
-			'confLock' => $__confLock,
+			'frozen' => $__frozen,
 		];
 	}
 
@@ -123,14 +123,18 @@
 							aria-pressed="false" @disabled($__s['frozen'])><i></i></button>
 					@endforeach
 				</div>
-				<div class="lvb-scale-cap" aria-hidden="true"><span>{{ __('profile.lvb_scale_start') }}</span><span>{{ __('profile.lvb_scale_pro') }}</span></div>
-				@if($__s['confLock'])
-					<div class="lvb-lock" role="note">{{ __('profile.lvb_confirmed_lock') }}</div>
+				<div class="lvb-scale-cap">
+					@if($__s['frozen'])
+						<span aria-hidden="true">{{ __('profile.lvb_scale_start') }}</span><span aria-hidden="true">{{ __('profile.lvb_scale_pro') }}</span>
+					@else
+						<button type="button" class="lvb-step" data-step="-1" aria-label="{{ __('profile.lvb_lower') }}"><b aria-hidden="true">‹</b> {{ __('profile.lvb_scale_start') }}</button>
+						<button type="button" class="lvb-step" data-step="1" aria-label="{{ __('profile.lvb_higher') }}">{{ __('profile.lvb_scale_pro') }} <b aria-hidden="true">›</b></button>
+					@endif
+				</div>
+				@if($__s['frozen'])
+					<div class="lvb-lock" role="note">{{ __('profile.lvb_locked_note') }}</div>
 				@else
-					<div class="lvb-steps">
-						<button type="button" class="lvb-step" data-step="-1">‹ {{ __('profile.lvb_lower') }}</button>
-						<button type="button" class="lvb-step" data-step="1">{{ __('profile.lvb_higher') }} ›</button>
-					</div>
+					<a class="lvb-testlink" href="{{ route('level_test', ['sport' => $__d]) }}">{{ __('profile.lvb_test_link') }}</a>
 				@endif
 			</div>
 
@@ -158,16 +162,6 @@
 						</div>
 						<div class="vp-rating-note">{{ __('levelscheme.rating_confirmed_hint') }}</div>
 					@endif
-				</div>
-			@endif
-
-			@if(!$__s['confirmed'])
-				<div class="lvb-test">
-					<div>
-						<div class="lvb-test-t b-600">{{ __('profile.lvb_test_title') }}</div>
-						<div class="lvb-test-d f-15">{{ __('profile.lvb_test_text') }}</div>
-					</div>
-					<a class="lvb-test-btn" href="{{ route('level_test') }}">{{ __('profile.lvb_test_btn') }}</a>
 				</div>
 			@endif
 
@@ -199,9 +193,9 @@
 				@else
 					<div class="lvb-group" role="radiogroup" aria-labelledby="lvb-zone-l">
 						<div class="lvb-group-l" id="lvb-zone-l">{{ __('profile.lvb_zone') }}</div>
-						<div class="lvb-zones">
+						<div class="lvb-pills">
 							@foreach(['2' => __('profile.cp_beach_zone_2'), '4' => __('profile.cp_beach_zone_4'), 'universal' => __('profile.lvb_zone_universal')] as $__k => $__lab)
-								<label class="lvb-zone">
+								<label class="lvb-pill">
 									<input type="radio" name="beach_mode" value="{{ $__k }}" @checked((string) $__beachNow === (string) $__k)>
 									<span>{{ $__lab }}</span>
 								</label>
@@ -285,6 +279,8 @@
 			b.disabled = s.frozen || state === 'none';
 		});
 		p.querySelectorAll('.lvb-step').forEach(function (b) { b.disabled = s.frozen || state === 'none'; });
+		var tl = p.querySelector('.lvb-testlink');
+		if (tl) tl.hidden = state === 'none';
 
 		var age = p.querySelector('.lvb-age');
 		if (age) {
