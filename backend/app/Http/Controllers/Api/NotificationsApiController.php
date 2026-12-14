@@ -178,7 +178,7 @@ class NotificationsApiController extends Controller
             if (str_contains($line, 'Смотрите и делитесь')) return false;
             if (str_contains($line, 'Подробности')) return false;
             // Убираем строки-заглушки с пустым значением: "Адрес: ", "Место: " и т.д.
-            if (preg_match('/^[^:]+:\s*$/', $line)) return false;
+            if (preg_match('/^[^:]{1,25}:\s*$/u', $line)) return false;
             return true;
         });
         return trim(implode("\n", $lines));

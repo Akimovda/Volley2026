@@ -210,7 +210,7 @@ final class NotificationDeliverySender
             if (str_contains($line, 'Открыть мероприятие')) return false;
             if (str_contains($line, 'Смотрите и делитесь')) return false;
             if (str_contains($line, 'Подробности')) return false;
-            if (preg_match('/^[^:]+:\s*$/', $line)) return false;
+            if (preg_match('/^[^:]{1,25}:\s*$/u', $line)) return false;
             return true;
         });
         return trim(implode("\n", $lines));
