@@ -12,13 +12,23 @@ use Illuminate\Support\Facades\DB;
  */
 class RecalculateRatingsHistory extends Command
 {
-    protected $signature = 'ratings:recalc-history {--apply : применить (без флага — dry-run с откатом)} {--report= : путь к файлу отчёта (dry-run)} {--no-notify : при --apply не слать уведомления (записи «Пересчёт рейтинга» в ленту — всё равно)}';
+    protected $signature = 'ratings:recalc-history {--model-v2 : dry-run модели v2 (V1+V3+F1+F2+F5+Король пляжа) против текущей модели} {--json= : (с --model-v2) путь JSON с итогами по игрокам} {--apply : применить (без флага — dry-run с откатом)} {--report= : путь к файлу отчёта (dry-run)} {--no-notify : при --apply не слать уведомления (записи «Пересчёт рейтинга» в ленту — всё равно)}';
     protected $description = 'Пересчитать рейтинги игроков (OpenSkill → 1.00–7.00) по истории матчей; без --apply — dry-run с отчётом';
 
     public function handle(TournamentOpenSkillService $service): int
     {
         $apply = (bool) $this->option('apply');
         $report = null;
+
+        if ($this->option('model-v2')) {
+            if ($apply) {
+                $this->error('--model-v2 только для dry-run: применение — после решения владельца (RATING_MODEL_V2=true и --apply).');
+
+                return self::FAILURE;
+            }
+
+            return $this->dryRunV2($service);
+        }
 
         if (!$apply) {
             // три прохода в транзакциях с откатом: «прошлый dry-run» (без новых смягчений), «без поправки надёжности», «как есть»
@@ -48,6 +58,39 @@ class RecalculateRatingsHistory extends Command
             file_put_contents($path, $report);
             $this->info("Отчёт: $path");
         }
+
+        return self::SUCCESS;
+    }
+
+    /** Dry-run модели v2 против текущей: отчёт (гистограмма, смены уровня, топ роста/падения, женщины в миксе) + JSON. Ничего не применяет. */
+    private function dryRunV2(TournamentOpenSkillService $service): int
+    {
+        $orig = config('rating');
+        $old = $this->pass($service, $orig, ['model_v2' => false]);
+        $new = $this->pass($service, $orig, ['model_v2' => true]);
+        config(['rating' => $orig]);
+        $key = fn ($r) => $r->direction . ':' . $r->user_id;
+        $oldMap = $old['rows']->keyBy($key);
+        // женщины, игравшие в командах, где есть мужчина (микс)
+        $mixWomen = DB::table('event_team_members as w')->join('users as uw', 'uw.id', '=', 'w.user_id')
+            ->where('uw.gender', 'f')->where('w.confirmation_status', 'confirmed')
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('event_team_members as m')->join('users as um', 'um.id', '=', 'm.user_id')
+                ->whereColumn('m.event_team_id', 'w.event_team_id')->where('um.gender', 'm')->where('m.confirmation_status', 'confirmed'))
+            ->pluck('w.user_id')->unique()->flip()->all();
+        $out = [];
+        foreach ($new['rows'] as $r) {
+            $o = $oldMap[$key($r)] ?? null;
+            $out[] = ['user_id' => (int) $r->user_id, 'name' => $r->pname, 'dir' => $r->direction, 'gender' => $r->gender, 'games' => (int) $r->games_counted,
+                'stored' => $r->rating_before === null ? null : (float) $r->rating_before, 'old_model' => $o ? (float) $o->rating_after : null,
+                'new_model' => (float) $r->rating_after, 'level_before' => $r->level_before, 'level_old' => $o?->level_after, 'level_new' => $r->level_after,
+                'mix_woman' => isset($mixWomen[$r->user_id]), 'sigma' => (float) $r->sigma];
+        }
+        if ($this->option('json')) {
+            file_put_contents((string) $this->option('json'), json_encode(['generated_at' => now()->toDateTimeString(), 'stats_new' => $new['stats'], 'rows' => $out], JSON_UNESCAPED_UNICODE));
+            $this->info('JSON: ' . $this->option('json'));
+        }
+        $changed = collect($out)->filter(fn ($x) => $x['old_model'] !== null && abs($x['new_model'] - $x['old_model']) >= 0.005)->count();
+        $this->info('DRY-RUN модели v2 (откат): игроков ' . count($out) . ", у скольких рейтинг отличается от текущей модели: $changed");
 
         return self::SUCCESS;
     }
