@@ -59,6 +59,7 @@ class PublishOccurrenceAnnouncementService
             ])
             ->firstOrFail();
 
+        $seenChats = [];
         foreach ($event->notificationChannels as $link) {
             if ($repostChannelId !== null && (int) $link->channel_id !== $repostChannelId) {
                 continue;
@@ -71,6 +72,20 @@ class PublishOccurrenceAnnouncementService
                 ]);
                 continue;
             }
+
+            // Общий канал платформы: выключен в админке / организатору запрещён / приватное или закрытое мероприятие — не публикуем
+            if (($why = $channel->sharedBlockReason($event)) !== null) {
+                $this->log($event->id, $occurrence->id, $channel->id, $channel->platform, 'skip', ['reason' => 'platform_channel_' . $why]);
+                continue;
+            }
+
+            // Один и тот же чат (свой канал организатора + общий канал могут указывать на один чат) — один пост, не два
+            $chatKey = $channel->platform . ':' . $channel->chat_id . ':' . (\App\Support\TelegramTopic::normalize($link->message_thread_id ?? data_get($channel->meta, 'message_thread_id')) ?? '');
+            if (isset($seenChats[$chatKey])) {
+                $this->log($event->id, $occurrence->id, $channel->id, $channel->platform, 'skip', ['reason' => 'duplicate_chat']);
+                continue;
+            }
+            $seenChats[$chatKey] = true;
 
             $fallbackUrl = route('events.show', [
                 'event'      => $event->id,

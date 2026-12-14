@@ -1201,6 +1201,14 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
             ->name('platform_payment_settings');
         Route::post('/platform-payment', [\App\Http\Controllers\Admin\AdminPlatformPaymentController::class, 'update'])
             ->name('platform_payment_settings.update');
+        // Общий Telegram-канал платформы для анонсов организаторов
+        Route::get('/platform-channel', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'index'])->name('platform_channel.index');
+        Route::post('/platform-channel', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'store'])->name('platform_channel.store');
+        Route::post('/platform-channel/ban', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'ban'])->name('platform_channel.ban');
+        Route::delete('/platform-channel/ban/{userId}', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'unban'])->whereNumber('userId')->name('platform_channel.unban');
+        Route::post('/platform-channel/{channel}/toggle', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'toggle'])->name('platform_channel.toggle');
+        Route::post('/platform-channel/{channel}/check', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'check'])->name('platform_channel.check');
+        Route::delete('/platform-channel/{channel}', [\App\Http\Controllers\Admin\AdminPlatformChannelController::class, 'detach'])->name('platform_channel.detach');
         Route::delete('/locations/{location}', [AdminLocationController::class, 'destroy'])->name('locations.destroy');
 		
         Route::get('/impersonate', [ImpersonationController::class, 'index'])->name('impersonate.index');

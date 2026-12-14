@@ -26,11 +26,11 @@ class EventNotificationChannelService
 
         $ownerUserId = (int) ($event->organizer_id ?? 0);
 
-        $channels = UserNotificationChannel::query()
+        // свои каналы организатора + включённые общие каналы платформы (если не запрещены и мероприятие публичное)
+        $channels = UserNotificationChannel::availableForOrganizer($ownerUserId)
             ->whereIn('id', $channelIds)
-            ->verified()
-            ->where('user_id', $ownerUserId)
-            ->get(['id']);
+            ->filter(fn ($c) => $c->sharedBlockReason($event) === null)
+            ->values();
 
         if ($channels->isEmpty()) {
             return;

@@ -938,6 +938,7 @@
 										@endif
 										<div class="mt-2 pay-setup-btn-row">
 											<a href="{{ route('admin.platform_payment_settings') }}" class="btn btn-secondary">{{ __('profile.pay_premium_setup_btn') }}</a>
+											<a href="{{ route('admin.platform_channel.index') }}" class="btn btn-secondary">📣 Общий канал анонсов</a>
 										</div>
 									</div>
 								</div>

@@ -15,10 +15,9 @@ class EventNotificationChannelSyncService
             ->unique()
             ->values();
 
-        $allowedChannelIds = UserNotificationChannel::query()
-            ->where('user_id', $ownerUserId)
-            ->where('is_verified', true)
-            ->whereIn('id', $channelIds)
+        $allowedChannelIds = UserNotificationChannel::availableForOrganizer($ownerUserId)
+            ->whereIn('id', $channelIds->all())
+            ->filter(fn ($c) => $c->sharedBlockReason($event) === null)
             ->pluck('id');
 
         $event->notificationChannels()->delete();

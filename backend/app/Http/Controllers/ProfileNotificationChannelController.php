@@ -102,6 +102,12 @@ class ProfileNotificationChannelController extends Controller
             abort(403);
         }
 
+        // общий канал платформы убирается только в админке (его используют все организаторы)
+        if ($channel->is_platform) {
+            return redirect()->route('profile.notification_channels')
+                ->with('error', __('Это общий канал платформы — он убирается в админке («Общий канал анонсов»).'));
+        }
+
         // канал был выбран для уведомлений о записях — возвращаем личные сообщения
         \App\Models\User::where('registration_notify_channel_id', $channel->id)
             ->update(['registration_notify_channel_id' => null, 'registration_notify_also_dm' => false, 'registration_notify_thread_id' => null]);

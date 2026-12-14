@@ -948,6 +948,8 @@ return [
     'channels_hint_1'        => 'When registration opens, the message is sent to the selected channels',
     'channels_hint_2'        => 'For recurring events the announcement is sent for each new date',
     'channels_none_pre'      => 'No connected channels —',
+    'channel_platform_badge' => 'VolleyPlay shared channel',
+    'channel_platform_hint'  => 'The announcement is visible to all subscribers of the shared platform channel. Public events only; the post is updated on cancellation or changes just like in your channels.',
     'channels_none_link'     => 'connect',
     'channels_no_title'      => 'No title',
     'channels_with_description' => 'Description',

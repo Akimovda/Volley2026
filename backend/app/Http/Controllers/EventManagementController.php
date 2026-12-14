@@ -249,12 +249,8 @@ if ($role === 'admin') {
             ->get();
 
         // Каналы для анонсов: список каналов организатора + текущие подключения
-        $userChannels = \App\Models\UserNotificationChannel::query()
-            ->verified()
-            ->where('user_id', (int) $event->organizer_id)
-            ->orderBy('platform')
-            ->orderBy('title')
-            ->get();
+        // свои каналы организатора + общий канал платформы (если включён и не запрещён); уже выбранный на мероприятии — показываем всегда
+        $userChannels = \App\Models\UserNotificationChannel::availableForOrganizer((int) $event->organizer_id);
 
         $eventChannels = \App\Models\EventNotificationChannel::query()
             ->where('event_id', (int) $event->id)

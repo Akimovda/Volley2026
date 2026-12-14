@@ -1614,14 +1614,22 @@
                                             @checked($chIsChecked)>
                                         <div class="custom-checkbox"></div>
                                         <span>
-                                            {{ strtoupper($channel->platform) }}
-                                            @if($channel->title)
-                                                — {{ $channel->title }}
+                                            @if($channel->is_platform)
+                                                📣 <b>{{ __('events.channel_platform_badge') }}</b>
+                                                @if($channel->title) — {{ $channel->title }} @endif
+                                            @else
+                                                {{ strtoupper($channel->platform) }}
+                                                @if($channel->title)
+                                                    — {{ $channel->title }}
+                                                @endif
+                                                <span class="text-muted f-13">({{ $channel->chat_id }})</span>
                                             @endif
-                                            <span class="text-muted f-13">({{ $channel->chat_id }})</span>
                                         </span>
                                     </label>
-                                    @if($channel->platform === 'telegram')
+                                    @if($channel->is_platform)
+                                    <div class="text-muted f-12" style="margin-left:26px;margin-bottom:6px;max-width:420px">{{ __('events.channel_platform_hint') }}</div>
+                                    @endif
+                                    @if($channel->platform === 'telegram' && !$channel->is_platform)
                                     <div id="channel-thread-wrap-{{ $channel->id }}"
                                          style="{{ $chIsChecked ? '' : 'display:none' }}; margin-left:26px; margin-bottom:6px">
                                         <input type="number"

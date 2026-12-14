@@ -421,12 +421,7 @@
                                 
 								$selectedOrganizerId = (int) old('organizer_id', $prefill['organizer_id'] ?? auth()->id());
                                 
-								$userChannels = \App\Models\UserNotificationChannel::query()
-								->verified()
-								->where('user_id', $selectedOrganizerId)
-								->orderBy('platform')
-								->orderBy('title')
-								->get();
+								$userChannels = \App\Models\UserNotificationChannel::availableForOrganizer($selectedOrganizerId);
                                 @endphp
                                 
                                 <div class="col-md-4">
@@ -461,11 +456,18 @@
 												@checked($chIsCheckedCreate)>
 												<div class="custom-checkbox"></div>
 												<span>
+													@if($channel->is_platform)
+													📣 <b>{{ __('events.channel_platform_badge') }}</b> — {{ $channel->title ?: __('events.channels_no_title') }}
+													@else
 													{{ strtoupper($channel->platform) }} — {{ $channel->title ?: __('events.channels_no_title') }}
 													<span class="text-muted">({{ $channel->chat_id }})</span>
+													@endif
 												</span>
 											</label>
-											@if($channel->platform === 'telegram')
+											@if($channel->is_platform)
+											<div class="text-muted f-12" style="margin-left:26px;margin-bottom:6px;max-width:420px">{{ __('events.channel_platform_hint') }}</div>
+											@endif
+											@if($channel->platform === 'telegram' && !$channel->is_platform)
 											<div id="channel-thread-wrap-create-{{ $channel->id }}"
 												 style="{{ $chIsCheckedCreate ? '' : 'display:none' }}; margin-left:26px; margin-bottom:6px">
 												<input type="number"

@@ -21,6 +21,7 @@
             <file>tests/Feature/LevelScalesTest.php</file>
             <file>tests/Feature/BroadcastImageDeliveryTest.php</file>
             <file>tests/Feature/NotifLinksDeliveryTest.php</file>
+            <file>tests/Feature/PlatformChannelTest.php</file>
             <file>tests/Feature/BroadcastChannelsTest.php</file>
             <file>tests/Feature/BroadcastDestinationsTest.php</file>
             <file>tests/Feature/AdminLevelScalesTest.php</file>
