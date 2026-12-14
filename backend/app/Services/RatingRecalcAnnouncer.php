@@ -16,6 +16,7 @@ class RatingRecalcAnnouncer
 {
     public const DIRS = ['classic', 'beach'];
     private const MIN_DELTA = 0.01;
+    public const INTRO_KEY = 'rating_auto_level_intro_at';
 
     /** Поля пользователя по каждому направлению, которые пересчёт может менять (для снимка и отката). */
     private const COLS = ['level', 'rating', 'rating_updated_at', 'rating_provisional', 'rating_games', 'rating_source',
@@ -197,6 +198,8 @@ class RatingRecalcAnnouncer
         $now ??= now();
         $since = $now->copy()->subDays(max(1, (int) config('rating.auto_level_notify_days', 7)));
         $batch = 'auto_' . self::newBatch();
+        // первый пересчёт после включения: разовый текст ВСЕМ сменившим уровень (без лимита и «туда-обратно»), он же открывает окно
+        $intro = !DB::table('app_settings')->where('key', self::INTRO_KEY)->exists();
         $after = self::snapshot();
         $cand = [];
         foreach ($after as $key => $a) {
@@ -207,6 +210,10 @@ class RatingRecalcAnnouncer
             }
         }
         if (!$cand) {
+            if ($intro) {
+                $this->markIntroDone($now);
+            }
+
             return $res;
         }
         $users = User::query()->with('city')->whereIn('id', array_keys($cand))->get()->keyBy('id');
@@ -225,6 +232,19 @@ class RatingRecalcAnnouncer
                 $base = $hist->isNotEmpty() ? (float) $hist->first()->rating_before : $b;
                 $row = ['user_id' => $uid, 'direction' => $d, 'batch' => $batch, 'rating_before' => $b, 'rating_after' => $a, 'notified' => false,
                     'applied_at' => $now, 'created_at' => $now, 'updated_at' => $now];
+                if ($intro) {
+                    $level = $this->levelChange($u, $b, $a);
+                    try {
+                        $this->notifyAuto($notifications, $u, ['direction' => $d, 'before' => $b, 'after' => $a], $level, 'intro');
+                        $row['notified'] = true;
+                        $res['notified']++;
+                        $level['up'] ? $res['up']++ : $res['down']++;
+                    } catch (\Throwable $e) {
+                        Log::warning('level_changed intro notification failed: ' . $e->getMessage(), ['user_id' => $uid]);
+                    }
+                    DB::table('player_rating_recalcs')->insert($row);
+                    continue;
+                }
                 if ($hist->contains(fn ($h) => (bool) $h->notified)) {
                     $res['rate_limited']++;
                     DB::table('player_rating_recalcs')->insert($row);
@@ -248,25 +268,34 @@ class RatingRecalcAnnouncer
             }
         }
 
+        if ($intro) {
+            $this->markIntroDone($now);
+        }
+
         return $res;
     }
 
-    private function notifyAuto(UserNotificationService $svc, User $u, array $c, array $level): void
+    private function markIntroDone(Carbon $now): void
+    {
+        DB::table('app_settings')->updateOrInsert(['key' => self::INTRO_KEY], ['value' => $now->toDateTimeString(), 'created_at' => $now, 'updated_at' => $now]);
+    }
+
+    private function notifyAuto(UserNotificationService $svc, User $u, array $c, array $level, ?string $kind = null): void
     {
         $loc = $u->locale === 'en' ? 'en' : 'ru';
         $t = fn (string $key, array $r = []) => __("levelchange.$key", $r, $loc);
-        $r = ['dir' => $t('dir_' . $c['direction']), 'to' => number_format($c['after'], 2, '.', ''), 'level' => $level['name']];
-        $k = $level['up'] ? 'up' : 'down';
+        $r = ['dir' => $t('dir_' . $c['direction']), 'din' => $t('in_' . $c['direction']), 'to' => number_format($c['after'], 2, '.', ''), 'level' => $level['name']];
+        $k = $kind ?? ($level['up'] ? 'up' : 'down');
         $svc->create(
             userId: (int) $u->id,
             type: 'level_changed',
-            title: $t($k . '_title'),
+            title: $t($k . '_title', $r),
             body: $t($k . '_body', $r),
             payload: [
                 'direction'   => $c['direction'],
                 'button_text' => $t('button'),
                 'button_url'  => url('/profile/rating') . '?dir=' . $c['direction'],
-                'push_title'  => $t($k . '_title'),
+                'push_title'  => $t($k . '_title', $r),
                 'push_body'   => $t('push_' . $k, $r),
             ],
             channels: ['in_app', 'telegram', 'vk', 'max', 'push'],

@@ -149,8 +149,11 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
 
     // ───────── автоуведомление после пересчёта (флаг rating.auto_level_notify) ─────────
 
-    private function auto(User $u, string $dir, float $before, float $after, ?\Illuminate\Support\Carbon $now = null): array
+    private function auto(User $u, string $dir, float $before, float $after, ?\Illuminate\Support\Carbon $now = null, bool $introDone = true): array
     {
+        if ($introDone) {
+            DB::table('app_settings')->updateOrInsert(['key' => RatingRecalcAnnouncer::INTRO_KEY], ['value' => '2026-01-01 00:00:00']);
+        }
         DB::table('users')->where('id', $u->id)->update(["{$dir}_rating" => $before]);
         $snap = RatingRecalcAnnouncer::snapshot();
         DB::table('users')->where('id', $u->id)->update(["{$dir}_rating" => $after]);
@@ -181,20 +184,6 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
         $this->assertSame(0, $r['notified']);
         $this->assertSame(0, $this->autoNotes($u)->count());
         $this->assertSame(0, DB::table('player_rating_recalcs')->where('user_id', $u->id)->count());
-    }
-
-    public function test_auto_down_text_is_gentle(): void
-    {
-        $u = $this->player();
-        $from = (float) LevelScaleService::platformRatingFrom(4);
-        $this->auto($u, 'classic', $from + 0.05, $from - 0.10);
-        $n = $this->autoNotes($u)->first();
-        $this->assertNotNull($n);
-        $txt = mb_strtolower($n->title . ' ' . $n->body);
-        foreach (['понижен', 'снижен', 'потерял', 'штраф:'] as $bad) {
-            $this->assertStringNotContainsString($bad, $txt);
-        }
-        $this->assertStringContainsString('это не штраф', $txt);
     }
 
     public function test_auto_rate_limited_once_per_week_then_allowed_after(): void
@@ -239,5 +228,54 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
         app()->call([new \App\Jobs\RecalculateTournamentRatingsJob(), 'handle']);
         $this->assertSame(0, $this->autoNotes($u)->count());
         $this->assertSame(0, DB::table('player_rating_recalcs')->where('batch', 'like', 'auto_%')->count());
+    }
+
+    public function test_auto_texts_use_direction_forms_and_no_penalty_phrase(): void
+    {
+        $u = $this->player();
+        $l4 = (float) LevelScaleService::platformRatingFrom(4);
+        $this->auto($u, 'beach', $l4 + 0.05, (float) LevelScaleService::platformRatingFrom(5) + 0.05);
+        $n = $this->autoNotes($u)->first();
+        $this->assertSame('Ваш уровень в пляжном волейболе вырос!', $n->title);
+        $this->assertStringContainsString('перешли на уровень', $n->body);
+        $p = json_decode($n->payload, true);
+        $this->assertStringStartsWith('Пляж: новый уровень', $p['push_body']);
+        $this->assertStringNotContainsString('Пляжка', $n->title . $n->body . $p['push_body']);
+    }
+
+    public function test_auto_down_text_has_no_penalty_phrase(): void
+    {
+        $u = $this->player();
+        $l4 = (float) LevelScaleService::platformRatingFrom(4);
+        $this->auto($u, 'classic', $l4 + 0.05, $l4 - 0.10);
+        $n = $this->autoNotes($u)->first();
+        $this->assertSame('Мы уточнили ваш уровень в классике', $n->title);
+        $this->assertStringNotContainsString('штраф', mb_strtolower($n->body));
+    }
+
+    public function test_first_auto_run_sends_one_time_intro_to_everyone_and_opens_window(): void
+    {
+        $a = $this->player(); $b = $this->player();
+        $l4 = (float) LevelScaleService::platformRatingFrom(4);
+        $l5 = (float) LevelScaleService::platformRatingFrom(5);
+        // a: уже получал уведомление 12.12 (исключений нет), b: вверх
+        DB::table('player_rating_recalcs')->insert(['user_id' => $a->id, 'direction' => 'classic', 'batch' => '20261212_181346', 'rating_before' => 3.0, 'rating_after' => 3.2,
+            'notified' => true, 'applied_at' => now()->subDays(1), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('users')->whereIn('id', [$a->id, $b->id])->update(['classic_rating' => $l4 + 0.05]);
+        $snap = RatingRecalcAnnouncer::snapshot();
+        DB::table('users')->whereIn('id', [$a->id, $b->id])->update(['classic_rating' => $l5 + 0.05]);
+        $r = app(RatingRecalcAnnouncer::class)->autoNotify($snap);
+        $this->assertSame(2, $r['notified']);
+        foreach ([$a, $b] as $u) {
+            $n = $this->autoNotes($u)->first();
+            $this->assertSame('Мы обновили расчёт рейтинга', $n->title);
+            $this->assertStringContainsString('счёт каждой партии', $n->body);
+            $this->assertStringNotContainsString('вырос', $n->title . $n->body);
+        }
+        $this->assertDatabaseHas('app_settings', ['key' => RatingRecalcAnnouncer::INTRO_KEY]);
+        // следующий пересчёт — обычные тексты, а окно 7 дней уже открыто (повторная смена не шлётся)
+        $r2 = $this->auto($b, 'classic', $l5 + 0.05, (float) LevelScaleService::platformRatingFrom(6) + 0.05, null, false);
+        $this->assertSame(1, $r2['rate_limited']);
+        $this->assertSame(0, $r2['notified']);
     }
 }

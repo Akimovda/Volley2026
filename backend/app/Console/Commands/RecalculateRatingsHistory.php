@@ -44,7 +44,13 @@ class RecalculateRatingsHistory extends Command
             $batch = \App\Services\RatingRecalcAnnouncer::newBatch();
             $before = \App\Services\RatingRecalcAnnouncer::begin($batch);
             $res = $service->rebuildAll(false, null, true);
-            $ann = $announcer->announce($before, !$this->option('no-notify'), null, null, $batch);
+            $auto = (bool) config('rating.auto_level_notify', false);
+            // с включённым автоуведомлением ручных рассылок нет: запись в ленту/откат — как раньше, уведомления — только автоматические (лимит 7 дней, разовый текст при первом пересчёте)
+            $ann = $announcer->announce($before, !$auto && !$this->option('no-notify'), null, null, $batch);
+            if ($auto) {
+                $ann['auto'] = $announcer->autoNotify($before);
+                $this->info('Автоуведомления: ' . json_encode($ann['auto']));
+            }
             $this->info("Партия $batch: записей в ленте «Пересчёт рейтинга» {$ann['changed']}; уведомлений {$ann['notified']} (повышение {$ann['up']}, понижение {$ann['down']})");
             if ($this->option('no-notify')) {
                 $this->info("Уведомления — отдельно: php artisan ratings:recalc-notify --batch=$batch  (откат: ratings:recalc-rollback --batch=$batch)");
