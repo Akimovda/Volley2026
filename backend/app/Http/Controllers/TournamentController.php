@@ -1081,6 +1081,7 @@ class TournamentController extends Controller
 
         try {
             $result = app(\App\Services\MatchFinalizeService::class)->finalize($match, $sets, $request->user());
+            app(\App\Services\MatchPlayedService::class)->saveFromScoreForm($match->fresh(['stage']), $request->input('played'), $request->user()?->id, $request->input('played_sets'), (bool) $request->input('played_by_set'));
             $alreadyScored = $result['already'];
 
             if ($result['friendly']) {
@@ -1196,6 +1197,7 @@ class TournamentController extends Controller
                 $this->matchService->resetScore($match);
                 $this->matchService->recordScore($match->fresh(), $sets, $request->user());
             });
+            app(\App\Services\MatchPlayedService::class)->saveFromScoreForm($match->fresh(['stage']), $request->input('played'), $request->user()?->id, $request->input('played_sets'), (bool) $request->input('played_by_set'));
 
             // См. комментарий в score() — standings группы уже пересчитаны синхронно
             // внутри resetScore()/recordScore(), тяжёлый пересчёт события/сезона — в очередь.

@@ -268,6 +268,12 @@ final class BenchEngine
             }
         }
 
+        // итог по матчу: победитель не теряет рейтинг, проигравший не получает (allow_winner_loss = false) — и при V1, когда партия проиграна
+        if ($this->p['v3'] && !$this->p['allow_winner_loss']) {
+            foreach ($winA ? $A : $B as $u) $dMu[$u] = max(0.0, $dMu[$u]);
+            foreach ($winA ? $B : $A as $u) $dMu[$u] = min(0.0, $dMu[$u]);
+        }
+
         // потолок изменения за матч, потолок за вечер (Король пляжа), запись
         foreach (array_unique($allUsers) as $u) {
             $s = &$this->st[$dir][$u];

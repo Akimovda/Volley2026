@@ -468,6 +468,9 @@ Route::post('/auth/tma-exchange', [TmaAuthController::class, 'exchange'])->name(
 		Route::get('/events/{event}/teams/{team}', [TournamentTeamController::class, 'show'])
         ->name('tournamentTeams.show');
 
+		Route::post('/events/{event}/teams/{team}/played', [TournamentTeamController::class, 'savePlayed'])->whereNumber(['event', 'team'])
+        ->name('tournamentTeams.played');
+
 		Route::patch('/events/{event}/teams/{team}', [TournamentTeamController::class, 'update'])
         ->name('tournamentTeams.update');
 		
@@ -1381,6 +1384,9 @@ Route::middleware([
 
     Route::post('/events/{event}/tournament/king-beach/assign-manual', [TournamentController::class, 'kingBeachAssignManual'])
         ->name('tournament.kingBeach.assignManual');
+
+    Route::get('/events/{event}/played', [\App\Http\Controllers\MatchPlayedController::class, 'show'])->whereNumber('event')->name('tournament.played');
+    Route::post('/events/{event}/played', [\App\Http\Controllers\MatchPlayedController::class, 'save'])->whereNumber('event')->name('tournament.played.save');
 
     Route::get('/tournament-matches/{match}/score', [TournamentController::class, 'scoreForm'])
         ->name('tournament.matches.score.form');

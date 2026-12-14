@@ -9029,3 +9029,12 @@ body.dark .lvb-badge.is-ok { color: #5ee6b0; }
 .lvb-nobirth .lvb-gobirth { display: block; margin: 0; padding-top: .6rem; }
 .lvb-gobirth { display: inline-block; margin-left: .4rem; min-height: 4.4rem; padding-top: .9rem; font-weight: 600; }
 body.dark .lvb-nobirth { border-color: rgba(255, 255, 255, .18); }
+/* «Кто играл» (форма счёта и страница отметок) */
+.played-list { display: flex; flex-wrap: wrap; gap: .6rem; }
+.played-item { display: inline-flex; align-items: center; gap: .6rem; min-height: 4.4rem; padding: 0 1.2rem; border: .1rem solid rgba(0, 0, 0, .18); border-radius: 2.2rem; cursor: pointer; margin: 0; font-size: 1.5rem; }
+.played-item input { width: 2rem; height: 2rem; margin: 0; flex: 0 0 auto; }
+.played-item:has(input:checked) { border-color: #2967BA; background: rgba(41, 103, 186, .12); }
+.played-match { padding: 1.4rem; margin-bottom: 1.2rem; }
+.played-same { min-height: 4.4rem; }
+body.dark .played-item { border-color: rgba(255, 255, 255, .22); }
+body.dark .played-item:has(input:checked) { border-color: #E7612F; background: rgba(231, 97, 47, .15); }

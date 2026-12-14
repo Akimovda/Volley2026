@@ -24,6 +24,26 @@ final class TournamentTeamService
     /** Лимит суммы рейтингов пары (tournament_max_rating_sum): включён на этапе 3, см. checkRequirements(). */
     private const MAX_RATING_SUM_ENABLED = true;
 
+    /**
+     * Сумма «верхних» рейтингов пары для лимита tournament_max_rating_sum. Модель v2 (F2): женщине в паре, где есть мужчина,
+     * −rating.gender_offset (единый параметр); иначе без поправок, как раньше.
+     */
+    public static function pairRatingSum($members): float
+    {
+        $users = collect($members)->map(fn ($m) => $m->user)->filter();
+        $hasMan = RatingModel::v2() && $users->contains(fn ($u) => ($u->gender ?? null) === 'm');
+        $sum = 0.0;
+        foreach ($users as $u) {
+            $r = (float) (\App\Services\PlayerRatingService::upperRating($u, 'beach') ?? 0);
+            if ($hasMan && ($u->gender ?? null) === 'f' && $r > 0) {
+                $r = RatingModel::womanAdjusted($r);
+            }
+            $sum += $r;
+        }
+
+        return round($sum, 2);
+    }
+
     public function createTeam(
         Event $event,
         User $captain,
@@ -1422,9 +1442,7 @@ final class TournamentTeamService
         // Прежнее описание: сумма effectiveRating подтверждённых игроков по направлению мероприятия
         // (подросток без подтверждения — 3.49). Игрок без рейтинга в сумму не входит.
         if (self::MAX_RATING_SUM_ENABLED && $team->team_kind === 'beach_pair' && $settings?->max_rating_sum !== null && $settings?->max_rating_sum !== '') {
-            $totalRating = round($confirmed->sum(fn ($m) => $m->user
-                ? (float) (\App\Services\PlayerRatingService::upperRating($m->user, 'beach') ?? 0)
-                : 0.0), 2);
+            $totalRating = self::pairRatingSum($confirmed);
             $limitRating = round((float) $settings->max_rating_sum, 2);
 
             if ($totalRating > $limitRating) {

@@ -20,6 +20,18 @@ use Illuminate\View\View;
 
 class TournamentTeamController extends Controller
 {
+    /** Состав команды «кто играет» по умолчанию: капитан или организатор (с помощниками). */
+    public function savePlayed(\Illuminate\Http\Request $request, Event $event, EventTeam $team)
+    {
+        abort_unless((int) $team->event_id === (int) $event->id, 404);
+        $u = $request->user();
+        $ok = $u && ((int) $team->captain_user_id === (int) $u->id || app(\App\Services\EventAccessService::class)->canManageEvent($u, (int) $event->organizer_id));
+        abort_unless($ok, 403);
+        app(\App\Services\MatchPlayedService::class)->saveTeamDefault((int) $team->id, (array) $request->input('played', []), (int) $u->id);
+
+        return back()->with('success', __('tournaments.played_saved'));
+    }
+
     public function show(Event $event, EventTeam $team, TournamentTeamService $service): View
     {
         abort_unless((int) $team->event_id === (int) $event->id, 404);

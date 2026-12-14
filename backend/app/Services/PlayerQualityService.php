@@ -24,10 +24,14 @@ class PlayerQualityService
 
         $women = count(array_filter($rated, fn ($p) => !empty($p['is_female'])));
         $men = count($rated) - $women;
-        $shift = $women > 0 && $women <= $men;
+        // модель v2 (F2): женщине в команде, где есть мужчина, −gender_offset (без порога «женщин ≤ мужчин»); иначе прежнее «минус уровень»
+        $v2 = RatingModel::v2();
+        $shift = $v2 ? ($women > 0 && $men >= 1) : ($women > 0 && $women <= $men);
 
         $ratings = array_map(
-            fn ($p) => ($shift && !empty($p['is_female'])) ? LevelScaleService::shiftDownOneLevel($p['rating']) : (float) $p['rating'],
+            fn ($p) => ($shift && !empty($p['is_female']))
+                ? ($v2 ? RatingModel::womanAdjusted((float) $p['rating']) : LevelScaleService::shiftDownOneLevel($p['rating']))
+                : (float) $p['rating'],
             $rated
         );
 

@@ -319,3 +319,6 @@ Schedule::call(function () {
 
 // Геопозиция игроков: удаляем позиции, не обновлявшиеся 30 дней
 Schedule::command('geo:purge-stale')->dailyAt('04:20')->withoutOverlapping();
+
+// «Отметьте, кто играл»: уведомление после мероприятия, +24 ч, +3 дня (MatchPlayedAsksRun)
+Schedule::command('matches:played-asks')->everyTenMinutes()->withoutOverlapping(10);

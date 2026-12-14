@@ -127,6 +127,28 @@ $appStIcon   = ['pending'=>'clock','approved'=>'check','rejected'=>'x','incomple
 </div>
 @endif
 
+@if($canManage && ($team->team_kind ?? null) !== 'king_beach')
+@php
+$__roster = \App\Services\MatchPlayedService::roster((int) $team->id);
+$__sel = \App\Services\MatchPlayedService::teamDefault((int) $team->id) ?? $__roster->keys()->all();
+@endphp
+@if($__roster->count() > 0)
+<div class="card p-3 mb-2 played-block">
+    <div class="b-700 f-18 mb-1">{{ __('tournaments.played_team_title') }}</div>
+    <p class="f-14 mb-2" style="opacity:.75">{{ __('tournaments.played_team_hint') }}</p>
+    <form method="POST" action="{{ route('tournamentTeams.played', [$event, $team]) }}">
+        @csrf
+        <div class="played-list mb-2">
+            @foreach($__roster as $__uid => $__nm)
+            <label class="played-item"><input type="checkbox" name="played[]" value="{{ $__uid }}" @checked(in_array($__uid, $__sel, true))><span>{{ $__nm }}</span></label>
+            @endforeach
+        </div>
+        <button type="submit" class="btn btn-primary">{{ __('tournaments.played_save') }}</button>
+    </form>
+</div>
+@endif
+@endif
+
 @if($isCaptain && !\App\Models\UserTeam::where('user_id', auth()->id())->where('name', $team->name)->exists())
 <div class="alert alert-info mb-2 d-flex between fvc" style="flex-wrap:wrap;gap:1rem">
     <div class="f-16">Сохраните эту команду в профиль, чтобы быстро использовать её на других турнирах.</div>

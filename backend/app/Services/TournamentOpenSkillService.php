@@ -35,7 +35,10 @@ class TournamentOpenSkillService
         ?int $matchId  = null,
         float $weight = 1.0,
         array $shiftIds = [],
-        ?string $at = null
+        ?string $at = null,
+        ?array $sets = null,
+        ?string $eveningKey = null,
+        ?array $setPlayers = null
     ): void {
         if (empty($winnerIds) || empty($loserIds)) return;
 
@@ -98,7 +101,11 @@ class TournamentOpenSkillService
         $winnerRatings = $this->getRatings($winnerIds, $careerMap, 'mu', 'sigma');
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
-        [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
+        if (RatingModel::v2()) {
+            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers);
+        } else {
+            [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
+        }
 
         // --- Записываем историю + обновляем пик (до save) ---
         $this->recordHistoryAndPeak($winnerIds, $winnerRatings, $newWinner, $careerMap, $eventId, $matchId);
@@ -187,7 +194,7 @@ class TournamentOpenSkillService
 
             Log::info('[OpenSkill] Starting full rebuild...', ['dry_run' => $dryRun]);
 
-            $this->games = $this->gamesSinceAnchor = $this->initDone = $this->appliedAt = [];
+            $this->games = $this->gamesSinceAnchor = $this->initDone = $this->appliedAt = $this->eveningCum = [];
             $this->stats = ['matches' => 0, 'with_prelim_loser' => 0, 'majority_prelim_loser' => 0];
             $this->loadAnchors();
             $this->minorInfo = [];
@@ -225,10 +232,17 @@ class TournamentOpenSkillService
                 'sigma_season' => self::INITIAL_SIGMA,
             ]);
 
-            $matches = TournamentMatch::with('stage.event')
+            $matchesQuery = TournamentMatch::with('stage.event')
                 ->ratable()
-                ->where('status', TournamentMatch::STATUS_COMPLETED)
-                ->whereNotNull('winner_team_id')
+                ->where('status', TournamentMatch::STATUS_COMPLETED);
+            if (RatingModel::v2()) {
+                // Король пляжа: победителя-команды нет (пары — в meta), такие игры входят в рейтинг в модели v2
+                $matchesQuery->where(fn ($w) => $w->whereNotNull('winner_team_id')
+                    ->orWhereHas('stage', fn ($s) => $s->where('type', TournamentStage::TYPE_KING_BEACH)));
+            } else {
+                $matchesQuery->whereNotNull('winner_team_id');
+            }
+            $matches = $matchesQuery
                 ->orderBy(DB::raw('COALESCE(scored_at, created_at)'))
                 ->orderBy('id')
                 ->get();
@@ -243,13 +257,26 @@ class TournamentOpenSkillService
                 if (!$event) continue;
 
                 $direction = $event->direction ?? 'beach';
-                $homeWon   = $match->winner_team_id === $match->team_home_id;
+                $isKb = $match->stage?->type === TournamentStage::TYPE_KING_BEACH;
+                if ($isKb) {
+                    // Король пляжа: пары и счёт игры — из самого матча (meta.home_players / away_players, одна партия)
+                    $meta = $match->meta ?? [];
+                    $hp = array_map('intval', (array) ($meta['home_players'] ?? []));
+                    $ap = array_map('intval', (array) ($meta['away_players'] ?? []));
+                    if (!$hp || !$ap || (int) $match->total_points_home === (int) $match->total_points_away) continue;
+                    $homeWon = (int) $match->total_points_home > (int) $match->total_points_away;
+                    $winnerTeamId = $loserTeamId = 0;
+                    $winnerIds = $homeWon ? $hp : $ap;
+                    $loserIds = $homeWon ? $ap : $hp;
+                } else {
+                    $homeWon   = $match->winner_team_id === $match->team_home_id;
 
-                $winnerTeamId = $homeWon ? $match->team_home_id : $match->team_away_id;
-                $loserTeamId  = $homeWon ? $match->team_away_id : $match->team_home_id;
+                    $winnerTeamId = $homeWon ? $match->team_home_id : $match->team_away_id;
+                    $loserTeamId  = $homeWon ? $match->team_away_id : $match->team_home_id;
 
-                $winnerIds = $this->teamIdsOnCourt($match->id, $winnerTeamId, $onCourt);
-                $loserIds  = $this->teamIdsOnCourt($match->id, $loserTeamId, $onCourt);
+                    $winnerIds = $this->teamIdsOnCourt($match->id, $winnerTeamId, $onCourt);
+                    $loserIds  = $this->teamIdsOnCourt($match->id, $loserTeamId, $onCourt);
+                }
 
                 $seasonId = $event->season_id;
                 $leagueId = null;
@@ -265,17 +292,36 @@ class TournamentOpenSkillService
                 }
 
                 $weight = $match->stage?->type === TournamentStage::TYPE_FRIENDLY ? (float) config('rating.friendly_weight', 0.5) : 1.0;
-                // состав на площадке неизвестен (нет match_set_lineups хотя бы у одной команды) — вес ниже
-                if (empty($onCourt[$match->id][$winnerTeamId]) || empty($onCourt[$match->id][$loserTeamId])) {
+                // состав на площадке неизвестен (нет match_set_lineups/отметок «кто играл» хотя бы у одной команды) — вес ниже; Король пляжа — пары известны
+                if (!$isKb && (empty($onCourt[$match->id][$winnerTeamId]) || empty($onCourt[$match->id][$loserTeamId]))) {
                     $weight *= (float) config('rating.unknown_lineup_weight', 0.5);
                 }
-                $shift  = array_merge($this->womenToShift($winnerIds, $genders), $this->womenToShift($loserIds, $genders));
+                $v2 = RatingModel::v2();
+                $shift  = $v2
+                    ? array_merge($this->womenAnyShift($winnerIds, $genders), $this->womenAnyShift($loserIds, $genders))
+                    : array_merge($this->womenToShift($winnerIds, $genders), $this->womenToShift($loserIds, $genders));
                 $at     = ($match->scored_at ?? $match->created_at)->format('Y-m-d H:i:s');
+
+                $sets = $v2 ? $this->setsForMatch($match, $homeWon) : null;
+                $setPlayers = null;
+                if ($sets && !$isKb && (isset($this->setMarks[$match->id][$winnerTeamId]) || isset($this->setMarks[$match->id][$loserTeamId]))
+                    && empty($this->liveMatches[$match->id])) {
+                    $setPlayers = [];
+                    foreach (array_keys($sets) as $si) {
+                        $setPlayers[$si] = ['w' => $this->setMarks[$match->id][$winnerTeamId][$si + 1] ?? null, 'l' => $this->setMarks[$match->id][$loserTeamId][$si + 1] ?? null];
+                    }
+                }
+                $eveningKey = null;
+                if ($isKb) {
+                    $T = $sets[0][2] ?? 21;
+                    $weight *= $T >= 21 ? (float) config('rating.kb_weight_21', 0.5) : (float) config('rating.kb_weight_15', 0.35);
+                    $eveningKey = $match->stage_id . ':' . ($match->group_id ?? 0);
+                }
 
                 $this->processMatchByIds(
                     $winnerIds, $loserIds, $direction,
                     $seasonId, $leagueId, $event->id, $match->id,
-                    $weight, $shift, $at
+                    $weight, $shift, $at, $sets, $eveningKey, $setPlayers
                 );
                 $match->forceFill(['stats_processed_at' => now()])->saveQuietly();
                 $processed++;
@@ -378,18 +424,50 @@ class TournamentOpenSkillService
         return $conf === null || $conf > $at;
     }
 
+    /** @var array<int,array<int,array<int,int[]>>> отметки «кто играл» по партиям: [match][team][партия] => user_id[] */
+    private array $setMarks = [];
+    /** @var array<int,bool> матчи с расстановкой из live-протокола (match_set_lineups) — отметки по партиям к ним не применяются */
+    private array $liveMatches = [];
+
     /** Составы на площадке: [match][team] => [user_id…] (по сетам и заменам); нет записей — ключа нет. */
     private function loadOnCourt(array $matchIds): array
     {
         $out = [];
+        $this->setMarks = []; $this->liveMatches = [];
         if (!$matchIds) return $out;
         foreach (array_chunk($matchIds, 2000) as $chunk) {
             foreach (DB::table('match_set_lineups')->whereIn('match_id', $chunk)->get(['match_id', 'team_id', 'user_id']) as $r) {
                 $out[$r->match_id][$r->team_id][$r->user_id] = true;
+                $this->liveMatches[$r->match_id] = true;
             }
             foreach (DB::table('match_lineup_events')->whereIn('match_id', $chunk)->whereNotNull('in_user_id')->get(['match_id', 'team_id', 'in_user_id']) as $r) {
                 if (isset($out[$r->match_id][$r->team_id])) {
                     $out[$r->match_id][$r->team_id][$r->in_user_id] = true;
+                }
+            }
+            // отметки «Кто играл» (MatchPlayedService) — решение организатора: состав команды в матче = отмеченные
+            $marks = [];
+            foreach (DB::table('match_played_marks')->whereIn('match_id', $chunk)->get(['match_id', 'team_id', 'user_id', 'set_number']) as $r) {
+                $marks[$r->match_id][$r->team_id][$r->user_id] = true;          // игрок играл в матче хотя бы в одной партии
+                if ((int) $r->set_number > 0) $this->setMarks[$r->match_id][$r->team_id][(int) $r->set_number][] = (int) $r->user_id;
+            }
+            // точная расстановка по партиям и замены из live-протокола (match_set_lineups) важнее отметок «кто играл»
+            foreach ($marks as $mid => $teams) {
+                foreach ($teams as $tid => $users) {
+                    if (empty($out[$mid][$tid])) {
+                        $out[$mid][$tid] = $users;
+                    }
+                }
+            }
+            // состав команды «кто играет» по умолчанию (страница команды) — для матчей, где нет ни расстановки, ни отметок по матчу
+            $defaults = DB::table('team_played_defaults')->get(['team_id', 'user_id'])->groupBy('team_id');
+            if ($defaults->isNotEmpty()) {
+                foreach (DB::table('tournament_matches')->whereIn('id', $chunk)->get(['id', 'team_home_id', 'team_away_id']) as $mm) {
+                    foreach ([$mm->team_home_id, $mm->team_away_id] as $tid) {
+                        if ($tid && empty($out[$mm->id][$tid]) && $defaults->has($tid)) {
+                            foreach ($defaults->get($tid) as $d) $out[$mm->id][$tid][(int) $d->user_id] = true;
+                        }
+                    }
                 }
             }
         }
@@ -552,6 +630,150 @@ class TournamentOpenSkillService
             array_map(fn($r, $i) => $upd($r, 1, $winnerIds[$i] ?? null),  $winnerRatings, array_keys($winnerRatings)),
             array_map(fn($r, $i) => $upd($r, -1, $loserIds[$i] ?? null), $loserRatings, array_keys($loserRatings)),
         ];
+    }
+
+    /** Игры, где «минус уровень» заменён фиксированной поправкой (F2): женщины команды, в которой есть хотя бы один мужчина. */
+    private function womenAnyShift(array $ids, array $genders): array
+    {
+        $men = count(array_filter($ids, fn ($id) => ($genders[$id] ?? null) === 'm'));
+        return $men >= 1 ? array_values(array_filter($ids, fn ($id) => ($genders[$id] ?? null) === 'f')) : [];
+    }
+
+    /**
+     * Партии матча с точки зрения победителя матча: [[очки победителя, очки соперника, цель партии], …]; null — счёта нет
+     * (тайбрейк, нет данных). Цель партии: решающая — deciding_set_points, остальные — set_points; Король пляжа — одна партия.
+     */
+    private function setsForMatch(TournamentMatch $match, bool $homeWon): ?array
+    {
+        if ($match->is_tiebreaker) return null;
+        $sh = (array) $match->score_home; $sa = (array) $match->score_away;
+        if (!$sh || count($sh) !== count($sa) || array_sum($sh) + array_sum($sa) <= 0) {
+            return null;
+        }
+        $stage = $match->stage;
+        $setPts = $stage ? $stage->setPoints() : 25; $decPts = $stage ? $stage->decidingSetPoints() : 15;
+        $maxSets = match ($stage?->matchFormat()) { 'bo1' => 1, 'bo5' => 5, default => 3 };
+        $setsToWin = intdiv($maxSets, 2) + 1;
+        $isKb = $stage?->type === TournamentStage::TYPE_KING_BEACH;
+        $out = []; $wa = 0; $wb = 0;
+        foreach ($sh as $i => $h) {
+            $a = (int) $sa[$i]; $h = (int) $h;
+            $deciding = !$isKb && $maxSets > 1 && ($i + 1 === $maxSets || ($wa === $setsToWin - 1 && $wb === $setsToWin - 1));
+            $T = $deciding ? $decPts : $setPts;
+            $h > $a ? $wa++ : $wb++;
+            $out[] = $homeWon ? [$h, $a, $T] : [$a, $h, $T];
+        }
+        return $out;
+    }
+
+    /** @var array<string,array<int,float>> накопленное за «вечер» (Король пляжа) изменение рейтинга игрока */
+    private array $eveningCum = [];
+
+    /**
+     * Модель v2: V1 (каждая партия — мини-матч с весом 1/N), V3 (сдвиг по фактической доле очков против ожидаемой, победитель
+     * не уходит в минус), F1 (потолок за матч от σ игрока), F2 (поправка по полу в оценке силы), Король пляжа (потолок за вечер).
+     * Формулы те же, что в стенде ratings:bench (App\Services\RatingBench\BenchEngine) — сверяются тестом.
+     *
+     * @param array|null $sets партии с точки зрения победителя: [[очки победителя, очки соперника, цель партии], …]
+     */
+    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null): array
+    {
+        $b = max(1e-9, (float) config('rating.b', 0.20));
+        $eff = function (array $ratings, array $ids) use ($shiftIds, $strength): float {
+            $sum = 0.0;
+            foreach ($ratings as $i => $r) {
+                $mu = $r['mu']; $uid = $ids[$i] ?? null;
+                $rt = ($uid !== null && isset($strength[$uid])) ? (float) $strength[$uid] : null;
+                if ($shiftIds && $uid !== null && in_array($uid, $shiftIds, true)) {
+                    $rt = RatingModel::womanAdjusted($rt ?? RatingScale::toRating($mu));
+                }
+                $sum += $rt !== null ? RatingScale::toMu($rt) : $mu;
+            }
+            return $sum;
+        };
+        $nW = max(1, count($winnerRatings)); $nL = max(1, count($loserRatings));
+        $k = min($nW, $nL); $sW = $k / $nW; $sL = $k / $nL;
+        $muW = $eff($winnerRatings, $winnerIds) * $sW; $muL = $eff($loserRatings, $loserIds) * $sL;
+        $sigmaWsq = array_sum(array_map(fn ($r) => $r['sigma'] ** 2, $winnerRatings)) * $sW;
+        $sigmaLsq = array_sum(array_map(fn ($r) => $r['sigma'] ** 2, $loserRatings)) * $sL;
+        $cSq = 2 * self::BETA ** 2 + $sigmaWsq + $sigmaLsq; $c = sqrt($cSq);
+        $t = ($muW - $muL) / $c;
+        $pr = 1.0 / (1.0 + exp(-(float) config('rating.gamma', 0.90) * $b * (($muW - $muL) / $k)));   // вероятность розыгрыша у победителя
+        $gain = (float) config('rating.v3_gain', 3.2);
+
+        // единицы обновления: каждая партия (V1) или матч целиком
+        $units = [];
+        if ($sets) {
+            $ns = count($sets);
+            foreach ($sets as $si => $set) $units[] = ['win' => $set[0] > $set[1], 'w' => $weight / $ns, 'sets' => [$set], 'idx' => $si];
+        } else {
+            $units[] = ['win' => true, 'w' => $weight, 'sets' => []];
+        }
+
+        $dMu = []; $dSg = [];
+        foreach ([[$winnerRatings, $winnerIds], [$loserRatings, $loserIds]] as [$rs, $ids]) {
+            foreach ($rs as $i => $r) { $dMu[$ids[$i]] = 0.0; $dSg[$ids[$i]] = 0.0; }
+        }
+        foreach ($units as $un) {
+            $tW = $un['win'] ? $t : -$t;
+            $v = $this->vFunc($tW); $wv = $this->wFunc($tW, $v);
+            $share = null;
+            if ($un['sets']) {
+                $num = 0.0; $exp = 0.0; $den = 0.0;
+                foreach ($un['sets'] as [$a, $bb, $T]) {
+                    $o = max(0.0, min(1.0, 0.5 + ($a - $bb) / (2 * $T)));
+                    [, $em] = RatingModel::setStats($pr, (int) $T);
+                    $num += $T * $o; $exp += $T * (0.5 + $em); $den += $T;
+                }
+                $share = ($num - $exp) / max(1, $den);   // наблюдаемая − ожидаемая доля с точки зрения победителя матча
+            }
+            foreach ([[$winnerRatings, $winnerIds, $un['win'], 1], [$loserRatings, $loserIds, !$un['win'], -1]] as [$rs, $ids, $isWinner, $side]) {
+                foreach ($rs as $i => $r) {
+                    $uid = $ids[$i];
+                    // состав по партиям (отметки «кто играл»): в партиях, где игрока не было, он не получает вклада
+                    $allowed = $setPlayers[$un['idx'] ?? -1][$side === 1 ? 'w' : 'l'] ?? null;
+                    if ($allowed !== null && !in_array($uid, $allowed, true)) continue;
+                    $s2 = $r['sigma'] ** 2;
+                    $rf = $s2 / $c; $vf = ($s2 / $cSq) * $wv;
+                    $newSig = sqrt(max(self::MIN_SIGMA ** 2, $s2 * (1 - $vf) + self::TAU ** 2));
+                    $dSg[$uid] += $un['w'] * ($r['sigma'] - $newSig);
+                    if ($share !== null) {
+                        $d = $un['w'] * $rf * $gain * $side * $share;
+                        $d = $isWinner ? max(0.0, $d) : min(0.0, $d);     // allow_winner_loss = false
+                    } else {
+                        $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v;
+                    }
+                    $dMu[$uid] += $d;
+                }
+            }
+        }
+
+        // итог по матчу: победитель матча не теряет рейтинг, проигравший не получает (allow_winner_loss = false), даже если отдельную партию проиграл
+        foreach ($winnerIds as $uid) $dMu[$uid] = max(0.0, $dMu[$uid]);
+        foreach ($loserIds as $uid) $dMu[$uid] = min(0.0, $dMu[$uid]);
+
+        $capHi = (float) config('rating.f1_cap_hi', 0.50); $capLo = (float) config('rating.f1_cap_lo', 0.20);
+        $sHi = (float) config('rating.f1_sigma_hi', 5.0); $sLo = (float) config('rating.f1_sigma_lo', 2.0);
+        $out = [[], []];
+        foreach ([[$winnerRatings, $winnerIds, 0], [$loserRatings, $loserIds, 1]] as [$rs, $ids, $g]) {
+            foreach ($rs as $i => $r) {
+                $uid = $ids[$i];
+                $x = ($r['sigma'] - $sLo) / max(1e-9, $sHi - $sLo);
+                $capMu = ($capLo + ($capHi - $capLo) * max(0.0, min(1.0, $x))) / $b;
+                $tot = $dMu[$uid]; $ap = max(-$capMu, min($capMu, $tot));
+                if ($eveningKey !== null) {
+                    $capEv = (float) config('rating.kb_cap_event', 0.40) / $b;
+                    $cum = $this->eveningCum[$eveningKey][$uid] ?? 0.0;
+                    $ap = max(-$capEv - $cum, min($capEv - $cum, $ap));
+                    $this->eveningCum[$eveningKey][$uid] = $cum + $ap;
+                }
+                $sg = $dSg[$uid];
+                if (abs($tot) > 1e-12 && abs($ap) < abs($tot)) $sg *= abs($ap) / abs($tot);   // F1: обрезан сдвиг — σ падает пропорционально
+                $out[$g][$i] = ['mu' => round($r['mu'] + $ap, 4), 'sigma' => round(max(self::MIN_SIGMA, $r['sigma'] - $sg), 4)];
+            }
+            ksort($out[$g]);
+        }
+        return [array_values($out[0]), array_values($out[1])];
     }
 
     private function vFunc(float $t): float

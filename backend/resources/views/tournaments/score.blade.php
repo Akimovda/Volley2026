@@ -213,6 +213,8 @@
 							@endfor
 						</div>
 						
+						@include('tournaments._partials.played_block', ['match' => $match, 'stage' => $stage])
+
 						<div class="mb-2"></div>
 						<div class="d-flex text-center gap-1">
 							<button type="submit" class="btn btn-primary w-100 mt-2" id="submitBtn" {{ $isEdit ? '' : 'disabled' }}>
