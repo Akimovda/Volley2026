@@ -58,16 +58,17 @@ class AdminPlatformChannelController extends Controller
         ]);
     }
 
-    /** Подключить общий канал (Telegram): проверяем, что системный бот может в нём писать. */
+    /** Подключить общий канал (Telegram или MAX): проверяем, что системный бот состоит в чате и может писать. */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'chat_id' => ['required', 'string', 'max:191', 'regex:/^-?\d+$|^@[A-Za-z0-9_]{5,}$/'],
-            'title'   => ['nullable', 'string', 'max:191'],
+            'platform' => ['required', 'in:telegram,max'],
+            'chat_id'  => ['required', 'string', 'max:191', 'regex:/^-?\d+$|^@[A-Za-z0-9_]{5,}$/'],
+            'title'    => ['nullable', 'string', 'max:191'],
         ]);
 
         $channel = UserNotificationChannel::query()->firstOrNew([
-            'user_id' => (int) $request->user()->id, 'platform' => 'telegram', 'chat_id' => $data['chat_id'],
+            'user_id' => (int) $request->user()->id, 'platform' => $data['platform'], 'chat_id' => $data['chat_id'],
         ]);
         $channel->forceFill([
             'title'            => $data['title'] ?: ($channel->title ?: $data['chat_id']),
@@ -75,8 +76,9 @@ class AdminPlatformChannelController extends Controller
             'is_platform'      => true,
             'platform_enabled' => false, // включается отдельно, после проверки бота
         ]);
+
         // проверяем до того, как считать канал рабочим
-        $res = app(TelegramChannelChecker::class)->check($channel);
+        $res = $this->probe($channel);
         if (($res['level'] ?? 'error') === 'error') {
             return back()->withInput()->with('error', 'Канал не подключён: ' . ($res['message'] ?? 'бот не видит чат'));
         }
@@ -85,6 +87,33 @@ class AdminPlatformChannelController extends Controller
         $channel->save();
 
         return back()->with('status', 'Канал добавлен как общий (выключен — включите ниже). ' . ($res['message'] ?? ''));
+    }
+
+    /** Telegram — TelegramChannelChecker; MAX — бот должен видеть чат (GET /chats/{id}). */
+    private function probe(UserNotificationChannel $channel): array
+    {
+        if ($channel->platform === 'telegram') {
+            return app(TelegramChannelChecker::class)->check($channel);
+        }
+        $token = (string) config('services.max.bot_token');
+        if ($token === '') {
+            return ['level' => 'error', 'message' => 'не настроен services.max.bot_token'];
+        }
+        try {
+            $r = \Illuminate\Support\Facades\Http::withHeaders(['Authorization' => $token])->timeout(15)
+                ->get(config('services.max.api_base_url') . '/chats/' . urlencode((string) $channel->chat_id));
+        } catch (\Throwable $e) {
+            return ['level' => 'warn', 'message' => 'MAX недоступен, повторите проверку позже'];
+        }
+        if (!$r->ok()) {
+            return ['level' => 'error', 'message' => 'бот не видит этот чат MAX (HTTP ' . $r->status() . ') — добавьте бота в группу администратором'];
+        }
+        $title = (string) ($r->json('title') ?? '');
+        if ($title !== '' && !$channel->exists) {
+            $channel->title = $channel->title === $channel->chat_id ? $title : $channel->title;
+        }
+
+        return ['level' => 'ok', 'message' => 'бот видит чат' . ($title !== '' ? " «{$title}»" : '')];
     }
 
     public function toggle(Request $request, UserNotificationChannel $channel): RedirectResponse
@@ -99,7 +128,7 @@ class AdminPlatformChannelController extends Controller
     public function check(UserNotificationChannel $channel): RedirectResponse
     {
         abort_unless($channel->is_platform, 404);
-        $res = app(TelegramChannelChecker::class)->check($channel);
+        $res = $this->probe($channel);
 
         return back()->with('platform_check', [$channel->id => $res]);
     }

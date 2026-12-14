@@ -51,16 +51,18 @@
             @endforelse
 
             <details class="mt-2">
-                <summary class="b-600">Добавить общий канал (Telegram)</summary>
+                <summary class="b-600">Добавить общий канал (Telegram или MAX)</summary>
                 <form method="POST" action="{{ route('admin.platform_channel.store') }}" class="mt-2">
                     @csrf
                     <div class="row row2">
-                        <div class="col-md-5"><div class="card"><label>chat_id канала</label>
+                        <div class="col-md-2"><div class="card"><label>Платформа</label>
+                            <select name="platform"><option value="telegram" @selected(old('platform')==='telegram')>Telegram</option><option value="max" @selected(old('platform')==='max')>MAX</option></select></div></div>
+                        <div class="col-md-4"><div class="card"><label>chat_id канала</label>
                             <input type="text" name="chat_id" value="{{ old('chat_id') }}" placeholder="-1001254514242" required></div></div>
-                        <div class="col-md-5"><div class="card"><label>Название (для организаторов)</label>
+                        <div class="col-md-4"><div class="card"><label>Название (для организаторов)</label>
                             <input type="text" name="title" value="{{ old('title') }}" placeholder="VolleyPlay.Club"></div></div>
                     </div>
-                    <div class="f-13 text-muted mb-1">Системный бот должен быть админом канала с правами публикации, правки и удаления сообщений. Канал добавляется выключенным.</div>
+                    <div class="f-13 text-muted mb-1">Системный бот должен быть в канале/группе администратором (Telegram: публикация, правка и удаление сообщений). Канал добавляется выключенным.</div>
                     <button class="btn">Проверить и добавить</button>
                 </form>
             </details>
