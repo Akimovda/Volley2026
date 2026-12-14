@@ -755,7 +755,7 @@ class TournamentOpenSkillService
                     $dSg[$uid] += $un['w'] * ($r['sigma'] - $newSig);
                     if ($share !== null) {
                         $d = $un['w'] * $rf * $gain * $side * $share;
-                        $d = $isWinner ? max(0.0, $d) : min(0.0, $d);     // allow_winner_loss = false
+                        if ($isWinner) $d = max(0.0, $d);     // allow_winner_loss = false: выигравший партию не теряет; проигравший, обыгравший ожидание по очкам, может расти
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v;
                     }
@@ -768,9 +768,8 @@ class TournamentOpenSkillService
             $this->traceDetail = [];
             foreach (array_merge($winnerIds, $loserIds) as $uid) $this->traceDetail[$uid] = ['raw_dmu' => round($dMu[$uid], 4), 'side' => in_array($uid, $winnerIds, true) ? 'W' : 'L'];
         }
-        // итог по матчу: победитель матча не теряет рейтинг, проигравший не получает (allow_winner_loss = false), даже если отдельную партию проиграл
+        // итог по матчу: победитель матча не теряет рейтинг (allow_winner_loss = false); проигравший, превзошедший ожидание по очкам, может вырасти (как в DUPR), даже если отдельную партию проиграл
         foreach ($winnerIds as $uid) $dMu[$uid] = max(0.0, $dMu[$uid]);
-        foreach ($loserIds as $uid) $dMu[$uid] = min(0.0, $dMu[$uid]);
 
         $capHi = (float) config('rating.f1_cap_hi', 0.50); $capLo = (float) config('rating.f1_cap_lo', 0.20);
         $sHi = (float) config('rating.f1_sigma_hi', 5.0); $sLo = (float) config('rating.f1_sigma_lo', 2.0);

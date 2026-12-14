@@ -259,7 +259,7 @@ final class BenchEngine
                     $dSg[$u] += $un['w'] * ($this->st[$dir][$u]['sigma'] - $newSig);
                     if ($this->p['v3'] && $share !== null) {
                         $d = $un['w'] * $rf * $this->p['v3_gain'] * $side * $share;
-                        if (!$this->p['allow_winner_loss']) $d = $isWinner ? max(0.0, $d) : min(0.0, $d);
+                        if (!$this->p['allow_winner_loss'] && $isWinner) $d = max(0.0, $d);
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v * $mult;
                     }
@@ -268,10 +268,9 @@ final class BenchEngine
             }
         }
 
-        // итог по матчу: победитель не теряет рейтинг, проигравший не получает (allow_winner_loss = false) — и при V1, когда партия проиграна
+        // итог по матчу: победитель не теряет рейтинг (allow_winner_loss = false); проигравший может вырасти — и при V1, когда партия проиграна
         if ($this->p['v3'] && !$this->p['allow_winner_loss']) {
             foreach ($winA ? $A : $B as $u) $dMu[$u] = max(0.0, $dMu[$u]);
-            foreach ($winA ? $B : $A as $u) $dMu[$u] = min(0.0, $dMu[$u]);
         }
 
         // потолок изменения за матч, потолок за вечер (Король пляжа), запись

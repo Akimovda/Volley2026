@@ -52,7 +52,17 @@ class RatingModelV2Test extends TestCase
         [$nw, $nl] = $this->prodUpdate($A, $B, [], [[25, 23, 25], [25, 23, 25], [0, 15, 15]]);
         $mu0 = (new BenchEngine([]))->toMu(3.0);
         foreach ($nw as $p) $this->assertGreaterThanOrEqual($mu0 - 1e-6, $p['mu']);
-        foreach ($nl as $p) $this->assertLessThanOrEqual($mu0 + 1e-6, $p['mu']);
+    }
+
+    public function test_prod_v2_loser_who_beats_expectation_can_gain(): void
+    {
+        // сильные (4.5) выиграли у слабых (1.5) на тесной партии 25:24 — слабые оказались лучше ожиданий
+        $A = ['ids' => [1, 2], 'r' => [4.5, 4.5]]; $B = ['ids' => [3, 4], 'r' => [1.5, 1.5]];
+        [$nw, $nl] = $this->prodUpdate($A, $B, [], [[25, 24, 25], [25, 24, 25]]);
+        $muB = (new BenchEngine([]))->toMu(1.5);
+        foreach ($nl as $p) $this->assertGreaterThan($muB + 1e-6, $p['mu']);
+        $muA = (new BenchEngine([]))->toMu(4.5);
+        foreach ($nw as $p) $this->assertGreaterThanOrEqual($muA - 1e-6, $p['mu']);
     }
 
     public function test_prod_v2_kb_evening_cap(): void
