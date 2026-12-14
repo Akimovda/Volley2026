@@ -47,7 +47,8 @@ final class UserNotificationService
             $notificationPayload = array_merge($payload, [
                 'title'         => $rendered['title'],
                 'body'          => $rendered['body'],
-                'image_url'     => $rendered['image_url'],
+                // в «Уведомлениях» картинка хранится только по https (веб, iOS и Android рисуют миниатюру)
+                'image_url'     => (is_string($rendered['image_url'] ?? null) && preg_match('~^https://~i', $rendered['image_url'])) ? $rendered['image_url'] : null,
                 'button_text'   => $rendered['button_text'],
                 'button_url'    => $rendered['button_url'],
                 'template_code' => $type,

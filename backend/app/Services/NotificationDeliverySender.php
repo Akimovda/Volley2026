@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\NotifLinks;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -169,7 +170,7 @@ final class NotificationDeliverySender
         $result = $service->send(
             userId: (int) $user->id,
             title:  (string) ($payload['push_title'] ?? $payload['title'] ?? 'Уведомление'),
-            body:   $this->cleanBodyForPush((string) ($payload['push_body'] ?? $payload['body'] ?? '')),
+            body:   $this->cleanBodyForPush(NotifLinks::strip((string) ($payload['push_body'] ?? $payload['body'] ?? ''))),
             data:   array_filter([
                 'type'          => $payload['template_code'] ?? null,
                 'event_id'      => $payload['event_id'] ?? null,
@@ -233,7 +234,15 @@ final class NotificationDeliverySender
 
         $rich = $this->buildRichPayload($payload);
         // Используем форматированный текст (без URL в теле — он идёт кнопкой)
-        $text = $this->buildFormattedText($payload);
+        $parseMode = $this->telegramParseMode($rich['format']);
+        $hasLinks  = $rich['format'] === 'plain' && NotifLinks::has($payload['body'] ?? null);
+        if ($hasLinks) {
+            // ссылки в тексте → HTML <a href> (весь остальной текст экранируется)
+            $text      = NotifLinks::toHtml($this->buildFormattedText($payload, true));
+            $parseMode = 'HTML';
+        } else {
+            $text = $this->buildFormattedText($payload);
+        }
 
         $replyMarkup = null;
         if ($rich['button_url'] !== '') {
@@ -256,7 +265,7 @@ final class NotificationDeliverySender
                     'chat_id'             => $chatId,
                     'message_thread_id'   => $threadId,
                     'text'                => $text,
-                    'parse_mode'          => $this->telegramParseMode($rich['format']),
+                    'parse_mode'          => $parseMode,
                     'link_preview_options' => json_encode([
                         'url' => $rich['image_url'], 'show_above_text' => true, 'prefer_large_media' => true,
                     ], JSON_UNESCAPED_SLASHES),
@@ -290,7 +299,7 @@ final class NotificationDeliverySender
                     'message_thread_id' => $threadId,
                     'photo'        => $rich['image_url'],
                     'caption'      => $text,
-                    'parse_mode'   => $this->telegramParseMode($rich['format']),
+                    'parse_mode'   => $parseMode,
                     'reply_markup' => $replyMarkup ? json_encode($replyMarkup, JSON_UNESCAPED_UNICODE) : null,
                 ], fn ($v) => $v !== null)
             );
@@ -312,8 +321,8 @@ final class NotificationDeliverySender
                 'chat_id'                  => $chatId,
                 'message_thread_id'        => $threadId,
                 'text'                     => $text,
-                'parse_mode'               => $this->telegramParseMode($rich['format']),
-                'disable_web_page_preview' => false,
+                'parse_mode'               => $parseMode,
+                'disable_web_page_preview' => $hasLinks,
                 'reply_markup'             => $replyMarkup ? json_encode($replyMarkup, JSON_UNESCAPED_UNICODE) : null,
             ], fn ($v) => $v !== null)
         );
@@ -364,7 +373,8 @@ final class NotificationDeliverySender
         }
 
         $rich       = $this->buildRichPayload($payload);
-        $text       = $this->buildFormattedText($payload);
+        // VK не умеет гиперссылки в тексте: название остаётся текстом, ссылка — короткой строкой под ним
+        $text       = NotifLinks::toVk($this->buildFormattedText($payload, true));
         $buttonUrl  = $rich['button_url'];
         $buttonText = $rich['button_text'] !== '' ? $rich['button_text'] : ($buttonUrl !== '' ? 'Подробнее' : '');
 
@@ -465,9 +475,15 @@ final class NotificationDeliverySender
         }
 
         // Форматированный текст без дублирования ссылки в теле
-        $text = $this->buildFormattedText($payload);
+        $maxLinks = $rich['format'] === 'plain' && NotifLinks::has($payload['body'] ?? null);
+        $text = $maxLinks
+            ? NotifLinks::toHtml($this->buildFormattedText($payload, true))
+            : $this->buildFormattedText($payload);
 
         $body = ['text' => $text];
+        if ($maxLinks) {
+            $body['format'] = 'html'; // MAX: format=html|markdown; весь текст выше экранирован, <a href> — только наши ссылки
+        }
 
         // Inline-кнопка (как у Telegram)
         if ($rich['button_url'] !== '') {
@@ -509,7 +525,15 @@ final class NotificationDeliverySender
      *
      * URL намеренно НЕ добавляется в текст — он идёт отдельной кнопкой.
      */
-    private function buildFormattedText(array $payload): string
+    private function buildFormattedText(array $payload, bool $keepLinks = false): string
+    {
+        $text = $this->buildFormattedTextRaw($payload);
+
+        // Ссылки [текст](url) каналы с поддержкой ссылок рисуют сами ($keepLinks); во всех остальных — чистый текст
+        return $keepLinks ? $text : NotifLinks::strip($text);
+    }
+
+    private function buildFormattedTextRaw(array $payload): string
     {
         $rich = $this->buildRichPayload($payload);
         $type = (string) ($payload['template_code'] ?? '');

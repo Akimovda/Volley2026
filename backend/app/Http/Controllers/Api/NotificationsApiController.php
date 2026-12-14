@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserNotification;
+use App\Support\NotifLinks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -92,7 +93,13 @@ class NotificationsApiController extends Controller
             'id'               => $n->id,
             'type'             => $n->type,
             'title'            => $n->title,
-            'body'             => $this->enrichBody($n->body, $payload, $actionUrl, $n->user_id),
+            // body — чистый текст без разметки [текст](url) (старые сборки приложений показывают его как есть);
+            // body_links — ссылки в порядке появления в тексте для новых сборок (только наш домен, url — путь внутри сайта)
+            'body'             => $this->enrichBody(NotifLinks::strip($n->body), $payload, $actionUrl, $n->user_id),
+            'body_links'       => array_map(
+                fn (array $l) => ['text' => $l['text'], 'url' => NotifLinks::toPath($l['url'])],
+                NotifLinks::links($n->body)
+            ),
             'icon'             => $this->icon($n->type),
             'read'             => $n->read_at !== null,
             'read_at'          => $n->read_at?->toIso8601String(),
@@ -100,8 +107,8 @@ class NotificationsApiController extends Controller
             'created_at_human' => $n->created_at->diffForHumans(),
             'action_url'       => $actionUrl,
             'url'              => $actionUrl,
-            // картинка рассылки (только http/https): приложение рисует её под текстом
-            'image_url'        => (isset($payload['image_url']) && is_string($payload['image_url']) && preg_match('~^https?://~i', $payload['image_url'])) ? $payload['image_url'] : null,
+            // картинка уведомления (только https): приложение рисует её под текстом
+            'image_url'        => (isset($payload['image_url']) && is_string($payload['image_url']) && preg_match('~^https://~i', $payload['image_url'])) ? $payload['image_url'] : null,
             'button_text'      => isset($payload['button_text']) && $payload['button_text'] !== '' ? (string) $payload['button_text'] : null,
         ];
     }

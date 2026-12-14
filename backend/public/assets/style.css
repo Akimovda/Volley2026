@@ -8765,6 +8765,12 @@ body.dark .pdash-tl-delta.is-down { color: #f87171; }
 .bc-img-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: .6rem; }
 .bc-img-thumb { height: 9rem; max-width: 100%; object-fit: cover; border-radius: .8rem; border: 1px solid rgba(128,128,128,.35); }
 .notif-img { display: block; max-width: 100%; max-height: 32rem; border-radius: 1rem; }
+.notif-row { display: flex; align-items: flex-start; gap: 1.2rem; }
+.notif-row-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.notif-thumb { flex: 0 0 auto; width: 7.2rem; height: 7.2rem; object-fit: cover; border-radius: .8rem; cursor: zoom-in; background: rgba(128,128,128,.15); }
+.notif-lightbox { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.88); cursor: zoom-out; padding: 2rem; }
+.notif-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: .8rem; }
+.notif-lightbox-x { position: absolute; top: 1rem; right: 1.4rem; width: 4.4rem; height: 4.4rem; border: 0; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 3rem; line-height: 1; cursor: pointer; }
 .bc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; }
 .bc-range { display: flex; align-items: center; gap: .8rem; }
 .bc-range > input, .bc-range > select { flex: 1; min-width: 0; }

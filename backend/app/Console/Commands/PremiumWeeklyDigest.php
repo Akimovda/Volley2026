@@ -15,9 +15,6 @@ class PremiumWeeklyDigest extends Command
 
     public function handle(UserNotificationService $notificationService): void
     {
-        $from = now()->startOfWeek();
-        $to   = now()->endOfWeek();
-
         // Берём всех активных Premium с включённой сводкой
         $subscriptions = PremiumSubscription::query()
             ->where('status', 'active')
@@ -40,15 +37,20 @@ class PremiumWeeklyDigest extends Command
                 continue;
             }
 
+            // Неделя считается по часовому поясу города (а не UTC): от понедельника 00:00 до воскресенья 23:59 по местному времени
+            $cityTz = DB::table('cities')->where('id', $cityId)->value('timezone') ?: 'Europe/Moscow';
+            $from   = now($cityTz)->startOfWeek();
+            $to     = now($cityTz)->endOfWeek();
+
             // Запрос игр на неделю с учётом фильтра уровня
             $query = DB::table('event_occurrences as eo')
                 ->join('events as e', 'e.id', '=', 'eo.event_id')
                 ->join('locations as l', 'l.id', '=', 'e.location_id')
                 ->where('l.city_id', $cityId)
-                ->where('eo.starts_at', '>=', $from)
-                ->where('eo.starts_at', '<=', $to)
+                ->where('eo.starts_at', '>=', $from->copy()->utc())
+                ->where('eo.starts_at', '<=', $to->copy()->utc())
                 ->where('e.visibility', 'public')
-                ->select('e.id', 'e.title', 'eo.starts_at', 'l.name as location_name');
+                ->select('e.id', 'e.title', 'eo.id as occurrence_id', 'eo.starts_at', 'eo.timezone as occurrence_tz', 'l.name as location_name');
 
             // Фильтр по рейтингу: по каждому направлению свои границы подписки; диапазон мероприятия (по его направлению)
             // должен пересекаться с ними; мероприятие без ограничений подходит всем
@@ -74,21 +76,25 @@ class PremiumWeeklyDigest extends Command
             }
 
             $count    = $events->count();
-            $cityName = DB::table('cities')->where('id', $cityId)->value('name') ?? 'вашем городе';
+            $cityName = DB::table('cities')->where('id', $cityId)->value('name');
 
-            // Формируем текст сводки
-            $lines = $events->map(function ($ev) {
-                $date = \Carbon\Carbon::parse($ev->starts_at)->format('d.m H:i');
-                return "• {$date} — {$ev->title} ({$ev->location_name})";
+            // Текст сводки: название мероприятия — ссылка на его страницу (разметка [текст](url); каждый канал рисует по-своему),
+            // время — по часовому поясу мероприятия (starts_at хранится в UTC)
+            $lines = $events->map(function ($ev) use ($cityTz) {
+                $tz   = $ev->occurrence_tz && $ev->occurrence_tz !== 'UTC' ? $ev->occurrence_tz : $cityTz;
+                $date = \App\Support\DateTime::formatLocal($ev->starts_at, $tz, 'd.m H:i');
+                $url  = route('events.show', ['event' => $ev->id]) . '?occurrence=' . $ev->occurrence_id;
+
+                return "• {$date} — " . \App\Support\NotifLinks::link((string) $ev->title, $url) . " ({$ev->location_name})";
             })->join("\n");
 
-            $body = "На этой неделе в {$cityName} {$count} " . $this->pluralGames($count) . ":\n\n{$lines}";
+            $body = 'На этой неделе ' . \App\Support\RuCityCase::in($cityName) . " {$count} " . $this->pluralGames($count) . ":\n\n{$lines}";
 
             try {
                 $notificationService->create(
                     userId: $user->id,
                     type: 'weekly_digest',
-                    title: "🏐 На этой неделе {$count} " . $this->pluralGames($count) . " рядом с тобой",
+                    title: "🏐 На этой неделе {$count} " . $this->pluralGames($count) . " рядом с вами",
                     body: $body,
                     payload: [
                         'event_ids' => $events->pluck('id')->toArray(),

@@ -108,26 +108,25 @@
 						</div>
 						<div class="row">
 							<div class="col-sm-10">		
-								@if(!empty($notification->body))
-								
 								@php
-								$message = $notification->body; // или откуда берётся текст
-								$message = preg_replace(
-								'/(https?:\/\/[^\s]+)/',
-								'<a href="$1" rel="nofollow">' . __('notifications.follow_link') . '</a>',
-								e($message) // экранируем для безопасности
-								);
+								$notifImg = (string) ($payload['image_url'] ?? '');
+								$notifImg = preg_match('~^https://~i', $notifImg) ? $notifImg : '';
 								@endphp
-								
-								{!! $message !!}								
-																
-								@endif
+								<div class="notif-row">
+									<div class="notif-row-text">
+										@if(!empty($notification->body))
+										@php
+										$message = \App\Support\NotifLinks::toHtml($notification->body, __('notifications.follow_link'));
+										@endphp
+										{!! $message !!}
+										@endif
+									</div>
+									@if($notifImg !== '')
+									<img src="{{ $notifImg }}" alt="" class="notif-thumb" loading="lazy" data-notif-full="{{ $notifImg }}" role="button" tabindex="0">
+									@endif
+								</div>
 
-								@if(!empty($payload['image_url']) && preg_match('~^https?://~i', (string) $payload['image_url']))
-									<div class="mt-1"><img src="{{ $payload['image_url'] }}" alt="" class="notif-img" loading="lazy"></div>
-								@endif	
-								
-								
+
 								@if($type === 'group_invite' && $eventId > 0 && $inviteId > 0)
 								<div class="mt-2 d-flex gap-2 flex-wrap">
 									<a href="/events/{{ $eventId }}{{ $occurrenceId ? '?occurrence=' . $occurrenceId : '' }}" class="btn btn-outline-primary">
@@ -212,6 +211,33 @@
 
 <script>
 (function () {
+    // Картинка уведомления: миниатюра справа, по тапу — крупно (закрытие: тап, крестик, Esc)
+    function openFull(src) {
+        var box = document.createElement('div');
+        box.className = 'notif-lightbox';
+        var img = document.createElement('img');
+        img.src = src; img.alt = '';
+        var x = document.createElement('button');
+        x.type = 'button'; x.className = 'notif-lightbox-x'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u00d7';
+        function close() { box.remove(); document.removeEventListener('keydown', onKey); }
+        function onKey(e) { if (e.key === 'Escape') close(); }
+        box.addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        box.appendChild(img); box.appendChild(x);
+        document.body.appendChild(box);
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-notif-full]');
+        if (!t) return;
+        e.preventDefault();
+        openFull(t.getAttribute('data-notif-full'));
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var t = e.target.closest && e.target.closest('[data-notif-full]');
+        if (t) openFull(t.getAttribute('data-notif-full'));
+    });
+
     function getXsrfToken() {
         var m = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
         return m ? decodeURIComponent(m[1]) : '';
