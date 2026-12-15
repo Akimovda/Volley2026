@@ -18,10 +18,12 @@
         if (!(window.jQuery && jQuery.fancybox)) { return; }
         jQuery.fancybox.open({
             src: '#prFilter', type: 'inline',
-            opts: { hideScrollbar: false, touch: false, toolbar: false, smallBtn: true, animationEffect: 'zoom-in-out', transitionEffect: 'zoom-in-out',
+            opts: { hideScrollbar: false, touch: false, toolbar: false, infobar: false, arrows: false, smallBtn: false, animationEffect: 'zoom-in-out', transitionEffect: 'zoom-in-out',
                 baseClass: 'events-filter-fancybox pr-filter-fancybox', afterShow: function () { after && after(); } }
         });
     }
+    // свой крестик внутри окна (панель fancybox убрана); крестик живёт в панели слева на широком экране скрыт CSS
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-pr-close]') && window.jQuery && jQuery.fancybox) { e.preventDefault(); jQuery.fancybox.close(); } });
     var fb = $('prFilterBtn'); fb && fb.addEventListener('click', function () { openFilter(); });
 
     // ───── поиск по имени ─────
@@ -31,6 +33,15 @@
         sBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         if (open) { var i = sBox.querySelector('input'); i && i.focus(); }
     });
+
+    // живой поиск (страница «Связки и команды»): без кнопки, применяется через паузу после ввода
+    if (form.hasAttribute('data-live-search') && sBox) {
+        var sIn = sBox.querySelector('input'), sTimer = null, sVal = sIn ? sIn.value : '';
+        sIn && sIn.addEventListener('input', function () {
+            clearTimeout(sTimer);
+            sTimer = setTimeout(function () { if (sIn.value !== sVal) form.submit(); }, 700);
+        });
+    }
 
     // вкладки сортировки: затухание у правого края, пока есть что прокручивать
     var tabs = document.querySelector('.pr-tabs'), wrap = tabs && tabs.parentNode;

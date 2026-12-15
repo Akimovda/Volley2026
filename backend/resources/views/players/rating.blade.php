@@ -55,6 +55,7 @@
         {{-- ───── Фильтр: всплывающее окно fancybox inline (как #eventsFilterModal на /events); от 1024px — тот же блок слева в панели ───── --}}
         <aside class="pr-fhost" id="prFilter" style="display:none" aria-label="{{ __('players.pr_filter') }}">
             <div class="pr-fmodal">
+                <button type="button" class="pt-x pr-fx" data-pr-close aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                 <h2 class="title-h -mt-05">{{ __('players.pr_filter') }}</h2>
                 <div class="form" style="overflow: visible">
                     <div class="row g-2">

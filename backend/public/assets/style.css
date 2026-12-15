@@ -8916,8 +8916,8 @@ body.dark .fgx-btn { border-color: rgba(255, 255, 255, 0.1); background: rgba(25
 body.dark .fgx-dd.is-open .fgx-btn { border-color: #E7612F; }
 body.dark .fgx-list { background: #222333; border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25); }
 body.dark .fgx-opt { color: #cacaca; }
-body.dark .fgx-opt:hover { background: rgba(231, 97, 45, 0.14); }
-body.dark .fgx-opt.is-sel { background: rgba(231, 97, 45, 0.22); color: #fff; }
+body.dark .fgx-opt:hover { background: rgba(231, 97, 47, 0.14); }
+body.dark .fgx-opt.is-sel { background: rgba(231, 97, 47, 0.22); color: #fff; }
 body.dark .fgx-flag { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
 
 /* Карточка рейтинга на публичном профиле (x-rating-card, вариант B как на дашборде) */
@@ -9218,4 +9218,96 @@ body.dark .pr-links { border-top-color: rgba(255, 255, 255, .08); }
 .pr-fmodal .fgx-list { max-height: 28rem; }
 
 /* кастомный select уже нарисован обёрткой — родной не дублируем (на широком экране он оставался виден рядом) */
-.pr-fmodal .form-select-wrapper + select.form-select { display: none; }
+/* окно фильтра: без панели fancybox (стрелки/большой крестик), свой крестик внутри справа вверху; в панели слева (≥1024) крестика нет */
+.fancybox-container.pr-filter-fancybox .fancybox-toolbar, .fancybox-container.pr-filter-fancybox .fancybox-infobar, .fancybox-container.pr-filter-fancybox .fancybox-navigation { display: none !important; }
+.pr-fmodal { position: relative; }
+.pr-fmodal .pr-fx { display: none; }
+.fancybox-content .pr-fmodal .pr-fx { display: inline-flex; }
+.fancybox-content .pr-fmodal > .title-h { padding-right: 48px; }
+/* на мыши проект сам прячет родной select (.form select) и рисует кастомный; на touch — наоборот (кастомный скрыт, нужен родной) */
+@media (hover: hover) and (pointer: fine) { .pr-fmodal .form-select-wrapper + select.form-select { display: none; } }
+/* бренд-тема (SVS) красит `.btn{background-color}` позже и с тем же весом — контурная кнопка заливалась; фон в покое — прозрачный, hover — как задано брендом */
+.btn.btn-outline:not(:hover), body.dark .btn.btn-outline:not(:hover) { background: transparent; }
+/* ───────── «Связки и команды» (/players/teams): строки и окна; общие стили — .pr-* страницы рейтинга ───────── */
+.pt-list .pr-row { cursor: pointer; }
+.pt-row.is-mine { background: rgba(41, 103, 186, .06); }
+body.dark .pt-row.is-mine { background: rgba(231, 97, 47, .08); }
+.pt-c-ava { display: flex; align-items: center; }
+.pt-c-ava img, .pt-c-ava .pr-ini { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: 0 0 36px; }
+.pt-ava2 { flex: 0 0 58px !important; width: 58px !important; }
+.pt-ava2 .pr-ini { font-size: 12px; letter-spacing: -.02em; }
+.pt-ava2 > :nth-child(2) { margin-left: -14px; box-shadow: 0 0 0 2px var(--pr-bg, #fff); }
+body.dark .pt-ava2 > :nth-child(2) { box-shadow: 0 0 0 2px var(--pr-bg, #222333); }
+.pt-name-link, .pt-name-link:hover, body.dark .pt-name-link { color: inherit; text-decoration: none; display: block; min-width: 0; }
+.pt-name-link b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-sub { display: block; font-style: normal; font-size: 12px; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-c-scheme, .pt-c-games, .pt-c-wins, .pt-c-tour, .pt-c-last { display: none; }
+.pt-tabval { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; min-width: 52px; }
+.pt-tabval b { font-size: 17px; font-weight: 800; color: #E7612F; }
+.pt-tabval small { font-size: 11px; opacity: .6; }
+.pt-chip-s { display: inline-block; font-style: normal; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10rem; background: rgba(128, 128, 128, .12); white-space: nowrap; }
+.pt-dim { opacity: .3; }
+.pt-games-link, .pt-games-link:hover { color: #2967BA; font-weight: 700; text-decoration: none; }
+body.dark .pt-games-link { color: #FFB171; }
+@media (min-width: 640px) {
+    .pr .pr-row.pt-row { grid-template-columns: 30px 58px minmax(0, 1fr) 68px 88px 118px; padding: 4px 6px; }
+    .pt-tabval { display: none; }
+    .pt-c-scheme, .pt-c-games, .pt-c-wins { display: block; text-align: center; white-space: nowrap; font-size: 14px; }
+    .pt-c-wins { font-size: 13px; }
+    .pt-sub { display: none; }
+    .pt-row .pr-c-name small { display: block; }
+    .pt-row--head, .pr-row--head.pt-row { font-size: 12px; }
+    .pr-row--head .pt-c-scheme, .pr-row--head .pt-c-games, .pr-row--head .pt-c-wins, .pr-row--head .pt-c-tour, .pr-row--head .pt-c-last { font-size: 12px; font-weight: 400; }
+    .pt-list[data-tab="games"] .pt-row:not(.pr-row--head) .pt-c-games, .pt-list[data-tab="wins"] .pt-row:not(.pr-row--head) .pt-c-wins, .pt-list[data-tab="winrate"] .pt-row:not(.pr-row--head) .pt-c-wins { background: rgba(231, 97, 47, .07); border-radius: 8px; }
+}
+@media (min-width: 1024px) {
+    .pr .pr-row.pt-row { grid-template-columns: 44px 62px minmax(0, 1fr) 86px 100px 130px 90px 110px; gap: 0 12px; padding: 6px 8px; }
+    .pt-c-ava img, .pt-c-ava .pr-ini { width: 40px; height: 40px; flex-basis: 40px; }
+    .pt-ava2 { flex-basis: 66px !important; width: 66px !important; }
+    .pt-name-link b { font-size: 16px; }
+    .pt-c-tour, .pt-c-last { display: block; text-align: center; font-size: 15px; white-space: nowrap; }
+    .pt-c-games, .pt-c-wins { font-size: 15px; }
+}
+/* окна «Совместные игры» и «Состав»: без панели fancybox, свой крестик */
+.fancybox-container.pt-fancybox .fancybox-toolbar, .fancybox-container.pt-fancybox .fancybox-infobar, .fancybox-container.pt-fancybox .fancybox-navigation { display: none !important; }
+.fancybox-container.pt-fancybox .fancybox-slide { padding-left: 12px; padding-right: 12px; padding-top: 12px; }
+.fancybox-container.pt-fancybox .fancybox-content { max-width: min(52rem, calc(100vw - 24px)); width: 100%; }
+.pt-modal { min-width: 0; position: relative; }
+.pt-x { position: absolute; top: -4px; right: -4px; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(128, 128, 128, .12); color: inherit; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; z-index: 2; }
+.pt-mhead { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding-right: 44px; }
+.pt-mh-ava { display: flex; flex: 0 0 auto; }
+.pt-mh-ava > * + * { margin-left: -16px; }
+.pt-av { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex: 0 0 auto; max-width: none; }
+.pt-av--lg { width: 52px; height: 52px; font-size: 18px; }
+.pt-mh-ava .pt-av--lg + .pt-av--lg { box-shadow: 0 0 0 2px var(--pr-bg, #fff); }
+.pt-mh-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pt-mh-t b { font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pt-mh-t small { font-size: 12px; opacity: .65; }
+.pt-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.pt-tile { border-radius: 12px; background: rgba(128, 128, 128, .1); padding: 10px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pt-tile b { font-size: 20px; font-weight: 800; line-height: 1.15; }
+.pt-tile b.pt-green { color: #1f9d55; }
+body.dark .pt-tile b.pt-green { color: #3ddc84; }
+.pt-tile small { font-size: 11px; opacity: .65; }
+.pt-trn { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: .1rem solid rgba(128, 128, 128, .15); }
+.pt-trn:last-child { border-bottom: 0; }
+.pt-place { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(128, 128, 128, .45); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.pt-place.pt-pl1 { background: #f2b705; border-color: #f2b705; color: #2c2c2c; } .pt-place.pt-pl2 { background: #bfc6d1; border-color: #bfc6d1; color: #2c2c2c; } .pt-place.pt-pl3 { background: #cd7f32; border-color: #cd7f32; color: #fff; }
+.pt-trn-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pt-trn-t a { font-size: 15px; font-weight: 600; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.pt-trn-t small { font-size: 12px; opacity: .6; }
+.pt-more { text-align: center; margin-top: 10px; }
+.pt-empty { padding: 16px 0; opacity: .7; font-size: 14px; }
+.pt-pl { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 0; border-bottom: .1rem solid rgba(128, 128, 128, .15); color: inherit; text-decoration: none; }
+.pt-pl:last-child { border-bottom: 0; }
+.pt-pl-n { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pt-pl-n b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.pt-pl-n small { font-size: 12px; opacity: .6; }
+.pt-pl-r { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; }
+.pt-pl-r b { font-size: 17px; font-weight: 800; color: #E7612F; }
+.pt-pl-r small { font-size: 12px; opacity: .6; }
+.pt-mfoot { margin-top: 14px; display: flex; gap: 10px; }
+.pt-mfoot .btn { flex: 1 1 0; }
+.pt-modal .pt-av.pr-ini { background: rgba(41, 103, 186, .18); color: #2967BA; font-weight: 700; }
+body.dark .pt-modal .pt-av.pr-ini { background: rgba(231, 97, 47, .2); color: #FFB171; }
+.is-app .fancybox-container.pt-fancybox .fancybox-content { margin-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
