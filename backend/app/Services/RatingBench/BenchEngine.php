@@ -124,6 +124,14 @@ final class BenchEngine
         return $this->st[$dir][$uid];
     }
 
+    /** Завести игрока «со стажем»: рейтинг, σ и число учтённых игр (для сценариев с известным соперником). */
+    public function seedPlayer(string $dir, int $uid, float $rating, float $sigma, int $games): void
+    {
+        $mu = $this->toMu($rating);
+        $this->st[$dir][$uid] = ['mu' => $mu, 'sigma' => $sigma, 'n' => $games, 'last' => null, 'mu0' => $mu, 'maxj' => 0.0];
+        $this->applied[$dir][$uid] = 0;
+    }
+
     public function playerRating(string $dir, int $uid): ?float
     {
         return isset($this->st[$dir][$uid]) ? $this->toRating($this->st[$dir][$uid]['mu']) : null;
