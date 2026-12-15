@@ -252,11 +252,8 @@ class CashPaymentTrackingService
                         $qq->whereNotNull('cash_ban_deadline_at')->where('cash_ban_deadline_at', '<=', now());
                     });
             })
-            // отменённая запись долгом не считается (как и в payments:ban-unpaid-cash)
-            ->whereHas('registration', function ($q) {
-                $q->whereRaw('(is_cancelled IS NULL OR is_cancelled = false)')
-                    ->where('status', '!=', 'cancelled');
-            })
+            // запись, отменённая до старта, долгом не считается (после старта — считается)
+            ->withLiveCashDebt()
             ->exists();
 
         if ($hasOtherDebt) {

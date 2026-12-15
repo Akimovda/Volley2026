@@ -38,6 +38,21 @@ class Payment extends Model
     public function registration() { return $this->belongsTo(EventRegistration::class); }
     public function courtBooking() { return $this->belongsTo(CourtBooking::class); }
 
+    /**
+     * Платежи, по которым долг по наличным ещё «живой»: запись активна ЛИБО отменена
+     * уже после начала мероприятия (после старта отмена долг не гасит). Платежи удалённых
+     * аккаунтов (soft delete) исключены — банить уже некого.
+     */
+    public function scopeWithLiveCashDebt($query)
+    {
+        return $query->whereHas('user')->whereHas('registration', function ($r) {
+            $r->where(function ($w) {
+                $w->whereRaw("((is_cancelled IS NULL OR is_cancelled = false) AND status != 'cancelled')")
+                    ->orWhereRaw('cancelled_at >= (SELECT eo.starts_at FROM event_occurrences eo WHERE eo.id = event_registrations.occurrence_id)');
+            });
+        });
+    }
+
     public function isPending(): bool  { return $this->status === 'pending'; }
     public function isPaid(): bool     { return $this->status === 'paid'; }
     public function isExpired(): bool  { return $this->expires_at && now()->gte($this->expires_at); }

@@ -74,4 +74,35 @@ class CashTrackingSaveTest extends PgsqlTestCase
         $svc->save($event2, $occ2->fresh(), [$u->id], $event2->organizer);   // оплатил второе
         $this->assertFalse($active(), 'долгов нет — бан снят');
     }
+
+    /** Отмена записи ПОСЛЕ старта долг не гасит (бан ставится), ДО старта — гасит. */
+    public function test_ban_command_cancellation_after_start_keeps_debt(): void
+    {
+        $occ = $this->classic42(['starts_in_hours' => -5, 'paid' => true, 'payment_method' => 'cash', 'price_minor' => 50000]);
+        $event = Event::find($occ->event_id);
+        $org = $event->organizer_id;
+        $startsAt = \Illuminate\Support\Carbon::parse($occ->getRawOriginal('starts_at'), 'UTC');
+
+        $mk = function (\Illuminate\Support\Carbon $cancelledAt) use ($occ, $event, $org) {
+            $u = $this->makeUser();
+            $reg = $this->seatDirect($occ, null, $u);
+            DB::table('event_registrations')->where('id', $reg->id)->update(['is_cancelled' => true, 'status' => 'cancelled', 'cancelled_at' => $cancelledAt]);
+            Payment::create(['user_id' => $u->id, 'organizer_id' => $org, 'event_id' => $event->id, 'occurrence_id' => $occ->id,
+                'registration_id' => $reg->id, 'method' => 'cash', 'status' => 'pending', 'amount_minor' => 50000, 'currency' => 'RUB',
+                'cash_ban_deadline_at' => now()->subHour()]);
+
+            return $u;
+        };
+        $after = $mk($startsAt->copy()->addHour());
+        $before = $mk($startsAt->copy()->subHour());
+        $deleted = $mk($startsAt->copy()->addHour());
+        $deleted->delete();   // soft delete — удалённых не баним
+
+        $this->artisan('payments:ban-unpaid-cash')->assertSuccessful();
+
+        $banned = fn ($u) => UserRestriction::where('user_id', $u->id)->where('scope', 'organizer')->exists();
+        $this->assertTrue($banned($after), 'отмена после старта долг не гасит');
+        $this->assertFalse($banned($before), 'отмена до старта долг гасит');
+        $this->assertFalse($banned($deleted), 'удалённый аккаунт не баним');
+    }
 }

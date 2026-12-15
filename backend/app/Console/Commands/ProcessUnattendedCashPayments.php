@@ -83,10 +83,8 @@ class ProcessUnattendedCashPayments extends Command
                     $pendingPayments = Payment::where('occurrence_id', $occurrence->id)
                         ->where('method', 'cash')
                         ->where('status', 'pending')
-                        ->whereHas('registration', function ($q) {
-                            $q->whereRaw('(is_cancelled IS NULL OR is_cancelled = false)')
-                                ->where('status', '!=', 'cancelled');
-                        })
+                        // отмена ДО старта долг гасит, после старта — нет (Payment::scopeWithLiveCashDebt)
+                        ->withLiveCashDebt()
                         ->get();
 
                     if (!$wasReviewed) {
