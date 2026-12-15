@@ -372,6 +372,29 @@ class MatchPlayedTest extends PgsqlTestCase
         $this->assertGreaterThan(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count());
     }
 
+    public function test_protocol_lineup_makes_match_known_no_ask_and_form_shows_protocol(): void
+    {
+        config(['rating.auto_known_lineup' => true]);
+        $ev = $this->ev();
+        [$ta, $ua] = $this->sixTeam($ev['event'], 8); [$tb, $ub] = $this->sixTeam($ev['event'], 8);   // заявки больше формата — без протокола были бы в ожидании
+        $m = $this->match($ev, $ta, $tb);
+        $mm = \App\Models\TournamentMatch::with('stage')->find($m);
+        $this->assertFalse(MatchPlayedService::isKnown($mm));
+        foreach ([[$ta, $ua], [$tb, $ub]] as [$t, $users]) {
+            foreach (array_slice($users, 0, 6) as $i => $u) {
+                DB::table('match_set_lineups')->insert(['match_id' => $m, 'set_number' => 1, 'team_id' => $t, 'user_id' => $u->id, 'position' => 'OH', 'zone' => $i + 1]);
+            }
+        }
+        $this->assertTrue(MatchPlayedService::isKnown($mm), 'расстановка из протокола — состав известен');
+        $this->assertCount(0, MatchPlayedService::pendingMatches((int) $ev["event"], null));
+        $this->assertSame(6, MatchPlayedService::protocolKnownTeams(collect([$mm]))[$m][$ta]);
+        $this->assertSame([], MatchPlayedService::autoKnownTeams(collect([$mm])), 'это не автосостав');
+        $state = MatchPlayedService::formState(collect([$mm]));
+        $this->assertCount(6, $state[$m]['home'], 'в форме отмечены игравшие по протоколу');
+        Artisan::call('matches:played-asks');
+        $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'напоминание не шлём');
+    }
+
     public function test_smaller_roster_known_and_marks_override_auto(): void
     {
         config(['rating.auto_known_lineup' => true]);

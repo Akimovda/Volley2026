@@ -34,7 +34,12 @@ class RatingsLaunchRollback extends Command
             return self::FAILURE;
         }
         $notes = DB::table('user_notifications')->count();
+        $since = DB::table('player_rating_snapshots')->where('batch', $batch)->min('created_at');
         $res = $a->restore($batch);
+        // записи ленты «Пересчёт рейтинга», созданные запуском (свой батч пересчёта и auto_*), и отметка «вводное сообщение отправлено» — убрать:
+        // иначе в ленте остались бы записи отменённого пересчёта, а повторный запуск не показал бы вводный текст и считал бы игроков уже уведомленными.
+        $res['recalcs_deleted'] += DB::table('player_rating_recalcs')->where('created_at', '>=', $since)->delete();
+        DB::table('app_settings')->where('key', RatingRecalcAnnouncer::INTRO_KEY)->where('created_at', '>=', $since)->delete();
         $this->info("Восстановлено: игроков {$res['restored']}, таблиц {$res['tables']}, записей ленты удалено {$res['recalcs_deleted']}");
         $this->info('Новых уведомлений за откат: ' . (DB::table('user_notifications')->count() - $notes));
         $f = tempnam(sys_get_temp_dir(), 'rb');

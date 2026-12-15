@@ -112,6 +112,30 @@ class MatchPlayedService
             || DB::table('match_set_lineups')->where('match_id', $m->id)->where('team_id', $teamId)->exists();
     }
 
+    /** Игроки команды из live-протокола матча (стартовая расстановка + вышедшие по замене); null — протокола нет. */
+    public static function protocolRoster(int $matchId, int $teamId): ?array
+    {
+        $ids = DB::table('match_set_lineups')->where('match_id', $matchId)->where('team_id', $teamId)->pluck('user_id')->map(fn ($v) => (int) $v)->all();
+        if (!$ids) return null;
+        $in = DB::table('match_lineup_events')->where('match_id', $matchId)->where('team_id', $teamId)->whereNotNull('in_user_id')->pluck('in_user_id')->map(fn ($v) => (int) $v)->all();
+
+        return array_values(array_unique(array_merge($ids, $in)));
+    }
+
+    /** Команды, у которых состав известен из протокола: [match_id][team_id] => N игроков. */
+    public static function protocolKnownTeams(Collection $matches): array
+    {
+        $out = [];
+        foreach ($matches as $m) {
+            foreach ([$m->team_home_id, $m->team_away_id] as $t) {
+                $r = self::protocolRoster($m->id, (int) $t);
+                if ($r !== null) $out[$m->id][(int) $t] = count($r);
+            }
+        }
+
+        return $out;
+    }
+
     /** Состав команды в матче известен: явные данные или автосостав (заявка не больше размера состава). */
     public static function teamKnown(TournamentMatch $m, int $teamId): bool
     {
@@ -134,7 +158,7 @@ class MatchPlayedService
         $out = [];
         foreach ($matches as $m) {
             foreach ([$m->team_home_id, $m->team_away_id] as $t) {
-                if (self::hasExplicit($m, (int) $t)) continue;
+                if (self::hasExplicit($m, (int) $t)) continue;   // отметки, состав по умолчанию или протокол — не «автосостав»
                 $r = self::autoRoster($m, (int) $t);
                 if ($r !== null) $out[$m->id][(int) $t] = count($r);
             }
@@ -233,7 +257,8 @@ class MatchPlayedService
         foreach ($matches as $m) {
             foreach (['home' => $m->team_home_id, 'away' => $m->team_away_id] as $side => $tid) {
                 $mk = $marks->get($m->id . ':' . $tid);
-                $out[$m->id][$side] = $mk ? $mk->pluck('user_id')->map(fn ($v) => (int) $v)->all() : self::teamDefault((int) $tid) ?? self::roster((int) $tid)->keys()->all();
+                $pr = self::protocolRoster($m->id, (int) $tid);   // протокол важнее отметок (как в расчёте рейтинга)
+                $out[$m->id][$side] = $pr !== null ? array_values(array_intersect($pr, self::roster((int) $tid)->keys()->map(fn ($v) => (int) $v)->all())) : ($mk ? $mk->pluck('user_id')->map(fn ($v) => (int) $v)->all() : self::teamDefault((int) $tid) ?? self::roster((int) $tid)->keys()->all());
             }
         }
 

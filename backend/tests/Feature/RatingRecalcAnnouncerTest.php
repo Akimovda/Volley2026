@@ -327,7 +327,12 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
         $this->assertEquals(5.10, (float) DB::table('users')->where('id', $u->id)->value('classic_rating'));
 
         config(['rating.auto_level_notify' => false]);
+        // следы запуска: запись ленты и отметка «вводное отправлено» должны исчезнуть
+        DB::table('player_rating_recalcs')->insert(['batch' => 'auto_x', 'user_id' => $u->id, 'direction' => 'classic', 'rating_before' => 3.40, 'rating_after' => 5.10, 'notified' => false, 'applied_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('app_settings')->insert(['key' => \App\Services\RatingRecalcAnnouncer::INTRO_KEY, 'value' => now()->toDateTimeString(), 'created_at' => now(), 'updated_at' => now()]);
         $this->assertSame(0, \Illuminate\Support\Facades\Artisan::call('ratings:launch-rollback'));
+        $this->assertSame(0, DB::table('player_rating_recalcs')->where('batch', 'auto_x')->count(), 'запись ленты запуска удалена');
+        $this->assertFalse(DB::table('app_settings')->where('key', \App\Services\RatingRecalcAnnouncer::INTRO_KEY)->exists(), 'вводное сообщение можно отправить при повторном запуске');
         $this->assertEquals(3.40, (float) DB::table('users')->where('id', $u->id)->value('classic_rating'), 'рейтинг восстановлен из снимка');
         $this->assertSame(4, (int) DB::table('users')->where('id', $u->id)->value('classic_level'));
         $this->assertSame($notes, DB::table('user_notifications')->count(), 'откат не уведомляет игроков');
