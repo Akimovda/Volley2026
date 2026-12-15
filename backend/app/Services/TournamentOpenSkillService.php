@@ -464,8 +464,39 @@ class TournamentOpenSkillService
                     }
                 }
             }
+            // автосостав: в заявке команды не больше игроков, чем по формату (6 / 7 / 2…) — состав однозначен (все), как отмеченный организатором
+            if (config('rating.auto_known_lineup', true)) {
+                $this->fillAutoRoster($chunk, $out);
+            }
         }
         return $out;
+    }
+
+    /** Для команд без расстановки/отметок/состава по умолчанию, у которых заявка ≤ размера состава по формату, состав матча = вся заявка. */
+    private function fillAutoRoster(array $matchIds, array &$out): void
+    {
+        $rows = DB::table('tournament_matches as m')->join('tournament_stages as s', 's.id', '=', 'm.stage_id')
+            ->whereIn('m.id', $matchIds)->get(['m.id', 'm.team_home_id', 'm.team_away_id', 's.event_id', 's.type']);
+        $teams = [];
+        foreach ($rows as $r) foreach ([$r->team_home_id, $r->team_away_id] as $t) if ($t && empty($out[$r->id][$t])) $teams[$t] = true;
+        if (!$teams) return;
+        $rosters = [];
+        foreach (DB::table('event_team_members')->whereIn('event_team_id', array_keys($teams))->where('confirmation_status', 'confirmed')->get(['event_team_id', 'user_id']) as $x) {
+            $rosters[$x->event_team_id][] = (int) $x->user_id;
+        }
+        $events = \App\Models\Event::with(['tournamentSetting', 'gameSettings'])->whereIn('id', $rows->pluck('event_id')->unique())->get()->keyBy('id');
+        $size = [];
+        foreach ($rows as $r) {
+            $ev = $events->get($r->event_id);
+            if (!$ev) continue;
+            $n = $size[$r->event_id . $r->type] ??= \App\Services\MatchSchemeProfile::rosterSize($ev, $r->type === 'friendly');
+            foreach ([$r->team_home_id, $r->team_away_id] as $t) {
+                $ids = $rosters[$t] ?? [];
+                if ($t && empty($out[$r->id][$t]) && $ids && $n > 0 && count($ids) <= $n) {
+                    foreach ($ids as $u) $out[$r->id][$t][$u] = true;
+                }
+            }
+        }
     }
 
     private function teamIdsOnCourt(int $matchId, int $teamId, array $onCourt): array

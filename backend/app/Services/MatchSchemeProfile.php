@@ -86,4 +86,15 @@ class MatchSchemeProfile
             'positions'     => $positions,
         ];
     }
+
+    /**
+     * Сколько игроков заявляется в состав по формату: на площадке + либеро (классика без либеро — 6, 5×1 с либеро — 7, 4×4 — 4, пляж 2×2 — 2).
+     * Если в заявке команды столько же или меньше — состав матча однозначен (все), если больше — нужна отметка «Кто играл».
+     */
+    public static function rosterSize(Event $event, bool $friendly = false): int
+    {
+        $p = self::forEvent($event, $friendly);
+
+        return (int) $p['on_court_size'] + ($p['has_libero'] ? 1 : 0);
+    }
 }

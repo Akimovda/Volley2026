@@ -78,17 +78,69 @@ class MatchPlayedService
         return $m->isCompleted() && $m->team_home_id && $m->team_away_id && ($m->stage?->type !== 'king_beach') && !$m->is_tiebreaker;
     }
 
-    /** Состав матча уже известен: отметки или расстановка из live-протокола (match_set_lineups) у обеих команд. */
+    /** Размер заявки по формату мероприятия (с кэшем на запрос); 0 — не определён. */
+    private static array $rosterSizeCache = [];
+
+    public static function rosterSizeFor(\App\Models\Event $event, bool $friendly): int
+    {
+        return self::$rosterSizeCache[$event->id . ($friendly ? 'f' : 't')] ??= MatchSchemeProfile::rosterSize($event, $friendly);
+    }
+
+    /**
+     * Автосостав: число подтверждённых игроков в заявке команды не больше размера состава по формату (6 / 7 / 2…) — состав однозначен,
+     * считаем «играли все» (меньше — играли неполным). Больше — null: нужна отметка организатора. Выключатель rating.auto_known_lineup.
+     * @return int[]|null user_id заявки
+     */
+    public static function autoRoster(TournamentMatch $m, int $teamId): ?array
+    {
+        if (!config('rating.auto_known_lineup', true)) return null;
+        $stage = $m->relationLoaded('stage') ? $m->stage : $m->stage()->with('event')->first();
+        $event = $stage?->event;
+        if (!$event) return null;
+        $n = self::rosterSizeFor($event, $stage->type === 'friendly');
+        if ($n <= 0) return null;
+        $ids = self::roster($teamId)->keys()->map(fn ($v) => (int) $v)->all();
+
+        return ($ids && count($ids) <= $n) ? $ids : null;
+    }
+
+    /** Явные данные о составе команды в матче: отметки, состав по умолчанию или расстановка из live-протокола. */
+    public static function hasExplicit(TournamentMatch $m, int $teamId): bool
+    {
+        return DB::table('match_played_marks')->where('match_id', $m->id)->where('team_id', $teamId)->exists()
+            || DB::table('team_played_defaults')->where('team_id', $teamId)->exists()
+            || DB::table('match_set_lineups')->where('match_id', $m->id)->where('team_id', $teamId)->exists();
+    }
+
+    /** Состав команды в матче известен: явные данные или автосостав (заявка не больше размера состава). */
+    public static function teamKnown(TournamentMatch $m, int $teamId): bool
+    {
+        return self::hasExplicit($m, $teamId) || self::autoRoster($m, $teamId) !== null;
+    }
+
+    /** Состав матча уже известен у обеих команд (отметки / по умолчанию / live-расстановка / автосостав). */
     public static function isKnown(TournamentMatch $m): bool
     {
         foreach ([$m->team_home_id, $m->team_away_id] as $t) {
-            $has = DB::table('match_played_marks')->where('match_id', $m->id)->where('team_id', $t)->exists()
-                || DB::table('team_played_defaults')->where('team_id', $t)->exists()
-                || DB::table('match_set_lineups')->where('match_id', $m->id)->where('team_id', $t)->exists();
-            if (!$has) return false;
+            if (!self::teamKnown($m, (int) $t)) return false;
         }
 
         return true;
+    }
+
+    /** Команды матчей, у которых состав известен ТОЛЬКО по автосоставу (для надписи «Состав известен (все N)»): [match_id][team_id] => N. */
+    public static function autoKnownTeams(Collection $matches): array
+    {
+        $out = [];
+        foreach ($matches as $m) {
+            foreach ([$m->team_home_id, $m->team_away_id] as $t) {
+                if (self::hasExplicit($m, (int) $t)) continue;
+                $r = self::autoRoster($m, (int) $t);
+                if ($r !== null) $out[$m->id][(int) $t] = count($r);
+            }
+        }
+
+        return $out;
     }
 
     /**

@@ -1176,5 +1176,7 @@ return [
     'played_team_hint' => 'Tick the players who play for the team. This lineup is used in all team matches where you did not mark the players separately. If nothing is set, the whole roster counts.',
     'played_by_set' => 'The lineup changed between sets',
     'played_set_n' => 'Set :n',
+    'played_auto_known' => 'Lineup known (all :n)',
+    'played_auto_hint' => 'The roster is not larger than the format requires, so everyone is counted as played. If someone did not play (injury, late), untick them and save.',
     'played_btn' => 'Mark who played',
 ];

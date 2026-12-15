@@ -29,9 +29,10 @@ class MatchPlayedController extends Controller
         foreach ($matches as $m) {
             foreach ([$m->team_home_id, $m->team_away_id] as $tid) $rosters[$tid] ??= MatchPlayedService::roster((int) $tid);
         }
+        $auto = MatchPlayedService::autoKnownTeams($matches);   // [match][team] => N: состав известен автоматически (заявка ≤ формата)
         $pending = $matches->filter(fn ($m) => !MatchPlayedService::isKnown($m))->pluck('id')->all();
 
-        return view('tournaments.played', compact('event', 'occurrenceId', 'matches', 'state', 'setsState', 'rosters', 'pending'));
+        return view('tournaments.played', compact('event', 'occurrenceId', 'matches', 'state', 'setsState', 'rosters', 'pending', 'auto'));
     }
 
     public function save(Request $request, Event $event)

@@ -21,7 +21,7 @@ class MatchPlayedTest extends PgsqlTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['rating.played_asks_since' => '2000-01-01 00:00:00']);
+        config(['rating.played_asks_since' => '2000-01-01 00:00:00', 'rating.auto_known_lineup' => false]);   // старые сценарии — с малыми заявками: автосостав выключен
     }
 
     private function ev(?User $org = null, array $extra = []): array
@@ -297,5 +297,79 @@ class MatchPlayedTest extends PgsqlTestCase
         $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count());
         $this->assertCount(1, \App\Services\MatchPlayedService::matchesOf($ev['event'], $occ), 'матч доступен для отметки через страницу');
         $this->actingAs($ev['org'])->get("/events/{$ev['event']}/played?occurrence=$occ")->assertOk();
+    }
+
+    // ───────── автосостав: заявка не больше формата (классика 6) → состав известен (решение 15.12) ─────────
+
+    private function sixTeam(int $eventId, int $n = 6, bool $anchors = false): array
+    {
+        $us = []; for ($i = 0; $i < $n; $i++) $us[] = $this->makeUser();
+        if ($anchors) foreach ($us as $u) DB::table('player_rating_anchors')->insert(['user_id' => $u->id, 'direction' => 'classic', 'rating' => 3.0, 'source' => 'organizer', 'effective_from' => '2000-01-01 00:00:00']);
+        return [$this->team($eventId, $us), $us];
+    }
+
+    public function test_auto_roster_known_full_weight_like_marked_and_no_ask(): void
+    {
+        config(['rating.auto_known_lineup' => true]);
+        $ev = $this->ev();
+        [$ta, $ua] = $this->sixTeam($ev['event'], 6, true); [$tb, $ub] = $this->sixTeam($ev['event'], 6, true);
+        $m = $this->match($ev, $ta, $tb);
+        $mm = \App\Models\TournamentMatch::with('stage')->find($m);
+        $this->assertTrue(MatchPlayedService::isKnown($mm), 'ровно 6 и 6 — состав известен');
+        $this->assertSame([$m => [$ta => 6, $tb => 6]], MatchPlayedService::autoKnownTeams(collect([$mm])));
+
+        app(TournamentOpenSkillService::class)->rebuildAll();
+        $mu0 = (float) \App\Services\RatingScale::toMu(3.0);
+        $auto = $this->mu($ua[0]) - $mu0;
+
+        config(['rating.auto_known_lineup' => false]);                       // то же, но «как отмеченный организатором»
+        $svc = new MatchPlayedService();
+        $svc->saveTeam($mm, $ta, collect($ua)->pluck('id')->all(), 1); $svc->saveTeam($mm, $tb, collect($ub)->pluck('id')->all(), 1);
+        PlayerCareerStats::query()->delete();
+        app(TournamentOpenSkillService::class)->rebuildAll();
+        $this->assertEqualsWithDelta($this->mu($ua[0]) - $mu0, $auto, 1e-6, 'автосостав = отметка всех: полный вес');
+
+        config(['rating.auto_known_lineup' => true]);
+        DB::table('match_played_marks')->delete();
+        Artisan::call('matches:played-asks');
+        $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'напоминание не шлём');
+        $this->actingAs($ev['org'])->get("/events/{$ev['event']}/played")->assertOk()->assertSee('Состав известен (все 6)');
+    }
+
+    public function test_roster_larger_than_format_still_pending_and_asks(): void
+    {
+        config(['rating.auto_known_lineup' => true]);
+        $ev = $this->ev();
+        [$ta] = $this->sixTeam($ev['event'], 7); [$tb] = $this->sixTeam($ev['event'], 6);
+        $mm = \App\Models\TournamentMatch::with('stage')->find($this->match($ev, $ta, $tb));
+        $this->assertFalse(MatchPlayedService::isKnown($mm), '7 в заявке — просим отметить');
+        $this->assertTrue(MatchPlayedService::teamKnown($mm, $tb), 'вторая команда (6) известна');
+        Artisan::call('matches:played-asks');
+        $this->assertGreaterThan(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count());
+    }
+
+    public function test_smaller_roster_known_and_marks_override_auto(): void
+    {
+        config(['rating.auto_known_lineup' => true]);
+        $ev = $this->ev();
+        [$ta, $ua] = $this->sixTeam($ev['event'], 5); [$tb, $ub] = $this->sixTeam($ev['event'], 4);
+        $mm = \App\Models\TournamentMatch::with('stage')->find($this->match($ev, $ta, $tb));
+        $this->assertTrue(MatchPlayedService::isKnown($mm), 'меньше 6 — играли неполным составом, считаем всех');
+        (new MatchPlayedService())->saveTeam($mm, $ta, [$ua[0]->id, $ua[1]->id], 1);   // поправка (травма, опоздание)
+        app(TournamentOpenSkillService::class)->rebuildAll();
+        $this->assertNull($this->mu($ua[4]), 'отметка организатора сильнее автосостава');
+        $this->assertNotNull($this->mu($ua[0]));
+    }
+
+    public function test_ask_already_sent_is_not_repeated_when_lineups_auto_known(): void
+    {
+        config(['rating.auto_known_lineup' => true]);
+        $ev = $this->ev();
+        [$ta] = $this->sixTeam($ev['event'], 6); [$tb] = $this->sixTeam($ev['event'], 6);
+        $this->match($ev, $ta, $tb);
+        DB::table('match_played_asks')->insert(['event_id' => $ev['event'], 'occurrence_id' => null, 'first_at' => now()->subDays(2), 'created_at' => now(), 'updated_at' => now()]);
+        Artisan::call('matches:played-asks');
+        $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'напоминание +24 ч по автоизвестному составу не уходит');
+        $this->assertNotNull(DB::table('match_played_asks')->where('event_id', $ev['event'])->value('done_at'));
     }
 }

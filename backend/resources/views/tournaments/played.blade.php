@@ -20,7 +20,9 @@
 					@foreach(['home' => $m->team_home_id, 'away' => $m->team_away_id] as $side => $tid)
 					<div class="mb-2" data-team="{{ $tid }}">
 						<div class="d-flex between fvc mb-1" style="gap:1rem;flex-wrap:wrap">
-							<div class="b-600">{{ $side === 'home' ? ($m->teamHome->name ?? '') : ($m->teamAway->name ?? '') }}</div>
+							<div class="b-600">{{ $side === 'home' ? ($m->teamHome->name ?? '') : ($m->teamAway->name ?? '') }}
+								@if(isset($auto[$m->id][$tid]))<span class="score-pill score-pill--green" title="{{ __('tournaments.played_auto_hint') }}">{{ __('tournaments.played_auto_known', ['n' => $auto[$m->id][$tid]]) }}</span>@endif
+							</div>
 							<button type="button" class="btn btn-secondary played-same" data-team="{{ $tid }}" data-match="{{ $m->id }}">{{ __('tournaments.played_same') }}</button>
 						</div>
 						<div class="played-list">

@@ -234,6 +234,7 @@ class Stage5RatingTest extends PgsqlTestCase
 
     public function test_unknown_lineup_weighs_half_and_rating_change_is_capped(): void
     {
+        config(['rating.auto_known_lineup' => false]);   // малые заявки теперь «известны» автоматически (15.12); здесь проверяем прежний вес ×0.5
         $k1 = $this->squad(3.0); $k2 = $this->squad(3.0); $u1 = $this->squad(3.0); $u2 = $this->squad(3.0);
         $e1 = $this->event(); $e2 = $this->event();
         $ka = $this->team($e1['event'], $k1); $kb = $this->team($e1['event'], $k2);

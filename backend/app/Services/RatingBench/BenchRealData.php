@@ -25,10 +25,32 @@ final class BenchRealData
                 if (isset($onCourt[$r->match_id][$r->team_id])) $onCourt[$r->match_id][$r->team_id][$r->in_user_id] = true;
             }
         }
+        // отметки «Кто играл» и состав команды по умолчанию — как в боевом пересчёте
+        $defaults = DB::table('team_played_defaults')->get(['team_id', 'user_id'])->groupBy('team_id');
+        foreach (array_chunk($ids, 2000) as $ch) {
+            foreach (DB::table('match_played_marks')->whereIn('match_id', $ch)->get(['match_id', 'team_id', 'user_id']) as $r) {
+                if (empty($onCourt[$r->match_id][$r->team_id])) $onCourt[$r->match_id][$r->team_id][$r->user_id] = true;
+            }
+        }
+        foreach ($rows as $r) foreach ([$r->h, $r->a] as $t) {
+            if (empty($onCourt[$r->id][$t]) && $defaults->has($t)) foreach ($defaults->get($t) as $d) $onCourt[$r->id][$t][(int) $d->user_id] = true;
+        }
+        // автосостав (15.12): заявка не больше размера состава по формату — состав известен (все)
+        $autoOn = (bool) config('rating.auto_known_lineup', true); $autoN = 0; $events = [];
         $genders = DB::table('users')->pluck('gender', 'id')->all();
         $roster = fn (int $t) => DB::table('event_team_members')->where('event_team_id', $t)->where('confirmation_status', 'confirmed')->pluck('user_id')->map(fn ($x) => (int) $x)->all();
         $matches = []; $rep = ['no_lineup' => 0, 'no_lineup_roster_players' => 0, 'sets_dist' => [], 'set_len' => [], 'with_scores' => 0];
         foreach ($rows as $r) {
+            if ($autoOn) {
+                $ev = $events[$r->eid] ??= \App\Models\Event::with(['tournamentSetting', 'gameSettings'])->find($r->eid);
+                $n = $ev ? \App\Services\MatchSchemeProfile::rosterSize($ev, $r->st === 'friendly') : 0;
+                foreach ([$r->h, $r->a] as $t) {
+                    if (empty($onCourt[$r->id][$t]) && $n > 0) {
+                        $ids0 = $roster((int) $t);
+                        if ($ids0 && count($ids0) <= $n) { foreach ($ids0 as $u) $onCourt[$r->id][$t][$u] = true; $autoN++; }
+                    }
+                }
+            }
             $A = !empty($onCourt[$r->id][$r->h]) ? array_map('intval', array_keys($onCourt[$r->id][$r->h])) : null;
             $B = !empty($onCourt[$r->id][$r->a]) ? array_map('intval', array_keys($onCourt[$r->id][$r->a])) : null;
             $known = $A !== null && $B !== null;
@@ -57,7 +79,7 @@ final class BenchRealData
         foreach (DB::table('player_rating_anchors')->orderBy('effective_from')->orderBy('id')->get() as $a) {
             $declared[$a->direction][(int) $a->user_id][] = ['at' => strtotime($a->effective_from . ' UTC'), 'rating' => $a->rating === null ? null : (float) $a->rating, 'source' => $a->source];
         }
-        $rep['matches'] = count($matches);
+        $rep['matches'] = count($matches); $rep['auto_known_teams'] = $autoN; $rep['lineup_known_matches'] = count(array_filter($matches, fn ($m) => $m['lineup_known']));
         foreach (['classic', 'beach'] as $d) {
             $pl = []; $mixed = 0; $n = 0;
             foreach ($matches as $m) if ($m['dir'] === $d) {
