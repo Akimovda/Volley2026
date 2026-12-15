@@ -169,6 +169,33 @@ class UserMergeService
                 ->whereNotIn('occurrence_id', $primaryOccurrences)
                 ->update(['user_id' => $primary->id]);
 
+            // Конфликтные записи (на дату записаны оба аккаунта): наличный долг secondary не теряем.
+            // Если у primary на эту дату уже есть свой платёж — долг secondary дублирует его, гасим дубль;
+            // иначе привязываем платёж к записи primary (он перейдёт на primary в шаге 5).
+            $conflictRegs = DB::table('event_registrations')
+                ->where('user_id', $secondary->id)
+                ->whereIn('occurrence_id', $primaryOccurrences)
+                ->whereRaw('(is_cancelled IS NULL OR is_cancelled = false)')
+                ->get(['id', 'occurrence_id']);
+            foreach ($conflictRegs as $cr) {
+                $primaryReg = DB::table('event_registrations')
+                    ->where('user_id', $primary->id)->where('occurrence_id', $cr->occurrence_id)
+                    ->whereRaw('(is_cancelled IS NULL OR is_cancelled = false)')->first(['id']);
+                if (!$primaryReg) {
+                    continue;
+                }
+                $secPays = DB::table('payments')->where('registration_id', $cr->id)->where('method', 'cash')->where('status', 'pending')->get(['id']);
+                foreach ($secPays as $sp) {
+                    $primaryHasPayment = DB::table('payments')
+                        ->where('registration_id', $primaryReg->id)->whereIn('status', ['pending', 'paid'])->exists();
+                    if ($primaryHasPayment) {
+                        DB::table('payments')->where('id', $sp->id)->update(['status' => 'cancelled', 'refund_reason' => 'merge_duplicate']);
+                    } else {
+                        DB::table('payments')->where('id', $sp->id)->update(['registration_id' => $primaryReg->id]);
+                    }
+                }
+            }
+
             // Отменяем оставшиеся конфликтные записи secondary
             DB::table('event_registrations')
                 ->where('user_id', $secondary->id)
@@ -192,6 +219,21 @@ class UserMergeService
             DB::table('payments')
                 ->where('user_id', $secondary->id)
                 ->update(['user_id' => $primary->id]);
+
+            // 5a. Ограничения (баны организатора за неоплату наличных и т.п.) — на primary;
+            // если у primary уже есть такое же активное (scope + organizer) — дубль не переносим.
+            $secRestrictions = DB::table('user_restrictions')->where('user_id', $secondary->id)->get();
+            foreach ($secRestrictions as $r) {
+                $active = $r->ends_at === null || $r->ends_at > now();
+                $dup = $active && DB::table('user_restrictions')
+                    ->where('user_id', $primary->id)->where('scope', $r->scope)
+                    ->where('organizer_id', $r->organizer_id)
+                    ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                    ->exists();
+                if (!$dup) {
+                    DB::table('user_restrictions')->where('id', $r->id)->update(['user_id' => $primary->id]);
+                }
+            }
 
             // 6. Виртуальный кошелёк — мержим баланс
             $secondaryWallets = DB::table('virtual_wallets')
