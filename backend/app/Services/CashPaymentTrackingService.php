@@ -135,14 +135,19 @@ class CashPaymentTrackingService
                     $this->liftOrganizerBan($userId, (int) $event->organizer_id);
                 } else {
                     // Откат из paid в pending — организатор поправил ошибочную отметку.
-                    if ($payment->isPaid()) {
+                    $wasPaid = $payment->isPaid();
+                    if ($wasPaid) {
                         $payment->update(['status' => 'pending']);
                         EventRegistration::where('id', $payment->registration_id)
                             ->update(['payment_status' => 'pending']);
                     }
                     // Отсчёт до бана включаем только если мероприятие уже началось —
                     // до старта отметка "не оплатил" ничего не запускает.
-                    if ($hasStarted) {
+                    // Форма сохраняет все строки сразу: уже отмеченного (дедлайн идёт или бан
+                    // выставлен) неоплатившего не трогаем — иначе повторное сохранение
+                    // сбрасывает бан и перезапускает 12 часов.
+                    $alreadyMarked = $payment->cash_ban_deadline_at !== null || $payment->cash_banned_at !== null;
+                    if ($hasStarted && ($wasPaid || !$alreadyMarked)) {
                         $payment->update([
                             'cash_ban_deadline_at' => now()->addHours(self::BAN_HOURS),
                             'cash_banned_at'       => null,
