@@ -824,6 +824,18 @@ class UserMergeService
         $user = User::find($userId);
         $profileComplete = !is_null($user?->profile_completed_at);
 
+        // Активные ограничения (баны): при слиянии переезжают на основной аккаунт
+        $bans = DB::table('user_restrictions as r')
+            ->leftJoin('users as o', 'o.id', '=', 'r.organizer_id')
+            ->where('r.user_id', $userId)
+            ->where(fn ($q) => $q->whereNull('r.ends_at')->orWhere('r.ends_at', '>', now()))
+            ->orderBy('r.id')
+            ->get(['r.id', 'r.scope', 'r.organizer_id', 'r.ends_at', 'r.reason', 'r.created_at', 'o.first_name as org_first', 'o.last_name as org_last'])
+            ->map(function ($r) {
+                $r->organizer_name = trim(($r->org_last ?? '') . ' ' . ($r->org_first ?? ''));
+                return $r;
+            });
+
         return [
             'registrations'          => $registrations,
             'cancelled_registrations' => $cancelledRegistrations,
@@ -834,6 +846,7 @@ class UserMergeService
             'cancelled_payments'     => $cancelledPayments,
             'wallet_balance'         => (int) $walletBalance,
             'profile_complete'       => $profileComplete,
+            'bans'                   => $bans,
         ];
     }
 

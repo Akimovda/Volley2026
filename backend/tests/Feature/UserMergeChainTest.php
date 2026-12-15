@@ -61,6 +61,8 @@ class UserMergeChainTest extends PgsqlTestCase
         $pP2 = $mk($regP2, $occ2, $primary);
         \App\Models\UserRestriction::create(['user_id' => $secondary->id, 'scope' => 'organizer', 'organizer_id' => $org, 'ends_at' => null, 'reason' => 't']);
 
+        $this->assertCount(1, app(UserMergeService::class)->statsFor($secondary->id)['bans'], 'бан виден на странице слияния');
+
         $this->merge($primary, $secondary);
 
         $this->assertSame($primary->id, (int) $pS1->fresh()->user_id);

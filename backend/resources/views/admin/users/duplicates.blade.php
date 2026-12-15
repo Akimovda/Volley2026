@@ -168,6 +168,12 @@
                     @if($primary->max_user_id)<span class="prov">MAX #{{ $primary->max_user_id }}</span>@endif
                     @if($primary->apple_id)<span class="prov">Apple</span>@endif
                 </div>
+                @if(!empty($pStat['bans']) && count($pStat['bans']))
+                <div class="dup-stat" style="color:#b91c1c;font-weight:600;">
+                    ⛔ Активный бан: @foreach($pStat['bans'] as $b){{ $b->scope === 'organizer' ? 'у организатора ' . ($b->organizer_name ?: '#' . $b->organizer_id) : ($b->scope === 'site' ? 'на сайте' : 'на мероприятия') }}{{ $b->ends_at ? ' до ' . \Carbon\Carbon::parse($b->ends_at)->format('d.m.Y') : '' }}@if(!$loop->last); @endif @endforeach
+                    <span style="font-weight:400;color:#6b7280;"> — при объединении бан перейдёт на основной аккаунт</span>
+                </div>
+                @endif
                 <div class="dup-stat">
                     Записей: <strong>{{ $pStat['registrations'] }}</strong>@if($pStat['cancelled_registrations'] > 0)<span style="color:#9ca3af;"> + {{ $pStat['cancelled_registrations'] }} отм.</span>@endif ·
                     Платежей: <strong>{{ $pStat['payments'] }}</strong>@if($pStat['cancelled_payments'] > 0)<span style="color:#9ca3af;"> ({{ $pStat['cancelled_payments'] }} отм.)</span>@endif
@@ -224,6 +230,12 @@
                     @if($sec->google_id)<span class="prov">Google</span>@endif
                     @if($sec->apple_id)<span class="prov">Apple</span>@endif
                 </div>
+                @if(!empty($sStat['bans']) && count($sStat['bans']))
+                <div class="dup-stat" style="color:#b91c1c;font-weight:600;">
+                    ⛔ Активный бан: @foreach($sStat['bans'] as $b){{ $b->scope === 'organizer' ? 'у организатора ' . ($b->organizer_name ?: '#' . $b->organizer_id) : ($b->scope === 'site' ? 'на сайте' : 'на мероприятия') }}{{ $b->ends_at ? ' до ' . \Carbon\Carbon::parse($b->ends_at)->format('d.m.Y') : '' }}@if(!$loop->last); @endif @endforeach
+                    <span style="font-weight:400;color:#6b7280;"> — при объединении бан перейдёт на основной аккаунт</span>
+                </div>
+                @endif
                 <div class="dup-stat">
                     Записей: <strong>{{ $sStat['registrations'] }}</strong>@if($sStat['cancelled_registrations'] > 0)<span style="color:#9ca3af;"> + {{ $sStat['cancelled_registrations'] }} отм.</span>@endif ·
                     Платежей: <strong>{{ $sStat['payments'] }}</strong>@if($sStat['cancelled_payments'] > 0)<span style="color:#9ca3af;"> ({{ $sStat['cancelled_payments'] }} отм.)</span>@endif
