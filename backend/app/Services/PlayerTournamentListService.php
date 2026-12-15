@@ -125,6 +125,9 @@ class PlayerTournamentListService
         $out = [];
         $rows = $q->orderByDesc('starts_at')->get();
         $places = $this->places($rows);
+        // площадка и город — одним запросом на все события страницы (не в цикле)
+        $where = DB::table('events as we')->leftJoin('locations as wl', 'wl.id', '=', 'we.location_id')->leftJoin('cities as wc', 'wc.id', '=', 'wl.city_id')
+            ->whereIn('we.id', $rows->pluck('event_id')->unique()->values()->all())->get(['we.id', 'wl.name as venue', 'wc.name as city'])->keyBy('id');
         foreach ($rows as $r) {
             $place = null;
             foreach (array_filter(explode(',', (string) $r->team_ids)) as $tid) {
@@ -140,6 +143,8 @@ class PlayerTournamentListService
                 'matches' => (int) $r->matches,
                 'wins'    => (int) $r->wins,
                 'place'   => $place,
+                'venue'   => (string) ($where[$r->event_id]->venue ?? ''),
+                'city'    => (string) ($where[$r->event_id]->city ?? ''),
             ];
         }
         return $out;

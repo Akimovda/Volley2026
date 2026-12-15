@@ -1,7 +1,27 @@
-<x-voll-layout body_class="teams-page">
+@php
+    $__dir = $f['direction'];
+    $__q = request()->query();
+    $__without = function (array $drop, array $add = []) use ($__q) { return route('players.teams', array_merge(collect($__q)->except(array_merge($drop, ['page']))->all(), $add)); };
+    $__sortUrl = fn (string $s) => route('players.teams', array_merge(collect($__q)->except(['page'])->all(), ['sort' => $s, 'dir' => 'desc']));
+    $__colUrl = fn (string $s) => route('players.teams', array_merge(collect($__q)->except(['page'])->all(), ['sort' => $s, 'dir' => ($f['sort'] === $s && $f['dir'] === 'desc') ? 'asc' : 'desc']));
+    $__hcell = function (string $key, string $label) use ($f, $__colUrl) {
+        $on = $f['sort'] === $key;
+        return '<a class="pr-hcell' . ($on ? ' is-sorted' : '') . '" href="' . e($__colUrl($key)) . '">' . e($label) . ($on ? ' <i aria-hidden="true">' . ($f['dir'] === 'asc' ? '▲' : '▼') . '</i>' : '') . '</a>';
+    };
+    $__sorts = ['winrate' => __('players.pt_sort_winrate'), 'matches' => __('players.pt_sort_games'), 'wins' => __('players.pt_sort_wins')];
+    $__schemeLabel = fn ($v) => volley_scheme_label($v);
+    $__chips = [];
+    if ($f['city'] !== null) $__chips[] = [$selectedCity['name'] ?? ('#' . $f['city']), $__without(['city'], ['city' => 0])];
+    if ($f['school'] !== null) $__chips[] = [$selectedSchool['name'] ?? ('#' . $f['school']), $__without(['school'])];
+    if ($f['scheme'] !== null) $__chips[] = [$__schemeLabel($f['scheme']), $__without(['scheme'])];
+    if ($f['mine']) $__chips[] = [__('players.pt_f_mine'), $__without(['mine'])];
+    $__viewer = auth()->user();
+    $__total = $pairs->total();
+    $__filtersOn = $activeFilters > 0 || $f['search'];
+@endphp
+<x-voll-layout body_class="teams-page pr-page">
 <x-slot name="title">{{ __('players.teams_title') }}</x-slot>
 <x-slot name="h1">{{ __('players.teams_title') }}</x-slot>
-<x-slot name="t_description">Статистика постоянных пар и команд по результатам турниров</x-slot>
 <x-slot name="breadcrumbs">
     <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
         <a href="{{ route('players.rating') }}" itemprop="item"><span itemprop="name">{{ __('players.rating_title') }}</span></a>
@@ -12,209 +32,192 @@
         <meta itemprop="position" content="3">
     </li>
 </x-slot>
-<x-slot name="d_description">
-    <div class="d-flex gap-1 mt-2 flex-wrap">
-        <a href="{{ route('players.rating') }}" class="btn btn-secondary">← {{ __('players.rating_title') }}</a>
-    </div>
-</x-slot>
-
-@php
-    $isTeamMode = isset($teamRosters);
-    $gamesHeads = [];
-    $schemeLabel = fn($v) => volley_scheme_label($v);
-@endphp
-<x-slot name="style">
-    <style>
-        /* Колонка «Связки/Команды»: каждый игрок пары — на отдельной строке. Вёрстка БЕЗ flex (display:table + table-cell):
-           в Safari/WebKit ячейка с flex-контейнерами внутри auto-таблицы получает ширину меньше содержимого,
-           и фамилия вылезает в соседнюю колонку. Табличная вёрстка даёт min-content = самое длинное слово + аватар. */
-        .pair-cell { display:block; }
-        .pair-player { display:table; margin:0 0 .6rem; }
-        .pair-cell .pair-player:last-child { margin-bottom:0; }
-        .pair-ava, .pair-name { display:table-cell; vertical-align:middle; }
-        .pair-ava { width:3.2rem; padding-right:.8rem; box-sizing:content-box; }
-        .pair-name { overflow-wrap:break-word; }
-        /* max-width:none — глобальное img{max-width:100%} в ячейке таблицы с шириной по содержимому сворачивало аватар в 0 */
-        .pair-avatar { display:block; width:3.2rem; height:3.2rem; max-width:none; border-radius:50%; object-fit:cover; }
-        .pair-sep { display:none; }
-        @media (min-width: 768px) {
-            /* ширина колонки — по самому длинному имени, без переноса внутри имени */
-            .pair-player, .team-roster-link { white-space: nowrap; }
-            th.pair-col, td.pair-col { width: 1%; white-space: nowrap; }
-            th.pair-col { text-align: left; }
-        }
-        .roster-row { display:flex; align-items:center; gap:1.2rem; padding:.8rem 0; border-bottom:1px solid rgba(128,128,128,.15); }
-        .roster-row:last-child { border-bottom:0; }
-        .roster-info { display:flex; flex-direction:column; }
-        .roster-pos { opacity:.6; }
-    </style>
-</x-slot>
 
 <div class="container">
-<div class="ramka">
+<div class="ramka pr">
+<form id="prf" method="GET" action="{{ route('players.teams') }}" data-count-url="{{ route('players.teams.count') }}" data-live-search="1">
+    <input type="hidden" name="direction" value="{{ $__dir }}">
+    <input type="hidden" name="sort" value="{{ $f['sort'] }}">
+    <input type="hidden" name="dir" value="{{ $f['dir'] }}">
 
-    {{-- Направление --}}
-    <div class="filter-tabs mb-2">
-        <a href="{{ route('players.teams', array_merge(request()->query(), ['direction'=>'beach', 'scheme'=>null])) }}"
-           class="filter-tab {{ $direction === 'beach' ? 'active' : '' }}">{!! ico_text(__('players.beach')) !!}</a>
-        <a href="{{ route('players.teams', array_merge(request()->query(), ['direction'=>'classic', 'scheme'=>null])) }}"
-           class="filter-tab {{ $direction === 'classic' ? 'active' : '' }}">{!! ico_text(__('players.classic')) !!}</a>
-    </div>
-
-    {{-- Схема --}}
-    <div class="filter-tabs mb-3">
-        <a href="{{ route('players.teams', array_merge(request()->query(), ['scheme'=>null])) }}"
-           class="filter-tab {{ !$scheme ? 'active' : '' }}">{{ __('players.all_schemes') }}</a>
-        @foreach($availableSchemes as $s)
-        <a href="{{ route('players.teams', array_merge(request()->query(), ['scheme'=>$s])) }}"
-           class="filter-tab {{ $scheme === $s ? 'active' : '' }}">{{ $schemeLabel($s) }}</a>
-        @endforeach
-    </div>
-
-    {{-- Поиск + сортировка --}}
-    <form method="GET" action="{{ route('players.teams') }}" class="d-flex gap-1 mb-3 flex-wrap">
-        <input type="hidden" name="direction" value="{{ $direction }}">
-        @if($scheme)<input type="hidden" name="scheme" value="{{ $scheme }}">@endif
-        <input type="text" name="search" value="{{ $search }}" placeholder="{{ __('players.search_placeholder') }}"
-               class="form-select f-14" style="max-width:220px">
-        <select name="sort" class="form-select f-14" style="max-width:170px" onchange="this.form.submit()">
-            <option value="winrate"  {{ $sort==='winrate'  ? 'selected':'' }}>{{ __('players.sort_winrate') }}</option>
-            <option value="wins"     {{ $sort==='wins'     ? 'selected':'' }}>{{ __('players.sort_wins') }}</option>
-            <option value="matches"  {{ $sort==='matches'  ? 'selected':'' }}>{{ __('players.sort_matches') }}</option>
-        </select>
-        <button type="submit" class="btn btn-outline btn-small">Найти</button>
-    </form>
-
-    {{-- Таблица --}}
-    @if($pairs->isEmpty())
-        <div class="alert alert-info">{{ __('players.no_data') }}
-            @if(!$scheme) — попробуй ввести схему игры @endif
-        </div>
-    @else
-    <div class="table-scrollable">
-        <table class="table f-14">
-            <thead>
-                <tr>
-                    <th style="width:32px">#</th>
-                    <th class="pair-col">{{ __('players.pair_or_team') }}</th>
-                    <th class="text-center">{{ __('players.scheme') }}</th>
-                    <th class="text-center">{{ __('players.matches_together') }}</th>
-                    <th class="b-600 text-center">{{ __('players.wins') }}</th>
-                    <th class="text-center">{{ __('players.losses') }}</th>
-                    <th class="b-600 text-center">%{{ __('players.wins') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach($pairs as $i => $pair)
-                @php
-                    $rank  = $pairs->firstItem() + $i;
-                    $wr    = (float) $pair->winrate;
-                    $losses = (int) $pair->matches_together - (int) $pair->wins_together;
-                    $wrClass = $wr >= 60 ? 'cs' : ($wr >= 40 ? '' : 'red');
-                @endphp
-                <tr>
-                    <td><span style="opacity:.5">{{ $rank }}</span></td>
-                    <td class="pair-col">
-                        @if($isTeamMode)
-                            @php $capAva = $captainAvatars[$pair->last_team_id] ?? null; @endphp
-                            <div class="pair-player">
-                                <span class="pair-ava"><img src="{{ $capAva }}" alt="" class="pair-avatar" loading="lazy"></span><span class="pair-name">
-                                    <a href="javascript:void(0)" class="blink b-600 team-roster-link" data-team="{{ $pair->last_team_id }}">{{ $pair->team_name ?: __('players.team_col') . ' #' . $pair->last_team_id }}</a>
-                                    <div class="f-13" style="opacity:.6">{{ __('players.team_size', ['n' => (int) $pair->size]) }}</div>
-                                </span>
+    <div class="pr-layout">
+        {{-- Фильтр: окно fancybox inline (как на рейтинге и /events); от 1024px — тот же блок слева --}}
+        <aside class="pr-fhost" id="prFilter" style="display:none" aria-label="{{ __('players.pr_filter') }}">
+            <div class="pr-fmodal">
+                <button type="button" class="pt-x pr-fx" data-pr-close aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                <h2 class="title-h -mt-05">{{ __('players.pr_filter') }}</h2>
+                <div class="form" style="overflow: visible">
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_city') }}</label>
+                            <div class="fgx-dd" data-pr-dd="city"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+                            <input type="hidden" name="city" id="prCityVal" value="{{ $f['city'] ?? 0 }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_school') }}</label>
+                            <div class="fgx-dd" data-pr-dd="school"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+                            <input type="hidden" name="school" id="prSchoolVal" value="{{ $f['school'] ?? '' }}">
+                            <div class="pr-hint">{{ __('players.pr_school_hint', ['m' => (int) config('rating.school_activity_months', 6)]) }}</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_scheme') }}</label>
+                            <div class="pr-seg-group">
+                                <label class="pr-seg"><input type="radio" name="scheme" value="" @checked($f['scheme'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
+                                @foreach($availableSchemes as $__k)
+                                <label class="pr-seg"><input type="radio" name="scheme" value="{{ $__k }}" @checked($f['scheme'] === $__k)><span>{{ $__schemeLabel($__k) }}</span></label>
+                                @endforeach
                             </div>
-                        @else
-                        <div class="pair-cell">
-                            @foreach([[$pair->player1_id, $pair->p1_last, $pair->p1_first], [$pair->player2_id, $pair->p2_last, $pair->p2_first]] as $pi => [$pid, $plast, $pfirst])
-                            @if($pi === 1)<span class="pair-sep">×</span>@endif
-                            <a href="{{ route('users.show', $pid) }}" class="pair-player blink">
-                                <span class="pair-ava"><img src="{{ ($pairUsers[$pid] ?? null)?->profile_photo_url }}" alt="" class="pair-avatar" loading="lazy"></span><span class="pair-name">{{ trim($plast . ' ' . $pfirst) ?: '#'.$pid }}</span>
-                            </a>
-                            @endforeach
+                        </div>
+                        @if($__viewer)
+                        <div class="col-12">
+                            <label class="checkbox-item"><input type="checkbox" name="mine" value="1" @checked($f['mine'])><div class="custom-checkbox"></div><span>{{ __('players.pt_f_mine') }}</span></label>
                         </div>
                         @endif
-                    </td>
-                    <td class="text-center">
-                        @if($pair->game_scheme)
-                            <span class="f-12 b-600 px-2 py-1" style="background:rgba(128,128,128,.1);border-radius:4px">{{ $schemeLabel($pair->game_scheme) }}</span>
-                        @else
-                            <span style="opacity:.3">—</span>
-                        @endif
-                    </td>
-                    @php
-                        $gamesHeads[$isTeamMode ? (string) $pair->roster : ($pair->player1_id . '-' . $pair->player2_id)] = $isTeamMode
-                            ? [[($pair->team_name ?: __('players.team_col')), $captainAvatars[$pair->last_team_id] ?? null]]
-                            : [
-                                [trim($pair->p1_last . ' ' . $pair->p1_first), ($pairUsers[$pair->player1_id] ?? null)?->profile_photo_url],
-                                [trim($pair->p2_last . ' ' . $pair->p2_first), ($pairUsers[$pair->player2_id] ?? null)?->profile_photo_url],
-                              ];
-                        $gKey   = $isTeamMode ? (string) $pair->roster : ($pair->player1_id . '-' . $pair->player2_id);
-                        $gTitle = $isTeamMode
-                            ? ($pair->team_name ?: __('players.team_col'))
-                            : (trim($pair->p1_last . ' ' . $pair->p1_first) . ' × ' . trim($pair->p2_last . ' ' . $pair->p2_first));
-                    @endphp
-                    <td class="text-center"><a href="javascript:void(0)" class="blink b-600 games-link" data-key="{{ $gKey }}" data-title="{{ $gTitle }}" data-count="{{ (int) $pair->matches_together }}">{{ (int) $pair->matches_together }}</a></td>
-                    <td class="cs b-600 text-center">{{ (int) $pair->wins_together }}</td>
-                    <td class="red text-center">{{ $losses }}</td>
-                    <td class="b-600 text-center {{ $wrClass }}">{{ number_format($wr, 1) }}%</td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-    </div>
-    {{ $pairs->links() }}
-    @endif
+                        <div class="col-12 fgx-actions pr-actions">
+                            <a href="{{ route('players.teams', ['direction' => $__dir, 'city' => 0]) }}" class="btn btn-outline" id="prReset">{{ __('players.pr_reset') }}</a>
+                            <button type="submit" form="prf" class="btn" id="prShow" data-tpl="{{ __('players.pr_show', ['n' => ':n']) }}">{{ __('players.pr_show', ['n' => $__total]) }}</button>
+                        </div>
+                        <div class="col-12 pr-links pr-links--panel">
+                            <a href="{{ route('players.rating', ['direction' => $__dir]) }}">{{ __('players.rating_title') }}</a>
+                            <x-rating-info-button :label="true" :plain="true" class="pr-linkbtn" />
+                            <a href="{{ route('level_players') }}">{{ __('levelinfo.to_levels') }}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
 
+        <section class="pr-main">
+            <div class="pr-toolbar">
+                <div class="pr-dirseg" role="tablist">
+                    <a href="{{ route('players.teams', array_merge(collect($__q)->except(['page', 'scheme', 'school'])->all(), ['direction' => 'classic'])) }}" class="{{ $__dir === 'classic' ? 'is-on' : '' }}" role="tab">{{ __('players.pr_classic') }}</a>
+                    <a href="{{ route('players.teams', array_merge(collect($__q)->except(['page', 'scheme', 'school'])->all(), ['direction' => 'beach'])) }}" class="{{ $__dir === 'beach' ? 'is-on' : '' }}" role="tab">{{ __('players.pr_beach') }}</a>
+                </div>
+                <div class="pr-toolbar-icons">
+                    <button type="button" class="pr-icon-btn" id="prSearchBtn" aria-label="{{ __('players.pr_search') }}" aria-expanded="{{ $f['search'] ? 'true' : 'false' }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+                    <button type="button" class="pr-icon-btn pr-filter-btn" id="prFilterBtn" aria-label="{{ __('players.pr_filter') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>@if($activeFilters)<span class="pr-badge">{{ $activeFilters }}</span>@endif</button>
+                </div>
+            </div>
+
+            <div class="pr-search {{ $f['search'] ? 'is-open' : '' }}" id="prSearch">
+                <input type="search" name="search" value="{{ $f['search'] }}" placeholder="{{ __('players.pt_search_ph') }}" class="pr-search-input" autocomplete="off">
+            </div>
+
+            <div class="pr-chips" aria-label="{{ __('players.pr_filter') }}">
+                @foreach($__chips as [$__cl, $__cu])
+                <a class="pr-chip" href="{{ $__cu }}" title="{{ __('players.pr_remove') }}">{{ $__cl }} <span aria-hidden="true">×</span></a>
+                @endforeach
+                @if($f['school'] === null)<button type="button" class="pr-chip pr-chip--add" data-open-filter="school">{{ __('players.pr_add_school') }}</button>@endif
+            </div>
+
+            <div class="pr-tabs-wrap"><div class="pr-tabs" role="tablist">
+                @foreach($__sorts as $__k => $__l)
+                <a href="{{ $__sortUrl($__k) }}" class="pr-tab {{ $f['sort'] === $__k ? 'is-on' : '' }}" role="tab">{{ $__l }}</a>
+                @endforeach
+            </div></div>
+
+            <div class="pr-meta">{{ trans_choice('players.pt_count_' . $__dir, $__total, ['n' => $__total]) }}</div>
+
+            @if(empty($rows))
+                <div class="pr-empty">
+                    @if($__filtersOn)
+                        {{ __('players.pt_empty_filtered') }}
+                        <div class="mt-2"><a class="btn btn-outline" href="{{ route('players.teams', ['direction' => $__dir, 'city' => 0]) }}">{{ __('players.pt_reset_filters') }}</a></div>
+                    @else
+                        {{ __('players.pt_empty_' . $__dir) }}
+                    @endif
+                </div>
+            @else
+            <div class="pr-list pt-list" data-tab="{{ $f['sort'] === 'matches' ? 'games' : $f['sort'] }}">
+                <div class="pr-row pt-row pr-row--head">
+                    <span class="pr-c-place">#</span><span class="pr-c-ava pt-c-ava"></span><span class="pr-c-name">{{ __('players.pt_col_pair') }}</span>
+                    <span class="pt-c-scheme">{{ __('players.pt_col_scheme') }}</span>
+                    <span class="pt-c-games">{!! $__hcell('matches', __('players.pt_sort_games')) !!}</span>
+                    <span class="pt-c-wins">{!! $__hcell('wins', __('players.pt_sort_wins')) !!} · {!! $__hcell('winrate', '%') !!}</span>
+                    <span class="pt-c-tour">{{ __('players.pt_col_tournaments') }}</span>
+                    <span class="pt-c-last">{{ __('players.pt_col_last') }}</span>
+                </div>
+                @foreach($rows as $__i => $__r)
+                @php
+                    $__place = $pairs->firstItem() + $__i;
+                    $__loss = max(0, $__r['matches'] - $__r['wins']);
+                    $__pct = (int) round($__r['winrate']);
+                    $__val = match ($f['sort']) { 'wins' => (string) $__r['wins'], 'matches' => (string) $__r['matches'], default => $__pct . '%' };
+                    $__small = match ($f['sort']) { 'wins' => $__pct . '%', 'matches' => $__pct . '%', default => trans('players.pt_games_n', ['n' => $__r['matches']]) };
+                @endphp
+                <div class="pr-row pt-row {{ $__r['mine'] ? 'is-mine' : '' }}" data-key="{{ $__r['key'] }}" data-m="{{ $__r['matches'] }}" data-w="{{ $__r['wins'] }}" role="button" tabindex="0">
+                    <span class="pr-c-place">@if($__place <= 3)<span class="pr-medal pr-medal--{{ $__place }}">{{ $__place }}</span>@else{{ $__place }}@endif</span>
+                    <span class="pr-c-ava pt-c-ava {{ count($__r['avatars']) > 1 ? 'pt-ava2' : '' }}">
+                        @foreach($__r['avatars'] as $__a)@if($__a['url'])<img src="{{ $__a['url'] }}" alt="" loading="lazy" width="36" height="36">@else<span class="pr-ini">{{ $__a['ini'] }}</span>@endif @endforeach
+                    </span>
+                    <span class="pr-c-name"><a href="#" class="pt-name-link" data-roster="{{ $__r['key'] }}"><b>{{ $__r['title'] }}</b></a><small>@if($__r['city']){{ $__r['city'] }}@endif</small><em class="pt-sub">{{ $__r['sub'] }}</em></span>
+                    <span class="pt-c-scheme">@if($__r['scheme'])<i class="pt-chip-s">{{ $__schemeLabel($__r['scheme']) }}</i>@else<span class="pt-dim">—</span>@endif</span>
+                    <span class="pt-tabval"><b>{{ $__val }}</b><small>{{ $__small }}</small></span>
+                    <span class="pt-c-games"><a href="#" class="pt-games-link" data-games="{{ $__r['key'] }}">{{ $__r['matches'] }}</a></span>
+                    <span class="pt-c-wins">{{ $__r['wins'] }}–{{ $__loss }} · {{ $__pct }}%<i class="pr-w-bar"><b style="width:{{ $__pct }}%"></b></i></span>
+                    <span class="pt-c-tour">{{ $__r['tournaments'] ?: '—' }}</span>
+                    <span class="pt-c-last">{{ $__r['last'] ?: '—' }}</span>
+                </div>
+                @endforeach
+            </div>
+            <div class="pr-pages">{{ $pairs->links() }}</div>
+            @endif
+
+            @if($best)
+            @php $__b = $best['row']; $__bp = (int) round((float) $__b->winrate); @endphp
+            <div class="pr-me">
+                <span class="pr-me-you">{{ $__dir === 'classic' ? __('players.pt_you_best_team') : __('players.pt_you_best') }} · {{ $best['place'] }}</span>
+                <span class="pr-me-name">{{ $__dir === 'classic' ? ($__b->team_name ?: '') : (trim($__b->p1_last . ' ' . mb_substr((string) $__b->p1_first, 0, 1)) . '. + ' . trim($__b->p2_last . ' ' . mb_substr((string) $__b->p2_first, 0, 1)) . '.') }}</span>
+                <b class="pr-me-rating">{{ $__bp }}%</b>
+            </div>
+            @endif
+
+            <div class="pr-links pr-links--page">
+                <a href="{{ route('players.rating', ['direction' => $__dir]) }}">{{ __('players.rating_title') }}</a>
+                <x-rating-info-button :label="true" :plain="true" class="pr-linkbtn" />
+                <a href="{{ route('level_players') }}">{{ __('levelinfo.to_levels') }}</a>
+            </div>
+        </section>
+    </div>
+</form>
+
+{{-- окна: «Совместные игры» и «Состав» (fancybox inline без панели fancybox, свой крестик; содержимое строит players-teams.js из #ptData) --}}
+<div id="ptGamesModal" style="display:none; max-width: 52rem; width: 100%">
+    <div class="pt-modal">
+        <button type="button" class="pt-x" data-pt-close aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <div class="pt-mhead" id="ptGamesHead"></div>
+        <div class="pt-tiles" id="ptGamesTiles"></div>
+        <div class="pt-mlist" id="ptGamesList"></div>
+        <div class="pt-more" id="ptGamesMore" hidden><button type="button" class="btn btn-outline">{{ __('players.pt_more') }}</button></div>
+        <div class="pt-mfoot fgx-actions" id="ptGamesFoot"></div>
+    </div>
+</div>
+<div id="ptRosterModal" style="display:none; max-width: 48rem; width: 100%">
+    <div class="pt-modal">
+        <button type="button" class="pt-x" data-pt-close aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <div class="pt-mhead" id="ptRosterHead"></div>
+        <div class="pt-tiles" id="ptRosterTiles"></div>
+        <div class="pt-mlist" id="ptRosterList"></div>
+        <div class="pt-mfoot fgx-actions" id="ptRosterFoot"></div>
+    </div>
+</div>
+@php
+    $__pickData = ['city' => ['title' => __('players.pr_pick_city'), 'any' => __('players.pr_f_any_city'), 'val' => (int) ($f['city'] ?? 0), 'items' => $cities],
+                   'school' => ['title' => __('players.pr_pick_school'), 'any' => __('players.pr_f_any_school'), 'val' => (int) ($f['school'] ?? 0), 'items' => $schools],
+                   'i18n' => ['search' => __('players.pr_pick_search'), 'empty' => __('players.pr_pick_none')]];
+    $__ptData = ['modals' => $modals, 'games' => $gamesData, 'dir' => $__dir, 'dirLabel' => $__dir === 'classic' ? __('players.pr_classic') : __('players.pr_beach'),
+        'i18n' => ['place' => __('players.games_modal_place'), 'empty' => __('players.games_modal_empty'), 'playersN' => __('players.pt_players_n'),
+            'captain' => __('players.team_captain'), 'teamPage' => __('players.pt_team_page'), 'unrated' => __('players.pt_unrated'), 'open' => __('players.games_modal_open'),
+            'gamesTogether' => __('players.pt_tile_games'), 'matches' => __('players.pt_tile_matches'), 'winrate' => __('players.pt_tile_winrate'), 'avg' => __('players.pt_tile_avg'),
+            'btnRoster' => __('players.pt_btn_roster'), 'btnGames' => __('players.pt_modal_games'), 'row' => __('players.pt_game_row')]];
+@endphp
+<script type="application/json" id="prPickData">@json($__pickData)</script>
+<script type="application/json" id="ptData">@json($__ptData)</script>
 </div>
 </div>
-@include('players._games_modal')
-@if($isTeamMode)
-<div id="team-roster-modal" style="display:none;max-width:48rem;width:100%">
-    <h3 class="-mt-05 mb-2" id="team-roster-title"></h3>
-    <div id="team-roster-list"></div>
-</div>
-@endif
 <x-slot name="script">
     <script src="/assets/fas.js"></script>
-    @if($isTeamMode)
-    <script>
-    (function() {
-        var rosters = @json($teamRosters);
-        var emptyText = @json(__('players.team_roster_empty'));
-        var captainText = @json(__('players.team_captain'));
-        function el(tag, cls, text) {
-            var e = document.createElement(tag);
-            if (cls) e.className = cls;
-            if (text != null) e.textContent = text;
-            return e;
-        }
-        document.querySelectorAll('.team-roster-link').forEach(function(link) {
-            link.addEventListener('click', function(ev) {
-                ev.preventDefault();
-                var list = rosters[link.dataset.team] || [];
-                document.getElementById('team-roster-title').textContent = link.textContent.trim();
-                var box = document.getElementById('team-roster-list');
-                box.innerHTML = '';
-                if (!list.length) box.appendChild(el('div', 'f-14', emptyText));
-                list.forEach(function(m) {
-                    var row = el('a', 'roster-row blink');
-                    row.href = m.url;
-                    var img = el('img', 'pair-avatar');
-                    img.src = m.avatar || '';
-                    img.alt = '';
-                    row.appendChild(img);
-                    var info = el('span', 'roster-info');
-                    info.appendChild(el('span', 'b-600', m.name + (m.captain ? ' · ' + captainText : '')));
-                    if (m.position) info.appendChild(el('span', 'f-13 roster-pos', m.position));
-                    row.appendChild(info);
-                    box.appendChild(row);
-                });
-                jQuery.fancybox.open({ src: '#team-roster-modal', type: 'inline' });
-            });
-        });
-    })();
-    </script>
-    @endif
-    @include('players._games_script')
+    <script src="@asset_v('js/players-rating.js')" defer></script>
+    <script src="@asset_v('js/players-teams.js')" defer></script>
 </x-slot>
 </x-voll-layout>

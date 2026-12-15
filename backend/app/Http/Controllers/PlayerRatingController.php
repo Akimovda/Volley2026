@@ -87,183 +87,102 @@ class PlayerRatingController extends Controller
      */
     public function teams(Request $request)
     {
-        $direction = $request->input('direction', 'beach');
-        $scheme    = $request->input('scheme');
-        $sort      = $request->input('sort', 'winrate');
-        $search    = $request->input('search');
-
-        // Классика — игроков больше двух: считаем по командам (одинаковый состав), а не по парам
-        if ($direction === 'classic') {
-            return $this->teamsClassic($request, $scheme, $sort, $search);
+        $viewer = $request->user();
+        $svc = new \App\Services\PlayerTeamListService();
+        $f = \App\Services\PlayerTeamListService::filters($request, $viewer);
+        $page = max(1, (int) $request->input('page', 1));
+        $pairs = $svc->page($f, 30, $page);
+        // город по умолчанию (из профиля) ничего не дал — показываем всех, а не пустую страницу
+        if ($f['city_default'] && $pairs->total() === 0) {
+            $f['city'] = null; $f['city_default'] = false;
+            $pairs = $svc->page($f, 30, $page);
         }
+        $dir = $f['direction'];
+        $isTeam = $dir === 'classic';
+        $levelScope = level_terminology_scope_for_city($viewer?->city_id ? \App\Models\City::find($viewer->city_id) : null);
+        $positionNames = (array) __('events.positions');
+        $posCodes = ['outside', 'opposite', 'middle', 'setter', 'libero', 'reserve'];
+        $photo = function ($u) {
+            if (!$u || !$u->avatar_media_id) return null;
+            $url = (string) $u->profile_photo_url;
+            return ($url === '' || str_starts_with($url, 'https://ui-avatars.com')) ? null : $url;
+        };
+        $player = function ($u, int $id) use ($photo, $dir, $levelScope) {
+            $lv = $u ? (int) ($u->{$dir . '_level'} ?? 0) : 0;
+            $ok = $lv >= 1 && $lv <= \App\Services\LevelScaleService::PLATFORM_LEVELS;
+            $name = $u ? (trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) ?: '#' . $id) : '#' . $id;
 
-        $query = PlayerPairStats::query()
-            ->join('users as u1', 'u1.id', '=', 'player_pair_stats.player1_id')
-            ->join('users as u2', 'u2.id', '=', 'player_pair_stats.player2_id')
-            ->where('u1.is_placeholder', false)->where('u2.is_placeholder', false) // пустышки не показываем
-            ->where('player_pair_stats.direction', $direction)
-            ->where('player_pair_stats.matches_together', '>', 0)
-            ->selectRaw("player_pair_stats.*,
-                u1.first_name as p1_first, u1.last_name as p1_last,
-                u2.first_name as p2_first, u2.last_name as p2_last,
-                CASE WHEN matches_together > 0
-                    THEN ROUND(wins_together::decimal / matches_together * 100, 1)
-                    ELSE 0 END as winrate");
-
-        if ($scheme) {
-            $query->where('player_pair_stats.game_scheme', $scheme);
-        }
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->whereRaw(\App\Support\NameSearch::ilike('u1.first_name'), [\App\Support\NameSearch::text("%$search%")])
-                  ->orWhereRaw(\App\Support\NameSearch::ilike('u1.last_name'), [\App\Support\NameSearch::text("%$search%")])
-                  ->orWhereRaw(\App\Support\NameSearch::ilike('u2.first_name'), [\App\Support\NameSearch::text("%$search%")])
-                  ->orWhereRaw(\App\Support\NameSearch::ilike('u2.last_name'), [\App\Support\NameSearch::text("%$search%")]);
-            });
-        }
-
-        match ($sort) {
-            'wins'    => $query->orderByDesc('wins_together'),
-            'matches' => $query->orderByDesc('matches_together'),
-            default   => $query->orderByDesc('winrate')->orderByDesc('matches_together'),
+            return ['id' => $id, 'name' => $name, 'short' => $u ? trim(($u->last_name ?? '') . ' ' . mb_substr((string) $u->first_name, 0, 1) . ($u->first_name ? '.' : '')) : '#' . $id,
+                'ini' => $u ? mb_strtoupper(mb_substr((string) $u->last_name, 0, 1) . mb_substr((string) $u->first_name, 0, 1)) : '·',
+                'avatar' => $photo($u), 'url' => route('users.show', $id),
+                'rating' => ($u && $u->{$dir . '_rating'} !== null) ? number_format((float) $u->{$dir . '_rating'}, 2, '.', '') : null,
+                'color' => $ok ? level_color($lv, $levelScope) : '#9e9e9e', 'level' => $ok ? level_name($lv, $levelScope) : ''];
         };
 
-        $pairs = $query->paginate(30)->withQueryString();
+        $avg = function (array $pl) { $v = array_values(array_filter(array_map(fn ($p) => $p['rating'] !== null ? (float) $p['rating'] : null, $pl), fn ($x) => $x !== null)); return $v ? number_format(array_sum($v) / count($v), 2, '.', '') : null; };
+        $rows = []; $modals = []; $gamesData = [];
+        $coll = $pairs->getCollection();
+        $svcT = app(\App\Services\PlayerTournamentListService::class);
+        if ($isTeam) {
+            $teamIds = $coll->pluck('last_team_id')->all();
+            $teamInfo = DB::table('event_teams')->whereIn('id', $teamIds)->get(['id', 'event_id', 'captain_user_id'])->keyBy('id');
+            $members = \App\Models\EventTeamMember::query()->whereIn('event_team_id', $teamIds)->where('confirmation_status', 'confirmed')
+                ->with('user.media')->orderBy('position_order')->orderBy('id')->get()->groupBy('event_team_id');
+            $capUsers = \App\Models\User::whereIn('id', $teamInfo->pluck('captain_user_id')->filter()->unique()->values()->all())->with('media')->get()->keyBy('id');
+            $matches = $svcT->forRosters($coll->pluck('roster')->map(fn ($v) => (string) $v)->all());
+            foreach ($coll as $r) {
+                $key = (string) $r->roster; $tid = (int) $r->last_team_id; $info = $teamInfo[$tid] ?? null;
+                $cap = $info && $info->captain_user_id ? ($capUsers[$info->captain_user_id] ?? null) : null;
+                $plist = [];
+                foreach ($members->get($tid, collect()) as $mem) {
+                    $code = $mem->position_code ?: (in_array($mem->role_code, $posCodes, true) ? $mem->role_code : null);
+                    $pl = $player($mem->user, (int) $mem->user_id);
+                    $pl['position'] = $code ? ($positionNames[$code] ?? null) : null;
+                    $pl['captain'] = $mem->role_code === 'captain';
+                    $plist[] = $pl;
+                }
+                $title = $r->team_name ?: (__('players.team_col') . ' #' . $tid);
+                $rows[] = ['key' => $key, 'kind' => 'team', 'title' => $title, 'sub' => ($r->game_scheme ? volley_scheme_label($r->game_scheme) . ' · ' : '') . __('players.team_size', ['n' => (int) $r->size]),
+                    'avatars' => [['url' => $photo($cap), 'ini' => $cap ? mb_strtoupper(mb_substr($title, 0, 1)) : mb_strtoupper(mb_substr($title, 0, 1))]],
+                    'scheme' => $r->game_scheme, 'matches' => (int) $r->matches_together, 'wins' => (int) $r->wins_together, 'winrate' => (float) $r->winrate,
+                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []),
+                    'mine' => $viewer && in_array((string) $viewer->id, explode(',', $key), true)];
+                $modals[$key] = ['avg' => $avg($plist), 'title' => $title, 'avatar' => $photo($cap), 'size' => (int) $r->size, 'scheme' => $r->game_scheme, 'scheme_label' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '', 'players' => $plist,
+                    'url' => $info ? route('tournament.public.team', [$info->event_id, $tid]) : null];
+            }
+        } else {
+            $ids = $coll->pluck('player1_id')->merge($coll->pluck('player2_id'))->unique()->values()->all();
+            $users = \App\Models\User::whereIn('id', $ids)->with('media')->get()->keyBy('id');
+            $matches = $svcT->forPairs($coll->map(fn ($p) => [(int) $p->player1_id, (int) $p->player2_id])->all());
+            foreach ($coll as $r) {
+                $a = $player($users[$r->player1_id] ?? null, (int) $r->player1_id); $b = $player($users[$r->player2_id] ?? null, (int) $r->player2_id);
+                $key = $r->player1_id . '-' . $r->player2_id;
+                $rows[] = ['key' => $key, 'kind' => 'pair', 'title' => $a['short'] . ' + ' . $b['short'], 'sub' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '',
+                    'avatars' => [['url' => $a['avatar'], 'ini' => $a['ini']], ['url' => $b['avatar'], 'ini' => $b['ini']]],
+                    'scheme' => $r->game_scheme, 'matches' => (int) $r->matches_together, 'wins' => (int) $r->wins_together, 'winrate' => (float) $r->winrate,
+                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []),
+                    'mine' => $viewer && in_array($viewer->id, [(int) $r->player1_id, (int) $r->player2_id], true)];
+                $modals[$key] = ['avg' => $avg([$a, $b]), 'title' => $a['name'] . ' + ' . $b['name'], 'avatar' => null, 'size' => 2, 'scheme' => $r->game_scheme, 'scheme_label' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '', 'players' => [$a + ['position' => null, 'captain' => false], $b + ['position' => null, 'captain' => false]], 'url' => null];
+            }
+        }
+        foreach ($rows as $row) $gamesData[$row['key']] = $matches[$row['key']] ?? [];
 
-        // Аватары игроков пар: один запрос + eager load media (profile_photo_url иначе даёт N+1)
-        $userIds = $pairs->getCollection()->pluck('player1_id')
-            ->merge($pairs->getCollection()->pluck('player2_id'))->unique()->values();
-        $pairUsers = \App\Models\User::whereIn('id', $userIds)->with('media')->get()->keyBy('id');
+        $best = $svc->viewerBest($f, $viewer);
+        $cities = $svc->cityOptions($dir);
+        $schools = $svc->schoolOptions($dir, $f['city']);
+        $selectedCity = collect($cities)->firstWhere('id', $f['city']);
+        $selectedSchool = collect($schools)->firstWhere('id', $f['school']);
+        $activeFilters = \App\Services\PlayerTeamListService::activeCount($f);
+        $availableSchemes = \App\Services\PlayerTeamListService::SCHEMES[$dir];
 
-        $availableSchemes = $direction === 'beach'
-            ? ['2x2', '3x3', '4x4']
-            : ['4x4', '4x2', '5x1', '5x1_libero'];
-
-        // Турниры пар для всплывающего окна в колонке «Игр вместе»
-        $gamesData = app(\App\Services\PlayerTournamentListService::class)->forPairs(
-            $pairs->getCollection()->map(fn ($p) => [(int) $p->player1_id, (int) $p->player2_id])->all()
-        );
-
-        return view('players.teams', compact(
-            'pairs', 'pairUsers', 'gamesData', 'direction', 'sort', 'scheme', 'availableSchemes', 'search'
-        ));
+        return view('players.teams', compact('f', 'pairs', 'rows', 'modals', 'gamesData', 'best', 'cities', 'schools', 'selectedCity', 'selectedSchool', 'activeFilters', 'availableSchemes', 'levelScope'));
     }
 
-
-    /**
-     * Классика: «команда» = одинаковый набор подтверждённых игроков в разных турнирах.
-     * Статистика — по завершённым зачётным матчам (как TournamentMatch::ratable()).
-     */
-    private function teamsClassic(Request $request, ?string $scheme, string $sort, ?string $search)
+    /** «Показать N» в фильтре связок. */
+    public function teamsCount(Request $request)
     {
-        $rosters = DB::table('event_teams as t')
-            ->join('event_team_members as m', function ($j) {
-                $j->on('m.event_team_id', '=', 't.id')->where('m.confirmation_status', '=', 'confirmed');
-            })
-            ->where('t.team_kind', 'classic_team')
-            ->groupBy('t.id', 't.name')
-            ->havingRaw('COUNT(*) >= 2')
-            ->selectRaw("t.id as team_id, t.name, string_agg(m.user_id::text, ',' ORDER BY m.user_id) as roster, COUNT(*) as size");
+        $f = \App\Services\PlayerTeamListService::filters($request, $request->user());
 
-        $matchesBase = fn (string $col, string $won) => DB::table('tournament_matches as tm')
-            ->join('tournament_stages as st', 'st.id', '=', 'tm.stage_id')
-            ->join('events as ev', 'ev.id', '=', 'st.event_id')
-            ->leftJoin('event_tournament_settings as ets', 'ets.event_id', '=', 'ev.id')
-            ->where('tm.status', 'completed')
-            ->whereNotNull("tm.$col")
-            ->whereNotNull('tm.winner_team_id')
-            ->whereRaw('(tm.is_tiebreaker IS NULL OR tm.is_tiebreaker = false)')
-            ->whereRaw("(st.type <> 'friendly' OR ev.stats_rated = true)")
-            ->selectRaw("tm.id as match_id, tm.$col as team_id, ($won) as won, ets.game_scheme as scheme");
-
-        $sides = $matchesBase('team_home_id', 'tm.winner_team_id = tm.team_home_id')
-            ->unionAll($matchesBase('team_away_id', 'tm.winner_team_id = tm.team_away_id'));
-
-        $agg = DB::query()
-            ->fromSub($rosters, 'r')
-            ->joinSub($sides, 'sd', 'sd.team_id', '=', 'r.team_id')
-            ->groupBy('r.roster')
-            ->selectRaw("r.roster,
-                COUNT(*) as matches_together,
-                SUM(CASE WHEN sd.won THEN 1 ELSE 0 END) as wins_together,
-                MAX(r.size) as size,
-                (array_agg(r.team_id ORDER BY sd.match_id DESC))[1] as last_team_id,
-                (array_agg(r.name ORDER BY sd.match_id DESC))[1] as team_name,
-                (array_agg(sd.scheme ORDER BY sd.match_id DESC))[1] as game_scheme");
-
-        $query = DB::query()->fromSub($agg, 'x')
-            ->selectRaw("x.*, ROUND(wins_together::decimal / matches_together * 100, 1) as winrate");
-
-        if ($scheme) {
-            $query->where('x.game_scheme', $scheme);
-        }
-        if ($search) {
-            $like = \App\Support\NameSearch::text('%' . $search . '%');
-            $query->where(function ($q) use ($like) {
-                $q->whereRaw(\App\Support\NameSearch::ilike('x.team_name'), [$like])
-                  ->orWhereRaw("EXISTS (SELECT 1 FROM users u
-                        WHERE u.id = ANY(string_to_array(x.roster, ',')::bigint[])
-                          AND (" . \App\Support\NameSearch::ilike('u.first_name') . " OR " . \App\Support\NameSearch::ilike('u.last_name') . "))", [$like, $like]);
-            });
-        }
-
-        match ($sort) {
-            'wins'    => $query->orderByDesc('wins_together'),
-            'matches' => $query->orderByDesc('matches_together'),
-            default   => $query->orderByDesc('winrate')->orderByDesc('matches_together'),
-        };
-
-        $pairs = $query->paginate(30)->withQueryString();
-
-        // Состав последней версии команды — для всплывающего окна
-        $teamIds = $pairs->getCollection()->pluck('last_team_id')->all();
-        $members = \App\Models\EventTeamMember::query()
-            ->whereIn('event_team_id', $teamIds)
-            ->where('confirmation_status', 'confirmed')
-            ->with('user.media')
-            ->orderBy('position_order')->orderBy('id')
-            ->get()->groupBy('event_team_id');
-
-        $positionNames = __('events.positions');
-        $posCodes = ['outside', 'opposite', 'middle', 'setter', 'libero', 'reserve'];
-        $teamRosters = [];
-        foreach ($teamIds as $tid) {
-            $list = [];
-            foreach ($members->get($tid, collect()) as $mem) {
-                $code = $mem->position_code ?: (in_array($mem->role_code, $posCodes, true) ? $mem->role_code : null);
-                $u = $mem->user;
-                $list[] = [
-                    'id'       => $mem->user_id,
-                    'name'     => $u ? (trim(($u->last_name ?? '') . ' ' . ($u->first_name ?? '')) ?: '#' . $mem->user_id) : '#' . $mem->user_id,
-                    'avatar'   => $u?->profile_photo_url,
-                    'url'      => route('users.show', $mem->user_id),
-                    'position' => $code ? ($positionNames[$code] ?? null) : null,
-                    'captain'  => $mem->role_code === 'captain',
-                ];
-            }
-            $teamRosters[$tid] = $list;
-        }
-
-        $direction = 'classic';
-        $pairUsers = collect();
-        $availableSchemes = ['4x4', '4x2', '5x1', '5x1_libero'];
-
-        // Турниры команд (по составу) для всплывающего окна в колонке «Игр вместе»
-        $gamesData = app(\App\Services\PlayerTournamentListService::class)->forRosters(
-            $pairs->getCollection()->pluck('roster')->map(fn ($v) => (string) $v)->all()
-        );
-
-        // Аватары капитанов (последняя версия состава) — рядом с названием команды
-        $captainIds = DB::table('event_teams')->whereIn('id', $teamIds)->pluck('captain_user_id', 'id');
-        $captainUsers = \App\Models\User::whereIn('id', $captainIds->filter()->unique()->values()->all())->with('media')->get()->keyBy('id');
-        $captainAvatars = [];
-        foreach ($captainIds as $tid => $uid) {
-            $captainAvatars[$tid] = ($captainUsers[$uid] ?? null)?->profile_photo_url;
-        }
-
-        return view('players.teams', compact(
-            'pairs', 'pairUsers', 'teamRosters', 'captainAvatars', 'gamesData', 'direction', 'sort', 'scheme', 'availableSchemes', 'search'
-        ));
+        return response()->json(['n' => (new \App\Services\PlayerTeamListService())->count($f)]);
     }
 }
