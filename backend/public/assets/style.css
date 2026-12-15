@@ -8283,9 +8283,22 @@ body.dark .up-switch.is-on { background: #2967BA; }
 .auth-btn-telegram .auth-icon-circle:has(img), .auth-btn-vk .auth-icon-circle:has(img), .auth-btn-yandex .auth-icon-circle:has(img) { background: none; }
 .auth-icon-circle .icon-tg:has(img), .auth-icon-circle .icon-vk:has(img), .auth-icon-circle .icon-yandex:has(img) { width: 4rem; height: 4rem; }
 
-/* Карточка мероприятия: кнопка «Уже идёт» с зелёной «живой» точкой */
-.btn-live::before{content:'';display:inline-block;width:.9rem;height:.9rem;margin-right:.8rem;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:btn-live-pulse 1.6s infinite;vertical-align:.1rem}
-@keyframes btn-live-pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 .8rem rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+/* Карточка мероприятия: кнопка «Уже идёт» с зелёной «живой» точкой. Цвет — одна переменная для точки, обводки и фона */
+:root{--live-rgb:34,197,94;--live-color:rgb(var(--live-rgb))}
+.btn-live::before{content:'';display:inline-block;width:.9rem;height:.9rem;margin-right:.8rem;border-radius:50%;background:var(--live-color);box-shadow:0 0 0 0 rgba(var(--live-rgb),.6);animation:btn-live-pulse 1.6s infinite;vertical-align:.1rem}
+@keyframes btn-live-pulse{0%{box-shadow:0 0 0 0 rgba(var(--live-rgb),.6)}70%{box-shadow:0 0 0 .8rem rgba(var(--live-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--live-rgb),0)}}
+/* Контурные «Уже идёт» (зелёный) и «Записаться в резерв» (серый): рамка 1px, padding компенсирован — высота как у соседних кнопок */
+.btn-secondary.btn-live, .ramka .btn-secondary.btn-live:not(.btn-alert) { border: 1px solid var(--live-color); background: rgba(var(--live-rgb), .09); padding: calc(1.3rem - 1px) calc(2.6rem - 1px); }
+.btn-secondary.btn-live:hover, .ramka .btn-secondary.btn-live:not(.btn-alert):hover { border-color: var(--live-color); background: rgba(var(--live-rgb), .15); }
+body.dark .btn-secondary.btn-live, body.dark .ramka .btn-secondary.btn-live:not(.btn-alert) { border-color: var(--live-color); background: rgba(var(--live-rgb), .10); }
+body.dark .btn-secondary.btn-live:hover, body.dark .ramka .btn-secondary.btn-live:not(.btn-alert):hover { border-color: var(--live-color); background: rgba(var(--live-rgb), .16); }
+/* бренды с белым текстом у .btn-secondary (!important, напр. SVS): на светлом зелёном фоне текст «Уже идёт» — тёмный, как в VolleyClub */
+body:not(.dark) .btn-secondary.btn-live { color: #333 !important; }
+body:not(.dark) .btn-secondary.btn-live:hover { color: #000 !important; }
+.btn-secondary.btn-reserve, .ramka .btn-secondary.btn-reserve:not(.btn-alert) { border: 1px solid #c7cbd4; padding: calc(1.3rem - 1px) calc(2.6rem - 1px); }
+.btn-secondary.btn-reserve:hover, .ramka .btn-secondary.btn-reserve:not(.btn-alert):hover { border-color: #9aa0ad; }
+body.dark .btn-secondary.btn-reserve, body.dark .ramka .btn-secondary.btn-reserve:not(.btn-alert) { border-color: #4a4e5e; }
+body.dark .btn-secondary.btn-reserve:hover, body.dark .ramka .btn-secondary.btn-reserve:not(.btn-alert):hover { border-color: #6b7084; }
 
 /* «Мои абонементы»: карточка в стиле членской карты (цвета и логотип бренда организатора или VolleyClub) */
 .sub-card{position:relative;overflow:hidden;border-radius:2rem;padding:2rem 2rem 1.8rem;color:#fff;background:linear-gradient(135deg,var(--sc-from),var(--sc-to));box-shadow:0 1rem 3rem rgba(0,0,0,.25)}

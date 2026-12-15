@@ -119,7 +119,7 @@ function markCardFull(el) {
 	const target = area.querySelector('.js-open-join') || area.querySelector('form[action*="/join"]');
 	if (target) {                         // вошедший, ещё не записан: ведём на страницу события в блок резерва
 		const a = document.createElement('a');
-		a.href = url; a.className = 'btn btn-secondary w-100'; a.textContent = VP_RESERVE_LABEL;
+		a.href = url; a.className = 'btn btn-secondary btn-reserve w-100'; a.textContent = VP_RESERVE_LABEL;
 		(target.closest('form') || target).replaceWith(a);
 		area.dataset.fullApplied = '1';
 	}
