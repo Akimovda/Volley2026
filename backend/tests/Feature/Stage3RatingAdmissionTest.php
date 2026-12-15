@@ -66,21 +66,20 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         $this->assertTrue($this->ok($kid, $occ)->allowed, 'уровни в детских мероприятиях не режутся');
     }
 
-    public function test_teen_unconfirmed_gets_pending_message_then_confirmation_passes(): void
+    public function test_teen_range_check_is_same_as_adult(): void
     {
+        // для подростков отдельных правил рейтинга нет (решение 15.12): тот же результат, что у взрослого с теми же данными
         $occ = $this->range($this->classic42(), 4.00, 5.00);
         $teen = $this->makeUser(['birth_date' => now()->subYears(16)->toDateString()]);
         P::set($teen, 'classic', 4.5, 'self', $teen);
-        $r = $this->ok($teen, $occ);
-        $this->assertFalse($r->allowed);
-        $this->assertSame('level_pending', $r->code);
-        $this->assertStringContainsString('подтверждени', $r->message);
+        $adult = $this->makeUser(['birth_date' => now()->subYears(30)->toDateString()]);
+        P::set($adult, 'classic', 4.5, 'self', $adult);
+        $this->assertSame($this->ok($adult, $occ)->code, $this->ok($teen, $occ)->code);
+        $this->assertSame($this->ok($adult, $occ)->allowed, $this->ok($teen, $occ)->allowed);
 
-        P::confirm($teen->fresh(), 'classic', $this->ratingActor());
-        $this->assertTrue($this->ok($teen, $occ)->allowed);
+        $teen->forceFill(['classic_rating_games' => 6])->save();
+        $this->assertTrue($this->ok($teen->fresh(), $occ)->allowed, 'с 6 играми рейтинг учитывается полностью, потолка 3.49 нет');
     }
-
-    // ───────── подростки на взрослых мероприятиях ─────────
 
     private function adultEvent(string $policy = 'approval'): EventOccurrence
     {
@@ -132,11 +131,9 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         // место не занято
         $this->assertSame(0, DB::table('event_registrations')->where('user_id', $teen->id)->count());
 
-        // одобрение: уровень подтверждён, запись проходит на ЛЮБОЕ взрослое мероприятие организатора
+        // одобрение: запись проходит на ЛЮБОЕ взрослое мероприятие организатора
         $ap = A::first();
-        DB::table('users')->where('id', $org->id)->update(['can_adjust_rating' => true]);   // подтверждение уровня — только при праве
         $svc->approve($ap, $org->fresh());
-        $this->assertFalse(P::needsConfirmation($teen->fresh(), 'classic'));
         $occ2 = $this->adultEvent();
         $this->assertTrue($this->ok($teen, $occ2)->allowed);
         $this->assertNotSame('minor_request', $this->ok($teen, $occ2)->code);
@@ -345,30 +342,4 @@ class Stage3RatingAdmissionTest extends PgsqlTestCase
         foreach ([$cMiss, $bMiss] as $id) { $this->assertNotContains($id, $ids); }
     }
 
-    public function test_teen_level_pending_notifies_organizer_once_per_24h(): void
-    {
-        $occ = $this->range($this->classic42(), 4.00, 5.00);
-        $teen = $this->makeUser(['birth_date' => now()->subYears(16)->toDateString()]);
-        P::set($teen, 'classic', 4.5, 'self', $teen);
-        $teen = $teen->fresh();
-        $svc = app(MinorsAccessService::class);
-        $org = $this->organizer();
-
-        $this->assertTrue($svc->notifyLevelPending($teen, $occ->event, $occ));
-        $this->assertFalse($svc->notifyLevelPending($teen, $occ->event, $occ), 'повтор в пределах 24 ч — без уведомления');
-        $n = DB::table('user_notifications')->where('user_id', $org->id)->where('type', 'minor_level_pending')->get();
-        $this->assertCount(1, $n);
-        $this->assertStringContainsString('Сильный', $n[0]->body);
-
-        // попытка записи без самой записи: подросток виден в списке «Подростки» организатора
-        $rows = MinorsAccessService::unconfirmedLevels([$org->id]);
-        $this->assertTrue($rows->contains(fn ($r) => (int) $r->user->id === (int) $teen->id && $r->direction === 'classic'));
-
-        // подтверждён — больше не «ждёт»: уведомления нет
-        P::confirm($teen, 'classic', $this->ratingActor());
-        $this->assertFalse($svc->notifyLevelPending($teen->fresh(), $occ->event, $occ));
-        // взрослому — никогда
-        $adult = $this->rated(4.5);
-        $this->assertFalse($svc->notifyLevelPending($adult, $occ->event, $occ));
-    }
 }

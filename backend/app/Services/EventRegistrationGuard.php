@@ -495,7 +495,7 @@
                 }
             }
         
-            // --- Рейтинг (диапазон мероприятия; подросток без подтверждения — потолок 3.49) ---
+            // --- Рейтинг (диапазон мероприятия) ---
             $rrDir = $dir === 'beach' ? 'beach' : 'classic';
             [$rMin, $rMax] = $occurrence->ratingBounds($rrDir);
             $rrStatus = \App\Services\RatingRangeService::check($user, $rrDir, $rMin, $rMax);

@@ -13,7 +13,7 @@
         @if($__r)
         <span class="rcard-val">
             <x-rating-badge :confirmed="$__r['confirmed']" :at="$__r['confirmed_at']" />
-            <x-info-tip :text="$__r['hint']"><span class="rcard-num level-{{ $__r['level'] }}" style="color: {{ $__r['color'] }}">{{ $__r['num'] }}@if($__r['pending']) <svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg>@endif</span></x-info-tip>
+            <x-info-tip :text="$__r['hint']"><span class="rcard-num level-{{ $__r['level'] }}" style="color: {{ $__r['color'] }}">{{ $__r['num'] }}</span></x-info-tip>
         </span>
         @endif
     </div>

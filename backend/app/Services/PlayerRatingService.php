@@ -12,14 +12,11 @@ use InvalidArgumentException;
 /**
  * Рейтинг игрока 1.00–7.00 (классика и пляж отдельно) — единственная точка записи.
  * users.classic_level / beach_level — КЭШ: всегда = уровень шкалы платформы по рейтингу (LevelScaleService::platformLevelForRating).
- * Подростки (вариант Б, решение 11.12): рейтинг выше 3.49 без подтверждения для допуска и рассылок считается как 3.49.
+ * Для подростков отдельных правил рейтинга и уровня нет (решение сообщества 15.12): всё как у взрослых.
  * Журнал правок — player_rating_adjustments (видят только организаторы и админ).
  */
 class PlayerRatingService
 {
-    /** Для допуска и рассылок подросток без подтверждения считается игроком с этим рейтингом. */
-    public const UNCONFIRMED_CAP = 3.49;
-
     /** Середина диапазона уровня шкалы платформы по умолчанию (самоопределение, миграция). */
     public const MID = [1 => 1.25, 2 => 1.75, 3 => 2.25, 4 => 3.00, 5 => 3.75, 6 => 4.50, 7 => 5.50, 8 => 6.50];
 
@@ -53,24 +50,9 @@ class PlayerRatingService
         return ($level === null || $level === '') ? null : self::midForLevel((int) $level);
     }
 
-    /** Подросток, рейтинг выше 3.49, нет подтверждения. */
-    public static function needsConfirmation(object $user, string $direction): bool
-    {
-        $r = self::rating($user, $direction);
-        if ($r === null || $r <= self::UNCONFIRMED_CAP) {
-            return false;
-        }
-        if (($user->{self::dir($direction) . '_rating_confirmed_at'} ?? null) !== null) {
-            return false;
-        }
-
-        return LevelScaleService::isMinor($user);
-    }
-
     /**
      * Рейтинг ПОДТВЕРЖДЁН — единое определение для всего сайта: синяя розетка (дашборд, профиль, пилюли), «Как подтвердить?»,
-     * приглашения игрока. Подтверждено, если рейтинг есть, для допуска он учитывается ПОЛНОСТЬЮ (не isLimited: нет потолка
-     * подростка и сжатия по надёжной силе) И есть основание: N+ учтённых матчей либо ручное подтверждение (организатор/помощник/админ).
+     * приглашения игрока. Подтверждено, если рейтинг есть, для допуска он учитывается ПОЛНОСТЬЮ (не isLimited: нет сжатия по надёжной силе) И есть основание: N+ учтённых матчей либо ручное подтверждение (организатор/помощник/админ).
      * Отметка «подтверждено при запуске» (confirmed_by пуст) подтверждением НЕ считается (решение владельца 13.12). По направлению независимо. Самоподтверждение (confirmed_by = сам игрок) и самооценка, поднятая выше
      * подтверждённого значения, не считаются. Самооценка до 3.00 без подтверждения и игр — НЕ подтверждена (хотя для допуска
      * учитывается как есть: эта осторожность допуска не меняется).
@@ -147,32 +129,22 @@ class PlayerRatingService
         return round(min($r, $limit), 2);
     }
 
-    /** Рейтинг для ДОПУСКА и РАССЫЛОК: надёжная сила, у подростка без подтверждения — не выше 3.49 (берётся меньшее). Показ — всегда настоящий. */
+    /** Рейтинг для ДОПУСКА и РАССЫЛОК: надёжная сила. Показ — всегда настоящий. */
     public static function effectiveRating(object $user, string $direction): ?float
     {
-        $rel = self::reliableRating($user, $direction);
-        if ($rel === null) {
-            return null;
-        }
-
-        return self::needsConfirmation($user, $direction) ? min($rel, self::UNCONFIRMED_CAP) : $rel;
+        return self::reliableRating($user, $direction);
     }
 
     /**
      * Рейтинг для проверки ВЕРХНЕЙ границы диапазона: заявленный (настоящий) рейтинг; сжатие по надёжной силе его не занижает
-     * (иначе заявивший 5.00 без матчей попал бы в игры «до 3.50»). Потолок подростка без подтверждения 3.49 — прежний.
+     * (иначе заявивший 5.00 без матчей попал бы в игры «до 3.50»).
      */
     public static function upperRating(object $user, string $direction): ?float
     {
-        $r = self::rating($user, $direction);
-        if ($r === null) {
-            return null;
-        }
-
-        return self::needsConfirmation($user, $direction) ? min($r, self::UNCONFIRMED_CAP) : $r;
+        return self::rating($user, $direction);
     }
 
-    /** Для допуска учитывается меньше настоящего рейтинга (потолок подростка и/или сжатие по надёжной силе). */
+    /** Для допуска учитывается меньше настоящего рейтинга (сжатие по надёжной силе). */
     public static function isLimited(object $user, string $direction): bool
     {
         $r = self::rating($user, $direction);
@@ -209,7 +181,7 @@ class PlayerRatingService
 
     /**
      * Установить рейтинг (null — очистить): обновляет кэш уровня, подтверждение и журнал.
-     * Правка организатором/админом (edit-player-levels) подтверждает; самоопределение подростка выше 3.49 — нет.
+     * Правка организатором/админом (edit-player-levels) подтверждает.
      * Возвращает id записи журнала или null, если ничего не изменилось.
      *
      * @param string $source self | test | organizer | games | migration
@@ -262,9 +234,6 @@ class PlayerRatingService
                 $user->{$d . '_rating_confirmed_at'} = now();
                 $user->{$d . '_rating_confirmed_by'} = $actor->id;
                 $user->{$d . '_rating_confirmed_value'} = $rating;
-            } elseif (LevelScaleService::isMinor($user) && $rating > self::UNCONFIRMED_CAP) {
-                $user->{$d . '_rating_confirmed_at'} = null;
-                $user->{$d . '_rating_confirmed_by'} = null;
             }
             // понижение самооценки подтверждение не снимает: подтверждённое значение не выше нового рейтинга;
             // повышение — неподтверждённый прирост (учитывается по надёжной силе, см. reliableRating)
@@ -316,10 +285,6 @@ class PlayerRatingService
                 }
                 continue;
             }
-            // Без даты рождения игрок уровень не задаёт (возрастные правила и подтверждение подростков зависят от неё)
-            if (!$other && empty($target->birth_date)) {
-                continue;
-            }
             if ((int) $lv === (int) $target->{$lk}) {
                 continue; // уровень не менялся — рейтинг не трогаем
             }
@@ -335,7 +300,7 @@ class PlayerRatingService
         }
     }
 
-    /** Подтверждение уровня подростка (кнопка «Подтвердить уровень»). */
+    /** Подтверждение рейтинга игрока (кнопка «Подтвердить»). */
     public static function confirm(User $user, string $direction, User $actor): ?int
     {
         $d = self::dir($direction);
@@ -516,10 +481,6 @@ class PlayerRatingService
         $user->{$d . '_rating_games'} = $games;
         if ($before === null || abs($before - $rating) > 1e-9) {
             $user->{$d . '_rating_updated_at'} = now();
-        }
-        if (!$provisional && LevelScaleService::isMinor($user) && $user->{$d . '_rating_confirmed_at'} === null) {
-            $user->{$d . '_rating_confirmed_at'} = now();
-            $user->{$d . '_rating_confirmed_by'} = null; // системное подтверждение играми
         }
         $user->save();
 

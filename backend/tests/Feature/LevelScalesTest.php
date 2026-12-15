@@ -121,7 +121,7 @@ class LevelScalesTest extends PgsqlTestCase
         $this->assertFalse(function_exists('child_event_levels'));
     }
 
-    // ── Подтверждение уровня подростка (решение 11.12, вариант Б) ──────────────
+    // ── Подростки: общие правила рейтинга и уровня (решение 15.12) ──────────────
 
     private function teen(int $level, array $extra = []): \App\Models\User
     {
@@ -152,31 +152,19 @@ class LevelScalesTest extends PgsqlTestCase
         return $occ->fresh(['event.gameSettings']);
     }
 
-    public function test_teen_above_cap_needs_confirmation_and_counts_as_cap_level(): void
+    public function test_teen_level_counts_in_full_like_adult(): void
     {
         $u = $this->teen(6);
-        $this->assertTrue(S::needsConfirmation($u, 'classic'));
-        $this->assertSame(4, S::effectiveLevel($u, 'classic'));
-        $this->assertSame(6, (int) $u->classic_level, 'показ — настоящий уровень');
-        $this->assertNotSame('', level_pending_text($u, 'classic'));
-
-        $ok = $this->teen(4);
-        $this->assertFalse(S::needsConfirmation($ok, 'classic'));
-        $this->assertSame(4, S::effectiveLevel($ok, 'classic'));
-        $this->assertSame(3, S::effectiveLevel($this->teen(3), 'classic'));
+        $this->assertSame(6, S::effectiveLevel($u, 'classic'), 'потолка «Средний» у подростка нет');
+        $this->assertSame(6, (int) $u->classic_level);
+        $this->assertSame(S::effectiveLevel($this->adult(6), 'classic'), S::effectiveLevel($u, 'classic'));
     }
 
-    public function test_teen_with_strong_level_is_blocked_from_middle_plus_game_until_confirmed(): void
+    public function test_teen_with_strong_level_joins_middle_plus_game_immediately(): void
     {
         $occ = $this->minClassic(5); // «от Средний+»
         $teen = $this->teen(6);
-
-        $this->joinHttp($teen, $occ, 'outside')->assertStatus(422);
-        $this->assertFalse($this->isActive($occ, $teen));
-
-        // подтверждение организатором
-        $teen->forceFill(['classic_rating_confirmed_at' => now(), 'classic_rating_confirmed_by' => $this->organizer()->id])->save();
-        $this->joinHttp($teen->fresh(), $occ, 'outside')->assertSuccessful();
+        $this->joinHttp($teen, $occ, 'outside')->assertSuccessful();
         $this->assertTrue($this->isActive($occ, $teen));
     }
 
@@ -184,21 +172,8 @@ class LevelScalesTest extends PgsqlTestCase
     {
         $occ = $this->minClassic(5);
         $adult = $this->adult(6);
-        $this->assertFalse(S::needsConfirmation($adult, 'classic'));
         $this->joinHttp($adult, $occ, 'outside')->assertSuccessful();
         $this->assertTrue($this->isActive($occ, $adult));
-    }
-
-    public function test_turning_18_removes_restriction_without_confirmation(): void
-    {
-        $occ = $this->minClassic(5);
-        $u = $this->teen(6);
-        $this->joinHttp($u, $occ, 'outside')->assertStatus(422);
-
-        $u->forceFill(['birth_date' => now()->subYears(18)->toDateString()])->save(); // исполнилось 18
-        $this->assertFalse(S::needsConfirmation($u->fresh(), 'classic'));
-        $this->assertSame(6, S::effectiveLevel($u->fresh(), 'classic'));
-        $this->joinHttp($u->fresh(), $occ, 'outside')->assertSuccessful();
     }
 
     public function test_rating_service_self_reset_and_organizer_confirm(): void
@@ -207,21 +182,13 @@ class LevelScalesTest extends PgsqlTestCase
         $org = $this->ratingActor();
         $u = $this->teen(3, ['classic_rating' => 2.25, 'classic_rating_confirmed_at' => now()]);
 
-        // подросток сам выбирает «Сильный» → подтверждение сброшено
+        // подросток сам выбирает «Сильный» (как и взрослый)
         $P::setFromLevel($u, 'classic', 6, 'self', $u);
-        $this->assertNull($u->fresh()->classic_rating_confirmed_at);
-        $this->assertTrue(S::needsConfirmation($u->fresh(), 'classic'));
 
         // правка рейтинга организатором подтверждает
         $P::set($u->fresh(), 'classic', 5.50, 'organizer', $org);
         $this->assertNotNull($u->fresh()->classic_rating_confirmed_at);
         $this->assertSame($org->id, (int) $u->fresh()->classic_rating_confirmed_by);
-        $this->assertFalse(S::needsConfirmation($u->fresh(), 'classic'));
-
-        // самоопределение подростка до «Средний» подтверждения не требует
-        $t = $this->teen(2);
-        $P::setFromLevel($t, 'classic', 4, 'self', $t);
-        $this->assertFalse(S::needsConfirmation($t->fresh(), 'classic'));
     }
 
     public function test_confirm_endpoint_requires_organizer_and_confirms(): void
@@ -235,23 +202,13 @@ class LevelScalesTest extends PgsqlTestCase
         $this->assertNotNull($teen->fresh()->classic_rating_confirmed_at);
     }
 
-    public function test_effective_level_sql_matches_php(): void
-    {
-        $teen = $this->teen(6);
-        $adult = $this->adult(6);
-        $expr = S::effectiveLevelSql('classic', 'users');
-        $rows = \DB::table('users')->whereIn('id', [$teen->id, $adult->id])->selectRaw("id, {$expr} as lvl")->pluck('lvl', 'id');
-        $this->assertSame(4, (int) $rows[$teen->id]);
-        $this->assertSame(6, (int) $rows[$adult->id]);
-    }
-
-    public function test_city_notification_filter_uses_effective_level(): void
+    public function test_city_notification_filter_includes_teen_like_adult(): void
     {
         $teen = $this->teen(6, ['city_id' => null]);
         $adult = $this->adult(6);
         $q = \App\Models\User::query()->whereIn('id', [$teen->id, $adult->id]);
         \App\Jobs\NotifyCityAboutNewEventJob::applyLevelRange($q, 'classic', '3.50', null, false);
-        $this->assertSame([$adult->id], $q->pluck('id')->all(), 'подросток без подтверждения не получает рассылку «от Средний+»');
+        $this->assertEqualsCanonicalizing([$teen->id, $adult->id], $q->pluck('id')->all());
     }
 
     public function test_event_forms_have_rating_range_fields(): void

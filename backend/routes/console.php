@@ -34,7 +34,6 @@ Schedule::job(new QueueHeartbeatJob())->everyFiveMinutes();
 
 // Запуск запланированных рассылок админки (status=scheduled, scheduled_at наступил, не старше суток)
 Schedule::command('broadcasts:launch-due')->everyMinute()->withoutOverlapping(10);
-Schedule::command('minors:holds-run')->everyTenMinutes()->withoutOverlapping(10);
 
 Schedule::command('premium:expire')->hourly();
 

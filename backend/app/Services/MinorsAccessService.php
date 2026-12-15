@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\DB;
  * Подростки (младше 18) на ВЗРОСЛЫХ мероприятиях (age_policy='adult'): по одобрению организатора.
  *  - events.minors_policy = 'strict' → отказ «только 18+»; 'approval' (по умолчанию) → запрос организатору;
  *  - одобрение действует на ВСЕ взрослые мероприятия ЭТОГО организатора (organizer_minor_approvals), у других — нет;
- *  - «Одобрить» подтверждает и уровень подростка по направлению запроса (PlayerRatingService::confirm);
  *  - решать могут владелец (organizer_id), его помощники (organizer_staff) и админ; уведомление получают они же.
  * Проверка диапазона до создания запроса идёт по НАСТОЯЩЕМУ рейтингу (RatingRangeService::realFits).
  */
@@ -170,27 +169,17 @@ class MinorsAccessService
 
     // ───────────────────────── решения ─────────────────────────
 
-    /** «Одобрить»: статус approved + подтверждение уровня по направлению запроса (если не подтверждён). */
+    /** «Одобрить»: статус approved. */
     public function approve(Approval $approval, User $actor): void
     {
         abort_unless(self::canDecide($actor, (int) $approval->organizer_id), 403);
 
-        DB::transaction(function () use ($approval, $actor) {
-            $approval->forceFill(['status' => Approval::APPROVED, 'decided_by' => $actor->id, 'decided_at' => now()])->save();
-            $user = User::query()->find($approval->user_id);
-            if ($user) {
-                $dir = $approval->requested_direction === 'beach' ? 'beach' : 'classic';
-                if (PlayerRatingService::needsConfirmation($user, $dir) && \Illuminate\Support\Facades\Gate::forUser($actor)->allows('edit-player-levels', $user)) {
-                    // уровень подтверждается только при праве «Корректировать рейтинг»; без права — одобрение без подтверждения
-                    PlayerRatingService::confirm($user, $dir, $actor);
-                }
-            }
-        });
+        $approval->forceFill(['status' => Approval::APPROVED, 'decided_by' => $actor->id, 'decided_at' => now()])->save();
 
         $this->notifyUserDecision($approval, true);
     }
 
-    /** «Отклонить»: только статус, уровень не трогаем. */
+    /** «Отклонить»: только статус. */
     public function reject(Approval $approval, User $actor): void
     {
         abort_unless(self::canDecide($actor, (int) $approval->organizer_id), 403);
@@ -215,41 +204,6 @@ class MinorsAccessService
     }
 
     // ───────────────────────── списки кабинета ─────────────────────────
-
-    /** Подростки, чьи неподтверждённые уровни выше «Средний» и которые записывались на мероприятия организатора. @return \Illuminate\Support\Collection<int,object> */
-    public static function unconfirmedLevels(array $organizerIds): \Illuminate\Support\Collection
-    {
-        if (!$organizerIds) {
-            return collect();
-        }
-        $users = User::query()
-            ->where(function ($w) use ($organizerIds) {
-                $w->whereIn('id', function ($q) use ($organizerIds) {
-                    $q->select('er.user_id')->from('event_registrations as er')
-                        ->join('events as e', 'e.id', '=', 'er.event_id')
-                        ->whereIn('e.organizer_id', $organizerIds);
-                })->orWhereIn('id', function ($q) use ($organizerIds) {
-                    $q->select('a.user_id')->from('organizer_minor_level_asks as a')->whereIn('a.organizer_id', $organizerIds);
-                })->orWhereIn('id', function ($q) use ($organizerIds) {
-                    // записи «на подтверждении» (в т.ч. командные) и уже разрешённые организатором
-                    $q->select('h.user_id')->from('minor_level_holds as h')->whereIn('h.organizer_id', $organizerIds)->whereIn('h.status', ['held', 'allowed', 'auto']);
-                });
-            })
-            ->whereNotNull('birth_date')
-            ->whereRaw("birth_date > (CURRENT_DATE - INTERVAL '18 years')")
-            ->get();
-
-        $rows = collect();
-        foreach ($users as $u) {
-            foreach (['classic', 'beach'] as $d) {
-                if (PlayerRatingService::needsConfirmation($u, $d)) {
-                    $rows->push((object) ['user' => $u, 'direction' => $d, 'rating' => PlayerRatingService::rating($u, $d)]);
-                }
-            }
-        }
-
-        return $rows;
-    }
 
     /**
      * Взрослые игроки, чей рейтинг ещё не подтверждён играми или организатором (для допуска учитывается меньше заявленного,
@@ -288,7 +242,7 @@ class MinorsAccessService
         return $rows;
     }
 
-    /** Число строк в «Ждут решения» (запросы pending + неподтверждённые уровни) — бейдж меню. */
+    /** Число строк в «Ждут решения» (запросы pending) — бейдж меню. */
     public static function pendingCount(User $actor): int
     {
         $ids = self::organizerIdsFor($actor);
@@ -297,39 +251,7 @@ class MinorsAccessService
         }
         $reqs = Approval::query()->whereIn('organizer_id', $ids)->where('status', Approval::PENDING)->count();
 
-        return $reqs + self::unconfirmedLevels($ids)->count();
-    }
-
-    /**
-     * Подросток не смог записаться ТОЛЬКО из-за неподтверждённого уровня: уведомляем организатора и помощников
-     * (не чаще раза в 24 ч на пару организатор+игрок). Возвращает true, если уведомление ушло.
-     */
-    public function notifyLevelPending(User $teen, Event $event, ?EventOccurrence $occurrence = null): bool
-    {
-        $dir = ($event->direction ?? 'classic') === 'beach' ? 'beach' : 'classic';
-        [$min, $max] = RatingRangeService::bounds($occurrence, $event, $dir);
-        if (!self::isMinorAt($teen) || RatingRangeService::check($teen, $dir, $min, $max) !== RatingRangeService::PENDING) {
-            return false;
-        }
-        // запоминаем попытку: подросток попадает в список «Подростки» организатора, даже если записи нет
-        DB::table('organizer_minor_level_asks')->updateOrInsert(
-            ['organizer_id' => (int) $event->organizer_id, 'user_id' => (int) $teen->id, 'direction' => $dir],
-            ['event_id' => (int) $event->id, 'last_asked_at' => now(), 'updated_at' => now(), 'created_at' => now()]
-        );
-        $key = 'minor_level_pending:' . (int) $event->organizer_id . ':' . (int) $teen->id;
-        if (!\Illuminate\Support\Facades\Cache::add($key, 1, now()->addHours(self::THROTTLE_HOURS))) {
-            return false;
-        }
-        $svc = app(UserNotificationService::class);
-        foreach (self::deciderIds((int) $event->organizer_id) as $uid) {
-            try {
-                $svc->createMinorLevelPendingNotification($uid, $teen, $event, $dir);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('minor_level_pending notification error: ' . $e->getMessage());
-            }
-        }
-
-        return true;
+        return $reqs;
     }
 
     /** Бейдж меню: то же число, кэш 60 с на пользователя; для не-организаторов — 0 без запросов. */
@@ -350,16 +272,6 @@ class MinorsAccessService
     public static function mergeUsers(int $primaryId, int $secondaryId): int
     {
         $moved = 0;
-        // попытки записи: secondary → primary (дубликаты по организатору+направлению отбрасываем)
-        foreach (DB::table('organizer_minor_level_asks')->where('user_id', $secondaryId)->get() as $ask) {
-            $exists = DB::table('organizer_minor_level_asks')->where('organizer_id', $ask->organizer_id)
-                ->where('user_id', $primaryId)->where('direction', $ask->direction)->exists();
-            if ($exists) {
-                DB::table('organizer_minor_level_asks')->where('id', $ask->id)->delete();
-            } else {
-                DB::table('organizer_minor_level_asks')->where('id', $ask->id)->update(['user_id' => $primaryId]);
-            }
-        }
         foreach (Approval::query()->where('user_id', $secondaryId)->get() as $sec) {
             $pri = Approval::query()->where('organizer_id', $sec->organizer_id)->where('user_id', $primaryId)->first();
             if (!$pri) {

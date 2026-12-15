@@ -75,12 +75,12 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $this->assertStringNotContainsString('≈3.00', $html);
     }
 
-    public function test_unconfirmed_minor_sees_pending_mark(): void
+    public function test_minor_sees_no_pending_mark(): void
     {
         $u = $this->player(['classic_rating' => 4.20, 'classic_level' => 6, 'classic_rating_games' => 0], ['birth_date' => now()->subYears(15)->toDateString()]);
         $html = $this->actingAs($u)->withHeader('Accept-Language', 'ru')->get('/level_players')->assertOk()->getContent();
-        $this->assertStringContainsString('lvlpill-pend', $html);
-        $this->assertStringContainsString('Уровень ждёт подтверждения организатором', $html);
+        $this->assertStringNotContainsString('lvlpill-pend', $html);
+        $this->assertStringNotContainsString('ждёт подтверждения организатором', $html);
     }
 
     public function test_regional_scale_wider_level_lists_all_platform_descriptions(): void

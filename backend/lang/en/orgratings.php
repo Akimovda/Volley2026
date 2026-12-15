@@ -15,6 +15,4 @@ return [
     'toast' => 'Rating confirmed: :name',
     'empty' => 'All players from your events are confirmed.',
     'error' => "Couldn't confirm. Please try again.",
-    'minors_link' => 'Unconfirmed ratings of adult players are on the "Rating confirmation" page.',
-    'minors_link_btn' => 'Open',
 ];

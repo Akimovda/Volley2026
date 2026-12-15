@@ -56,8 +56,7 @@ class PlayerDashboardService
             'name'     => level_name($level, $scope),
             'rating'   => $rating,
             'num'      => level_rating_text($user, $dir),
-            'hint'     => level_provisional_text($user, $dir) ?: level_pending_text($user, $dir),
-            'pending'  => level_pending_text($user, $dir) !== '',
+            'hint'     => level_provisional_text($user, $dir),
             'next'     => $next ? level_name($next, $scope) : null,
             'left'     => $left !== null ? number_format($left, 2, '.', '') : null,
             'pct'      => $pct,
@@ -246,8 +245,7 @@ class PlayerDashboardService
             ->whereIn('e.organizer_id', $orgIds)->where('er.created_at', '>=', now()->subDay())
             ->whereRaw('(er.is_cancelled IS NULL OR er.is_cancelled = false)')->whereNull('er.cancelled_at')->count();
 
-        $minorsWait = OrganizerMinorApproval::query()->whereIn('organizer_id', $orgIds)->where('status', OrganizerMinorApproval::PENDING)->count()
-            + MinorsAccessService::unconfirmedLevels($orgIds)->count();
+        $minorsWait = OrganizerMinorApproval::query()->whereIn('organizer_id', $orgIds)->where('status', OrganizerMinorApproval::PENDING)->count();
 
         return [
             'regs24'     => $regs24,

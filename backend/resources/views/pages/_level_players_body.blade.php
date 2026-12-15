@@ -18,14 +18,13 @@
 				@php
 					$__r = $__viewer ? \App\Services\PlayerRatingService::rating($__viewer, $__dir) : null;
 					$__pct = $__r !== null ? max(0, min(100, ((float) $__r - 1) / 6 * 100)) : null;
-					$__pend = $__r !== null ? level_pending_tip($__viewer, $__dir) : '';
 				@endphp
 				<div class="tab-pane @if($loop->first) active @endif" id="{{ $__dir }}">
 					<div class="lvlp-scale" role="img" aria-label="{{ __('levelinfo.scale_label') }}">
 						@if($__pct !== null)
 							<div class="lvlp-marker" style="left: {{ round($__pct, 2) }}%">
 								<span class="lvlp-bubble" style="transform: translateX(-{{ round($__pct, 2) }}%)">{{ __('levelinfo.you_here') }}
-									<x-rating-text :user="$__viewer" :dir="$__dir" />@if($__pend !== '') <x-info-tip :text="$__pend"><svg class="lvlpill-pend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></x-info-tip>@endif
+									<x-rating-text :user="$__viewer" :dir="$__dir" />
 								</span>
 								<span class="lvlp-pin"></span>
 							</div>

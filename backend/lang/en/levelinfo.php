@@ -51,7 +51,6 @@ return [
         ['Provisional rating', 'While fewer than 5 matches are counted, the rating is provisional and marked “≈” (for example “≈3.20”). The strength of players with few matches is taken into account more cautiously.'],
         ['Mixed teams', 'In mixed teams, gender is taken into account when estimating strength.'],
         ['Organiser adjustment', 'An organiser can change a player’s rating. After that, games move it.'],
-        ['Players under 18', 'A level above “Middle” (from 3.50) takes effect after the organiser confirms it or after 5 counted matches in that discipline. Until then 3.49 is used for event sign-up.'],
         ['The “+0.08” number', 'Next to the rating is the change after the last event: green for a rise, red for a drop. It is shown until your next event, but no longer than 10 days.'],
     ],
 ];

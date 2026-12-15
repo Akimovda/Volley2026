@@ -790,20 +790,9 @@
 								$currentClassicLevel = old('classic_level', $user?->classic_level ?? (($user && ($user->id ?? null) === auth()->id()) ? session('level_test.classic') : null));
 								$currentBeachLevel = old('beach_level', $user?->beach_level ?? (($user && ($user->id ?? null) === auth()->id()) ? session('level_test.beach') : null));
 								
-								// Определяем доступные уровни по возрасту
-								$birthDate = $birthValue ? \Carbon\Carbon::parse($birthValue) : null;
-								$age = $birthDate ? $birthDate->age : null;
-								
-								$availableLevels = level_numbers(); // все доступны по умолчанию
+								// Уровень доступен всем без даты рождения; для подростков правил нет (решение 15.12)
+								$availableLevels = level_numbers();
 								$ageRestrictionMessage = '';
-								
-								if (!$birthDate) {
-								$ageRestrictionMessage = __('profile.cp_age_msg_no_birth');
-								$availableLevels = []; // ничего не доступно
-								} elseif ($age < 18) {
-								// все уровни доступны; подсказка про подтверждение выше «Средний» (решение 11.12)
-								$ageRestrictionMessage = __('profile.cp_age_msg_under_18');
-								}
 								
 								
 								
@@ -1014,18 +1003,8 @@
 							// Функция обновления доступных уровней по возрасту
 							function updateAvailableLevels() {
 								const birthValue = birthInput ? birthInput.value : null;
-								let available = @json(level_numbers());
-								let message = '';
-								
-								if (!birthValue) {
-									available = [];
-									message = @json(__('profile.cp_age_msg_no_birth'));
-									} else {
-									const age = calculateAge(birthValue);
-									if (age < 18) {
-										message = @json(__('profile.cp_age_msg_under_18'));
-									}
-								}
+								const available = @json(level_numbers());
+								const message = '';
 								
 								// Обновляем кнопки для обоих типов
 								levelTypes.forEach(type => {

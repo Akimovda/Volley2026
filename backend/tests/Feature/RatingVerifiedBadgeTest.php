@@ -76,7 +76,7 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
         $this->assertStringContainsString('Рейтинг подтверждён · ' . $date, $pubHtml);
     }
 
-    public function test_how_to_confirm_link_for_unconfirmed_only_and_no_badge_for_minor_clock(): void
+    public function test_how_to_confirm_link_for_unconfirmed_only_and_no_badge_for_minor(): void
     {
         $new = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0]);
         $html = $this->actingAs($new)->get('/profile')->assertOk()->getContent();
@@ -86,7 +86,7 @@ class RatingVerifiedBadgeTest extends PgsqlTestCase
 
         $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'profile_completed_at' => now(), 'classic_rating' => 4.40, 'classic_level' => 5, 'classic_rating_games' => 0]);
         $th = $this->actingAs($teen)->get('/profile')->assertOk()->getContent();
-        $this->assertStringContainsString('lvlpill-pend', $th);        // часики подростка
+        $this->assertStringNotContainsString('lvlpill-pend', $th);     // часиков нет
         $this->assertStringNotContainsString('class="rbadge"', $th);   // и бейджа нет
 
         // публичный профиль неподтверждённого: низ карточки — «Как подтвердить?», розетки нет; направление без рейтинга — серая «Нет рейтинга»

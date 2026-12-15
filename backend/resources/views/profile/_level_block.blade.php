@@ -38,7 +38,6 @@
 			'stored' => $user->{$__d . '_level'} !== null ? (int) $user->{$__d . '_level'} : null,
 			'rating' => $__r !== null ? number_format($__r, 2, '.', '') : null,
 			'confirmed' => $__confirmed,
-			'pending' => \App\Services\LevelScaleService::needsConfirmation($user, $__d),
 			'games' => (int) ($user->{$__d . '_rating_games'} ?? 0),
 			'manual' => $__confirmed && (int) ($user->{$__d . '_rating_games'} ?? 0) < $__need,
 			'frozen' => $__frozen,
@@ -49,18 +48,13 @@
 		'levels' => $__levels,
 		'dirs' => $__dirs,
 		'mid' => \App\Services\PlayerRatingService::MID,
-		'cap' => \App\Services\PlayerRatingService::UNCONFIRMED_CAP,
-		'minor' => \App\Services\LevelScaleService::isMinor($user),
 		'need' => $__need,
-		'noBirth' => (string) __('profile.cp_age_msg_no_birth'),
-		'under18' => (string) __('profile.cp_age_msg_under_18'),
 		'scopes' => level_scope_names(),
 		'scope' => $levelScope,
 		'tr' => [
 			'rating' => __('profile.lvb_rating'),
 			'prelim' => __('profile.lvb_badge_prelim'),
 			'confirmed' => __('profile.lvb_badge_confirmed'),
-			'pending' => __('profile.lvb_badge_pending'),
 			'prelimNote' => __('profile.lvb_prelim_note', ['need' => ':need', 'n' => ':n']),
 			'confGames' => __('profile.lvb_confirmed_games', ['n' => ':n']),
 			'confManual' => __('profile.lvb_confirmed_manual'),
@@ -114,10 +108,6 @@
 				<a href="/level_players" class="level-info-link lvb-more">{{ __('profile.lvb_more') }} →</a>
 			</div>
 
-			<div class="lvb-nobirth" hidden>
-				<span>{{ __('profile.lvb_need_birth') }}</span>
-				<a href="#birth_day" class="lvb-gobirth">{{ __('profile.lvb_need_birth_go') }}</a>
-			</div>
 			<div class="lvb-scale-box">
 				<div class="lvb-scale" role="group" aria-label="{{ __('profile.lvb_scale_label') }}">
 					@foreach($__nums as $__n)
@@ -146,7 +136,6 @@
 				@error($__d . '_level')
 					<li class="red b-600">{{ $message }}</li>
 				@enderror
-				<li class="level-mes lvb-age" @if(!$ageRestrictionMessage) style="display:none" @endif>{{ $ageRestrictionMessage }}</li>
 			</ul>
 
 			@if($__otherEdit)
@@ -220,7 +209,6 @@
 	if (!root) return;
 	var TAB_KEY = 'vp_lvb_tab';
 	var scope = CFG.scope;
-	var birth = document.querySelector('input[name="birth_date"]');
 
 	function pane(d) { return document.getElementById('lvb-pane-' + d); }
 	function sel(d) { return document.getElementById(d + '_level_select'); }
@@ -228,13 +216,6 @@
 	function lvName(n) {
 		var names = CFG.scopes[scope] || CFG.scopes.standard || {};
 		return names[n] || CFG.levels[n].name;
-	}
-	function birthState() {
-		var v = birth ? birth.value : '';
-		if (!v) return 'none';
-		var b = new Date(v), t = new Date(), age = t.getFullYear() - b.getFullYear(), m = t.getMonth() - b.getMonth();
-		if (m < 0 || (m === 0 && t.getDate() < b.getDate())) age--;
-		return age < 18 ? 'minor' : 'adult';
 	}
 
 	function ratingFor(d, lvl) {
@@ -260,40 +241,23 @@
 		if (r === null) { badge.hidden = true; note.textContent = ''; }
 		else {
 			badge.hidden = false;
-			var changed = lvl !== null && lvl !== s.stored;
-			var pend = s.pending && !changed || (changed && CFG.minor && !s.confirmed && Number(CFG.mid[lvl]) > CFG.cap);
 			if (s.confirmed) {
 				badge.textContent = CFG.tr.confirmed; badge.classList.add('is-ok');
 				note.textContent = s.manual ? CFG.tr.confManual : CFG.tr.confGames.replace(':n', s.games);
-			} else if (pend) {
-				badge.textContent = CFG.tr.pending; badge.classList.add('is-wait');
-				note.textContent = CFG.tr.prelimNote.replace(':need', CFG.need).replace(':n', s.games);
 			} else {
 				badge.textContent = CFG.tr.prelim; badge.classList.add('is-prelim');
 				note.textContent = CFG.tr.prelimNote.replace(':need', CFG.need).replace(':n', s.games);
 			}
 		}
 
-		var state = birthState();
 		p.querySelectorAll('.lvb-seg').forEach(function (b) {
 			var on = Number(b.dataset.level) === lvl;
 			b.classList.toggle('is-sel', on);
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 			b.setAttribute('aria-label', CFG.tr.levelOf.replace(':name', lvName(b.dataset.level)).replace(':range', CFG.levels[b.dataset.level].range));
-			b.disabled = s.frozen || state === 'none';
+			b.disabled = s.frozen;
 		});
-		p.querySelectorAll('.lvb-step').forEach(function (b) { b.disabled = s.frozen || state === 'none'; });
-		// нет даты рождения — вместо шкалы подсказка со ссылкой к полю (первое заполнение)
-		var nb = p.querySelector('.lvb-nobirth'), sb = p.querySelector('.lvb-scale-box');
-		var needBirth = state === 'none' && !s.frozen;
-		if (nb) nb.hidden = !needBirth;
-		if (sb) sb.hidden = needBirth;
-
-		var age = p.querySelector('.lvb-age');
-		if (age) {
-			var msg = state === 'none' ? CFG.noBirth : (state === 'minor' ? CFG.under18 : '');
-			age.textContent = msg; age.style.display = msg ? '' : 'none';
-		}
+		p.querySelectorAll('.lvb-step').forEach(function (b) { b.disabled = s.frozen; });
 	}
 
 	function setLevel(d, lvl, user) {
@@ -307,24 +271,6 @@
 		document.dispatchEvent(new CustomEvent('lvb:picked', { detail: { dir: d, level: lvl, user: !!user } }));
 	}
 	window.lvbSetLevel = function (d, lvl) { setLevel(d, Number(lvl), false); };
-
-	// Прокрутка к полю даты рождения (rAF, отступ под липкой шапкой — не нативный smooth, он ломается в WKWebView)
-	root.addEventListener('click', function (e) {
-		var go = e.target.closest ? e.target.closest('.lvb-gobirth') : null;
-		if (!go) return;
-		e.preventDefault();
-		var el = document.getElementById('birth_day');
-		if (!el) return;
-		var off = typeof window.getFixedHeaderBottom === 'function' ? window.getFixedHeaderBottom() : 80;
-		var from = window.pageYOffset, to = Math.max(0, el.getBoundingClientRect().top + from - off - 16), t0 = null;
-		function step(ts) {
-			if (t0 === null) t0 = ts;
-			var k = Math.min(1, (ts - t0) / 350), ease = 1 - Math.pow(1 - k, 3);
-			window.scrollTo(0, from + (to - from) * ease);
-			if (k < 1) requestAnimationFrame(step); else { try { el.focus({ preventScroll: true }); } catch (x) { el.focus(); } }
-		}
-		requestAnimationFrame(step);
-	});
 
 	root.addEventListener('click', function (e) {
 		var seg = e.target.closest ? e.target.closest('.lvb-seg') : null;
@@ -377,7 +323,6 @@
 		scope = (e.detail && e.detail.scope) || 'standard';
 		render('classic'); render('beach');
 	});
-	if (birth) birth.addEventListener('change', function () { render('classic'); render('beach'); });
 
 	render('classic'); render('beach');
 })();

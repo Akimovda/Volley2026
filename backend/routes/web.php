@@ -1848,12 +1848,9 @@ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified']
     Route::get('/org/ratings', [\App\Http\Controllers\OrgRatingsController::class, 'index'])->name('org.ratings');
     Route::post('/org/ratings/confirm', [\App\Http\Controllers\OrgRatingsController::class, 'confirm'])->middleware('throttle:60,1')->name('org.ratings.confirm');
     Route::post('/org/ratings/undo', [\App\Http\Controllers\OrgRatingsController::class, 'undo'])->middleware('throttle:60,1')->name('org.ratings.undo');
-    Route::post('/org/minors/confirm-level', [\App\Http\Controllers\OrgMinorsController::class, 'confirmLevel'])->name('org.minors.confirm_level');
     Route::post('/org/minors/{approval}/approve', [\App\Http\Controllers\OrgMinorsController::class, 'approve'])->name('org.minors.approve');
     Route::post('/org/minors/{approval}/reject', [\App\Http\Controllers\OrgMinorsController::class, 'reject'])->name('org.minors.reject');
     Route::post('/org/minors/{approval}/revoke', [\App\Http\Controllers\OrgMinorsController::class, 'revoke'])->name('org.minors.revoke');
-    Route::post('/org/minors/holds/{hold}/allow', [\App\Http\Controllers\OrgMinorsController::class, 'holdAllow'])->name('org.minors.hold_allow');
-    Route::post('/org/minors/holds/{hold}/reject', [\App\Http\Controllers\OrgMinorsController::class, 'holdReject'])->name('org.minors.hold_reject');
     Route::get('/org/players', [\App\Http\Controllers\OrgPlayersController::class, 'index'])
         ->middleware('organizer.pro')
         ->name('org.players');

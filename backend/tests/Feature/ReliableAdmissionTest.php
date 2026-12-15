@@ -87,14 +87,6 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $this->assertSame(5.50, P::effectiveRating($q, 'classic'));
     }
 
-    public function test_minor_gets_the_lower_of_reliable_and_3_49(): void
-    {
-        $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'classic_rating' => 5.00, 'classic_rating_games' => 4, 'classic_rating_confirmed_value' => 5.00]);
-        $this->assertSame(3.49, P::effectiveRating($teen, 'classic'));
-        $teen2 = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'classic_rating' => 4.00, 'classic_rating_games' => 0, 'classic_rating_confirmed_at' => now()]);
-        $this->assertSame(3.00, P::effectiveRating($teen2, 'classic')); // подтверждён, но без значения → сжатие от 3.00
-    }
-
     public function test_range_check_returns_pending_with_message_and_does_not_reject_confirmed(): void
     {
         $new = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0]);
@@ -108,8 +100,8 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $old = $this->adult(['classic_rating' => 4.50, 'classic_rating_games' => 0, 'classic_rating_confirmed_value' => 4.50, 'classic_rating_confirmed_at' => now()]);
         $this->assertSame(R::OK, R::check($old, 'classic', 4.00, 5.00));
         $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'classic_rating' => 4.50, 'classic_rating_games' => 6]);
-        $this->assertSame(R::PENDING, R::check($teen, 'classic', 4.00, 5.00));
-        $this->assertSame(__('levelscheme.err_level_pending'), R::pendingMessage($teen, 'classic'));
+        // подросток — общие правила: 6 игр, рейтинг учитывается полностью
+        $this->assertSame(R::OK, R::check($teen, 'classic', 4.00, 5.00));
     }
 
     public function test_upper_bound_uses_declared_rating_not_the_shrunk_one(): void
@@ -120,15 +112,15 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $this->assertSame(R::TOO_HIGH, R::check($new, 'classic', 2.00, 4.00));
         $this->assertSame(R::OK, R::check($new, 'classic', null, 5.50));
         $this->assertSame(R::PENDING, R::check($new, 'classic', 4.50, 5.50));
-        // подросток: потолок 3.49 для верхней границы сохранён (как раньше)
+        // подросток — как взрослый: потолка 3.49 нет
         $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString(), 'classic_rating' => 5.00, 'classic_rating_games' => 6]);
-        $this->assertSame(R::OK, R::check($teen, 'classic', null, 3.50));
+        $this->assertSame(R::TOO_HIGH, R::check($teen, 'classic', null, 3.50));
         // SQL: рассылка/списки по «до 3.50» не включает заявившего 5.00
         $q = User::query()->whereIn('id', [$new->id, $teen->id]);
         \App\Jobs\NotifyCityAboutNewEventJob::applyLevelRange($q, 'classic', null, '3.50', false);
-        $this->assertSame([$teen->id], $q->pluck('id')->all());
+        $this->assertSame([], $q->pluck('id')->all());
         [$sql, $bind] = R::sqlCondition('classic', null, 3.50);
-        $this->assertSame([$teen->id], DB::table('users')->whereIn('id', [$new->id, $teen->id])->whereRaw($sql, $bind)->pluck('id')->all());
+        $this->assertSame([], DB::table('users')->whereIn('id', [$new->id, $teen->id])->whereRaw($sql, $bind)->pluck('id')->all());
     }
 
     public function test_sql_expression_matches_php_for_all_cases(): void
@@ -157,16 +149,6 @@ class ReliableAdmissionTest extends PgsqlTestCase
         }
     }
 
-    public function test_org_minors_confirm_level_post_still_confirms_adult(): void
-    {
-        $player = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
-        $org = $this->flaggedOrganizerFor($player, ['event' => ['stats_rated' => true]]);
-        $this->actingAs($org)->post('/org/minors/confirm-level', ['user_id' => $player->id, 'direction' => 'classic'])->assertRedirect();
-        $player->refresh();
-        $this->assertSame(5.00, (float) $player->classic_rating_confirmed_value);
-        $this->assertSame(5.00, P::effectiveRating($player, 'classic'));
-    }
-
     public function test_waiting_list_only_for_rated_events(): void
     {
         // обычная игра (не турнир, stats_rated выключен) — запроса организатору нет
@@ -187,13 +169,4 @@ class ReliableAdmissionTest extends PgsqlTestCase
         $this->assertSame(0, \App\Services\MinorsAccessService::pendingCount($org3)); // взрослые — на /org/ratings, не в бейдже «Подростки»
     }
 
-    public function test_organizer_without_right_cannot_confirm(): void
-    {
-        $player = $this->adult(['classic_rating' => 5.00, 'classic_rating_games' => 0]);
-        $org = $this->organizer(); // без права can_adjust_rating
-        $occ = $this->makeGame('classic');
-        \Illuminate\Support\Facades\DB::table('events')->where('id', $occ->event_id)->update(['stats_rated' => true]);
-        $this->seatDirect($occ, null, $player);
-        $this->actingAs($org)->post('/org/minors/confirm-level', ['user_id' => $player->id, 'direction' => 'classic'])->assertForbidden();
-    }
 }

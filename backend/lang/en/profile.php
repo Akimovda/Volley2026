@@ -450,8 +450,6 @@ return [
     'cp_select_pick' => '— pick —',
     'cp_lvl_link'    => 'Detailed information about player levels',
 
-    'cp_age_msg_no_birth' => 'Please specify your date of birth first',
-    'cp_age_msg_under_18' => 'Levels above “Middle” will be marked “awaiting confirmation”: until an organizer or coach confirms it, you will be treated as a “Middle” level player when signing up for games.',
     'cp_lvl_yours'        => 'Your level:',
 
     // Roles
@@ -1185,7 +1183,6 @@ return [
     'lvb_rating' => 'Rating',
     'lvb_badge_prelim' => 'provisional',
     'lvb_badge_confirmed' => 'confirmed',
-    'lvb_badge_pending' => 'awaiting confirmation',
     'lvb_prelim_note' => 'Gets confirmed after :need rated games · played :n',
     'lvb_confirmed_games' => 'Based on :n rated games',
     'lvb_confirmed_manual' => 'Confirmed by an organizer',
@@ -1209,6 +1206,4 @@ return [
     'lvb_zone_universal' => 'Universal',
     'lvb_zone_hint' => 'If “Universal” is selected, zones 2 and 4 are marked along with the “universal player” tag.',
     'lvb_level_of' => 'Level :name, rating :range',
-    'lvb_need_birth' => 'Enter your date of birth to choose a level.',
-    'lvb_need_birth_go' => 'Enter date of birth ↑',
 ];

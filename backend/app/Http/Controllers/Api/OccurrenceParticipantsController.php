@@ -51,10 +51,7 @@ class OccurrenceParticipantsController extends Controller
             ->pluck('user_id')
             ->flip();
 
-        // записи подростков «на подтверждении организатора» — пометка в списке
-        $heldRegIds = array_flip(\App\Services\MinorLevelHoldService::heldRegistrationIds($registrations->pluck('id')->map(fn ($v) => (int) $v)->all()));
-
-        $players = $registrations->map(function ($reg) use ($isBeach, $premiumUserIds, $heldRegIds) {
+        $players = $registrations->map(function ($reg) use ($isBeach, $premiumUserIds) {
             $u = $reg->user;
             if (!$u) return null;
 
@@ -77,7 +74,6 @@ class OccurrenceParticipantsController extends Controller
                 'is_bot'     => (bool) $u->is_bot,
                 'is_premium' => $premiumUserIds->has($u->id),
                 'group_key'  => $reg->group_key ?? null,
-                'on_hold'    => isset($heldRegIds[(int) $reg->id]),
                 'url'        => '/user/' . $u->id,
             ];
         })->filter()->values();

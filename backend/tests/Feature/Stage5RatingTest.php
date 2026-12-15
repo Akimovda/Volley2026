@@ -232,27 +232,6 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertEquals(5.50, (float) $u->fresh()->classic_rating, 'правка организатора пережила пересчёт');
     }
 
-    public function test_teen_is_confirmed_by_games_from_five_matches(): void
-    {
-        $teen1 = $this->player(3.0, 'm', ['birth_date' => now()->subYears(15)->toDateString()]);   // 4 матча
-        $teen2 = $this->player(3.0, 'm', ['birth_date' => now()->subYears(15)->toDateString()]);   // 5 матчей
-        $ta = [$teen1, $teen2, ...$this->squad(3.0, 4)]; $tb = $this->squad(3.0, 6);
-        $ev = $this->event();
-        $a = $this->team($ev['event'], $ta); $b = $this->team($ev['event'], $tb);
-        for ($i = 1; $i <= 5; $i++) {
-            $m = $this->match($ev, $a, $b, "2026-10-0$i 10:00:00", $i % 2 === 1);
-            $this->lineup($m, $a, $i === 5 ? [$teen2, ...array_slice($ta, 2)] : $ta);
-            $this->lineup($m, $b, $tb);
-        }
-        $this->rebuild();
-
-        $this->assertSame(4, (int) $teen1->fresh()->classic_rating_games);
-        $this->assertNull($teen1->fresh()->classic_rating_confirmed_at, '4 матча — предварительный, не подтверждён');
-        $this->assertSame(5, (int) $teen2->fresh()->classic_rating_games);
-        $this->assertFalse((bool) $teen2->fresh()->classic_rating_provisional);
-        $this->assertNotNull($teen2->fresh()->classic_rating_confirmed_at, 'с 5-го матча подтверждён играми');
-    }
-
     public function test_unknown_lineup_weighs_half_and_rating_change_is_capped(): void
     {
         $k1 = $this->squad(3.0); $k2 = $this->squad(3.0); $u1 = $this->squad(3.0); $u2 = $this->squad(3.0);
@@ -280,7 +259,7 @@ class Stage5RatingTest extends PgsqlTestCase
         config(['rating.reliability_enabled' => true]);
     }
 
-    public function test_reliable_strength_pulls_preliminary_players_to_three_and_caps_unconfirmed_teen(): void
+    public function test_reliable_strength_pulls_preliminary_players_to_three(): void
     {
         $run = function (bool $reliable, bool $teen): float {
             config(['rating.reliability_enabled' => $reliable]);
@@ -301,7 +280,7 @@ class Stage5RatingTest extends PgsqlTestCase
         $this->assertLessThanOrEqual(1.0 + 1e-6, $on);
         $this->assertGreaterThanOrEqual(0, $off);
 
-        // подросток без подтверждения: сила не выше 3.49 (и 0 матчей → 3.00) — тот же результат, что у взрослого новичка
+        // подросток — общие правила: тот же результат, что у взрослого новичка
         $this->assertEqualsWithDelta($on, $run(true, true), 0.001);
         config(['rating.reliability_enabled' => true]);
     }

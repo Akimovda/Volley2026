@@ -1438,9 +1438,9 @@ final class TournamentTeamService
             $issues[] = 'В команде должен быть капитан';
         }
     
-        // Лимит суммы рейтингов пары: сумма ЗАЯВЛЕННЫХ рейтингов (upperRating, решение 16.12: не «надёжная сила»; подросток без подтверждения — 3.49)
+        // Лимит суммы рейтингов пары: сумма ЗАЯВЛЕННЫХ рейтингов (upperRating, решение 16.12: не «надёжная сила»)
         // Прежнее описание: сумма effectiveRating подтверждённых игроков по направлению мероприятия
-        // (подросток без подтверждения — 3.49). Игрок без рейтинга в сумму не входит.
+        // Игрок без рейтинга в сумму не входит.
         if (self::MAX_RATING_SUM_ENABLED && $team->team_kind === 'beach_pair' && $settings?->max_rating_sum !== null && $settings?->max_rating_sum !== '') {
             $totalRating = self::pairRatingSum($confirmed);
             $limitRating = round((float) $settings->max_rating_sum, 2);

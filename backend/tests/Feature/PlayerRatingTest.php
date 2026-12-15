@@ -91,45 +91,15 @@ class PlayerRatingTest extends PgsqlTestCase
         $this->assertSame('self', $v->fresh()->classic_rating_source);
     }
 
-    public function test_teen_strong_shows_real_rating_but_counts_as_349_until_confirmed(): void
+    public function test_teen_has_no_special_rules_same_as_adult(): void
     {
         $t = $this->teen();
         P::setFromLevel($t, 'classic', 6, 'self', $t);
-        $t->forceFill(['classic_rating_games' => 5])->save(); // 5+ матчей: сжатие по надёжной силе не действует
+        $t->forceFill(['classic_rating_games' => 5])->save();
         $t = $t->fresh();
         $this->assertSame(4.5, P::rating($t, 'classic'));
-        $this->assertTrue(P::needsConfirmation($t, 'classic'));
-        $this->assertSame(3.49, P::effectiveRating($t, 'classic'));
-        $this->assertSame(4, S::effectiveLevel($t, 'classic'));
-        $this->assertSame('4.50', level_rating_text($t, 'classic'));
-
-        P::confirm($t, 'classic', $this->ratingActor());
-        $t = $t->fresh();
-        $this->assertFalse(P::needsConfirmation($t, 'classic'));
-        $this->assertSame(4.5, P::effectiveRating($t, 'classic'));
-    }
-
-    public function test_teen_below_cap_and_adult_and_turned_18_need_no_confirmation(): void
-    {
-        $t = $this->teen();
-        P::setFromLevel($t, 'classic', 4, 'self', $t);
-        $this->assertFalse(P::needsConfirmation($t->fresh(), 'classic'));
-
-        $a = $this->adult();
-        P::setFromLevel($a, 'classic', 6, 'self', $a);
-        $a->forceFill(['classic_rating_games' => 5])->save();
-        $this->assertFalse(P::needsConfirmation($a->fresh(), 'classic'));
-        $this->assertSame(4.5, P::effectiveRating($a->fresh(), 'classic'));
-        // новый взрослый без матчей: самооценка не подтверждена — для допуска 3.00 (см. ReliableAdmissionTest)
-        $fresh = $this->adult();
-        P::setFromLevel($fresh, 'classic', 6, 'self', $fresh);
-        $this->assertSame(3.0, P::effectiveRating($fresh->fresh(), 'classic'));
-
-        $u = $this->teen();
-        P::setFromLevel($u, 'classic', 6, 'self', $u);
-        $this->assertTrue(P::needsConfirmation($u->fresh(), 'classic'));
-        $u->forceFill(['birth_date' => now()->subYears(18)->toDateString()])->save();
-        $this->assertFalse(P::needsConfirmation($u->fresh(), 'classic'));
+        $this->assertSame(4.5, P::effectiveRating($t, 'classic'), 'потолка 3.49 нет');
+        $this->assertSame(6, S::effectiveLevel($t, 'classic'));
     }
 
     public function test_organizer_edit_confirms_and_logs(): void
@@ -174,7 +144,6 @@ class PlayerRatingTest extends PgsqlTestCase
         $t = $t->fresh();
         $this->assertSame(4.5, P::rating($t, 'classic'));
         $this->assertNull($t->classic_rating_confirmed_at, 'подтверждение вернулось к состоянию до правки');
-        $this->assertTrue(P::needsConfirmation($t, 'classic'));
         $row = \DB::table('player_rating_adjustments')->find($rev);
         $this->assertSame('revert', $row->action);
         $this->assertSame($second, (int) $row->revert_of_id);
@@ -187,9 +156,9 @@ class PlayerRatingTest extends PgsqlTestCase
         $t = $this->teen();
         P::setFromLevel($t, 'classic', 6, 'self', $t);
         $cid = P::confirm($t->fresh(), 'classic', $this->ratingActor());
-        $this->assertFalse(P::needsConfirmation($t->fresh(), 'classic'));
+        $this->assertNotNull($t->fresh()->classic_rating_confirmed_at);
         P::revert($cid, $this->admin());
-        $this->assertTrue(P::needsConfirmation($t->fresh(), 'classic'));
+        $this->assertNull($t->fresh()->classic_rating_confirmed_at);
     }
 
     public function test_journal_visible_only_to_organizer_and_admin(): void

@@ -67,12 +67,12 @@ class PlayerDashboardTest extends PgsqlTestCase
         $this->assertStringContainsString('/profile/rating/chart?dir=classic', $html);
     }
 
-    public function test_teen_without_confirmation_gets_pending_clock(): void
+    public function test_teen_gets_no_pending_clock(): void
     {
         $t = $this->player(['birth_date' => now()->subYears(16)->toDateString()]);
         P::set($t, 'classic', 4.0, 'self', $t);
         $html = $this->page($t->fresh());
-        $this->assertStringContainsString('lvlpill-pend', $html);
+        $this->assertStringNotContainsString('lvlpill-pend', $html);
     }
 
     public function test_group_invite_block_with_counter_and_event_link(): void

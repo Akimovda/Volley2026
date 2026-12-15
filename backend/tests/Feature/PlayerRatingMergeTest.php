@@ -144,18 +144,18 @@ class PlayerRatingMergeTest extends PgsqlTestCase
         $this->assertSame(0, DB::table('player_rating_history')->where('user_id', $sec->id)->count());
     }
 
-    public function test_unconfirmed_teen_inherits_confirmation_of_same_rating_and_organizer_source_is_confirmed(): void
+    public function test_unconfirmed_player_inherits_confirmation_of_same_rating_and_organizer_source_is_confirmed(): void
     {
         $org = $this->ratingActor();
         $teen = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString()]);
-        P::setFromLevel($teen, 'classic', 6, 'self', $teen);                 // 4.50 self, ждёт подтверждения
-        $this->assertTrue(P::needsConfirmation($teen->fresh(), 'classic'));
+        P::setFromLevel($teen, 'classic', 6, 'self', $teen);                 // 4.50 self, не подтверждён
+        $this->assertFalse(P::isConfirmed($teen->fresh(), 'classic'));
         $twin = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString()]);
         P::setFromLevel($twin, 'classic', 6, 'self', $twin);
         P::confirm($twin->fresh(), 'classic', $org);                          // тот же 4.50, подтверждён
 
         $this->merge($teen, $twin);
-        $this->assertFalse(P::needsConfirmation($teen->fresh(), 'classic'), 'подтверждение не потеряно');
+        $this->assertTrue(P::isConfirmed($teen->fresh(), 'classic'), 'подтверждение не потеряно');
 
         // secondary с источником organizer (подтверждён правкой) выигрывает у self и приносит подтверждение
         $teen2 = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString()]);
@@ -165,15 +165,15 @@ class PlayerRatingMergeTest extends PgsqlTestCase
         $this->merge($teen2, $placeholder, $org);
         $t = $teen2->fresh();
         $this->assertSame('5.80', $this->r($t, 'beach'));
-        $this->assertFalse(P::needsConfirmation($t, 'beach'));
+        $this->assertTrue(P::isConfirmed($t, 'beach'));
 
-        // обратное: у primary-подростка рейтинг self выше без подтверждения остаётся «ждёт подтверждения»
+        // обратное: у primary-подростка рейтинг self выше без подтверждения остаётся неподтверждённым
         $teen3 = $this->makeUser(['birth_date' => now()->subYears(15)->toDateString()]);
         P::setFromLevel($teen3, 'classic', 6, 'self', $teen3);
         $adult = $this->makeUser();
         P::setFromLevel($adult, 'classic', 2, 'self', $adult);
         $this->merge($teen3, $adult);
-        $this->assertTrue(P::needsConfirmation($teen3->fresh(), 'classic'));
+        $this->assertFalse(P::isConfirmed($teen3->fresh(), 'classic'));
     }
 
     public function test_chain_merge_keeps_everything_on_last_primary(): void

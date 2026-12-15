@@ -55,7 +55,7 @@ class LevelScaleService
         return range(1, self::PLATFORM_LEVELS);
     }
 
-    // ───────────────────────── подтверждение уровня подростка (вариант Б) ─────────────────────────
+    // ───────────────────────── возраст и допуск ─────────────────────────
 
     private static function dir(string $direction): string
     {
@@ -70,29 +70,12 @@ class LevelScaleService
         return $b ? \Carbon\Carbon::parse($b)->age < 18 : false;
     }
 
-    /** «Ждёт подтверждения»: возраст < 18 И рейтинг > 3.49 И нет confirmed_at (см. PlayerRatingService). */
-    public static function needsConfirmation(object $user, string $direction): bool
-    {
-        return PlayerRatingService::needsConfirmation($user, $direction);
-    }
-
     /** Уровень для ДОПУСКА и РАССЫЛОК (кэш уровня от effectiveRating). Показ — всегда настоящий уровень. */
     public static function effectiveLevel(object $user, string $direction): ?int
     {
         $r = PlayerRatingService::effectiveRating($user, $direction);
 
         return $r === null ? null : self::platformLevelForRating($r);
-    }
-
-    /** То же для SQL: «уровень для допуска» по колонкам таблицы пользователей (3.49 ⇒ уровень шкалы платформы). */
-    public static function effectiveLevelSql(string $direction, string $table = 'users'): string
-    {
-        $d = self::dir($direction);
-        $c = "{$table}.{$d}_level";
-        $cap = self::platformLevelForRating(PlayerRatingService::UNCONFIRMED_CAP);
-
-        return "(CASE WHEN {$c} > {$cap} AND {$table}.birth_date IS NOT NULL AND {$table}.birth_date > (CURRENT_DATE - INTERVAL '18 years') "
-            . "AND {$table}.{$d}_rating_confirmed_at IS NULL THEN {$cap} ELSE {$c} END)";
     }
 
     // ───────────────────────── загрузка и кэш ─────────────────────────

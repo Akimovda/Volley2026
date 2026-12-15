@@ -38,7 +38,6 @@ public function boot(): void
         \Illuminate\Support\Facades\RateLimiter::for('overlay-state', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(300)->by('overlay-state:' . (string) $request->route('token') . ':' . $request->ip()));
 
     EventRegistration::observe(EventRegistrationObserver::class);
-        \App\Models\EventTeamMember::observe(\App\Observers\EventTeamMemberObserver::class);
         User::observe(UserObserver::class);
 
     Blade::directive('asset_v', function ($expression) {

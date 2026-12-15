@@ -80,9 +80,6 @@ class TournamentOpenSkillService
                 if (!config('rating.reliability_enabled', true)) continue;
                 $raw = RatingScale::toRating((float) $careerMap->get($uid)->mu);
                 $adj = $raw;
-                if ($n < $min && $this->isUnconfirmedMinorAt((int) $uid, $direction, $at)) {
-                    $adj = min($adj, PlayerRatingService::UNCONFIRMED_CAP);
-                }
                 if ($n < $min) {
                     $adj = $neutral + ($adj - $neutral) * ($n / $min);
                 }
@@ -209,13 +206,6 @@ class TournamentOpenSkillService
             $this->games = $this->gamesSinceAnchor = $this->initDone = $this->appliedAt = $this->eveningCum = [];
             $this->stats = ['matches' => 0, 'with_prelim_loser' => 0, 'majority_prelim_loser' => 0];
             $this->loadAnchors();
-            $this->minorInfo = [];
-            foreach (User::query()->whereNotNull('birth_date')->where('birth_date', '>', now()->subYears(19)->toDateString())
-                ->get(['id', 'birth_date', 'classic_rating_confirmed_at', 'beach_rating_confirmed_at']) as $u) {
-                $fmt = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('Y-m-d H:i:s') : null;
-                $this->minorInfo[$u->id] = ['birth' => \Illuminate\Support\Carbon::parse($u->birth_date)->format('Y-m-d'),
-                    'classic' => $fmt($u->classic_rating_confirmed_at), 'beach' => $fmt($u->beach_rating_confirmed_at)];
-            }
             $prevGames = DB::table('player_rating_recalc')->where('games_counted', '>', 0)
                 ->get(['user_id', 'direction'])->map(fn ($r) => $r->direction . ':' . $r->user_id)->flip()->all();
 
@@ -369,8 +359,6 @@ class TournamentOpenSkillService
     private array $appliedAt = [];
     /** @var array<string,array<int,array<int,object>>> якоря по [направление][игрок], по возрастанию даты */
     private array $anchors = [];
-    /** Подростки (на дату матча): [user_id => ['birth'=>Y-m-d, 'classic'=>confirmed_at|null, 'beach'=>…]] */
-    private array $minorInfo = [];
     /** Счётчики для отчёта dry-run. */
     public array $stats = ['matches' => 0, 'with_prelim_loser' => 0, 'majority_prelim_loser' => 0];
 
@@ -428,16 +416,6 @@ class TournamentOpenSkillService
             $cs->sigma = (float) config('rating.sigma_manual');
             $this->gamesSinceAnchor[$direction][$uid] = 0;
         }
-    }
-
-    /** Подросток (на дату матча) без подтверждения рейтинга на эту дату. */
-    private function isUnconfirmedMinorAt(int $uid, string $direction, string $at): bool
-    {
-        $m = $this->minorInfo[$uid] ?? null;
-        if (!$m) return false;
-        if (\Illuminate\Support\Carbon::parse($m['birth'])->diffInYears($at) >= 18) return false;
-        $conf = $m[$direction] ?? null;
-        return $conf === null || $conf > $at;
     }
 
     /** @var array<int,array<int,array<int,int[]>>> отметки «кто играл» по партиям: [match][team][партия] => user_id[] */
@@ -538,10 +516,6 @@ class TournamentOpenSkillService
                     // последняя точка — правка организатора: рейтинг уже равен ей, меняем только признак
                     $user->{$direction . '_rating_provisional'} = $prov;
                     $user->{$direction . '_rating_games'} = $nGames;
-                    if (!$prov && LevelScaleService::isMinor($user) && $user->{$direction . '_rating_confirmed_at'} === null) {
-                        $user->{$direction . '_rating_confirmed_at'} = now();
-                        $user->{$direction . '_rating_confirmed_by'} = null;
-                    }
                     $user->save();
                     $res = ['after' => $oldRating, 'level_after' => $oldLevel];
                 }

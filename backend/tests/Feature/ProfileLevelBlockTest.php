@@ -41,14 +41,10 @@ class ProfileLevelBlockTest extends PgsqlTestCase
         $this->assertSame(5, (int) $u->refresh()->classic_level);
     }
 
-    public function test_level_not_saved_without_birth_date(): void
+    public function test_level_saved_without_birth_date(): void
     {
         $u = $this->adult(['classic_level' => null, 'classic_rating' => null, 'birth_date' => null]);
         $this->actingAs($u)->post(route('profile.extra.update'), ['classic_level' => 5]);
-        $this->assertNull($u->refresh()->classic_level);
-
-        // дата рождения указана в этом же запросе — уровень сохраняется
-        $this->actingAs($u)->post(route('profile.extra.update'), ['birth_date' => '1992-04-04', 'classic_level' => 5]);
         $this->assertSame(5, (int) $u->refresh()->classic_level);
     }
 

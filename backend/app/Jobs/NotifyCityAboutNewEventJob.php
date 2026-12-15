@@ -162,7 +162,7 @@ class NotifyCityAboutNewEventJob implements ShouldQueue
         }
 
         $column = $direction === 'beach' ? 'beach_rating' : 'classic_rating';
-        // рейтинг для рассылки: подросток без подтверждения — потолок 3.49 (RatingRangeService::effectiveRatingSql)
+        // рейтинг для рассылки (RatingRangeService::effectiveRatingSql)
         $expr = \App\Services\RatingRangeService::effectiveRatingSql($direction === 'beach' ? 'beach' : 'classic', 'users');
         $min = ($min === null || $min === '') ? null : number_format((float) $min, 2, '.', '');
         $max = ($max === null || $max === '') ? null : number_format((float) $max, 2, '.', '');
