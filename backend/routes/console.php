@@ -325,3 +325,17 @@ Schedule::command('geo:purge-stale')->dailyAt('04:20')->withoutOverlapping();
 
 // «Отметьте, кто играл»: уведомление после мероприятия, +24 ч, +3 дня (MatchPlayedAsksRun)
 Schedule::command('matches:played-asks')->everyTenMinutes()->withoutOverlapping(10);
+
+// Контрольный отчёт рейтинга по 5 критериям (владельцу в Telegram). Ежемесячный — ВЫКЛ, включаем вместе с model_v2 (RATING_CONTROL_REPORT=true).
+Schedule::command('ratings:control-report --mode=monthly')->monthlyOn(1, '10:00')->timezone('Europe/Moscow')
+    ->when(fn () => (bool) config('rating.control_report_enabled', false))->withoutOverlapping(60);
+// Однократный финальный dry-run v2 (после отметок «Кто играл»), 21.12.2026 10:00 МСК — только считает и присылает отчёт, ничего не применяет
+Schedule::command('ratings:control-report --mode=preview --no-snapshot')->dailyAt('10:00')->timezone('Europe/Moscow')
+    ->when(fn () => now('Europe/Moscow')->format('Y-m-d') === '2026-12-21')->withoutOverlapping(60);
+
+// Уведомления организаторам мероприятий с запасными («Отметьте, кто играл»): 16.12 10:00 МСК и напоминание 20.12 10:00 МСК —
+// только при RATING_RESERVE_ANNOUNCE=true (включаем после «ок» владельца)
+Schedule::command('matches:played-reserve-announce --send')->dailyAt('10:00')->timezone('Europe/Moscow')
+    ->when(fn () => config('rating.reserve_announce_enabled', false) && now('Europe/Moscow')->format('Y-m-d') === '2026-12-16');
+Schedule::command('matches:played-reserve-announce --send --remind')->dailyAt('10:00')->timezone('Europe/Moscow')
+    ->when(fn () => config('rating.reserve_announce_enabled', false) && now('Europe/Moscow')->format('Y-m-d') === '2026-12-20');

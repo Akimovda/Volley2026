@@ -396,4 +396,41 @@ class MatchPlayedTest extends PgsqlTestCase
         $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'напоминание +24 ч по автоизвестному составу не уходит');
         $this->assertNotNull(DB::table('match_played_asks')->where('event_id', $ev['event'])->value('done_at'));
     }
+
+    public function test_reserve_announce_one_per_decider_with_links_no_repeats_and_remind_only_without_marks(): void
+    {
+        $org = $this->organizer(); $staff = $this->makeUser();
+        DB::table('organizer_staff')->insert(['organizer_id' => $org->id, 'staff_user_id' => $staff->id, 'created_at' => now(), 'updated_at' => now()]);
+        $ev1 = $this->ev($org); $ev2 = $this->ev($org);
+        foreach ([$ev1, $ev2] as $ev) { [$ta] = $this->sixTeam($ev['event'], 7); [$tb] = $this->sixTeam($ev['event'], 6); $this->match($ev, $ta, $tb); }
+        $ids = $ev1['event'] . ',' . $ev2['event'];
+        Artisan::call('matches:played-reserve-announce', ['--events' => $ids]);
+        $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'без --send только тексты');
+
+        Artisan::call('matches:played-reserve-announce', ['--events' => $ids, '--send' => true]);
+        $n = DB::table('user_notifications')->where('type', 'match_played_ask')->get();
+        $this->assertCount(2, $n, 'по одному организатору и помощнику, не по мероприятию');
+        $this->assertStringContainsString('Отметьте, кто играл — это поможет рейтингу', $n->first()->title);
+        $this->assertStringContainsString("/events/{$ev1['event']}/played", $n->first()->body);
+        $this->assertStringContainsString("/events/{$ev2['event']}/played", $n->first()->body);
+        Artisan::call('matches:played-reserve-announce', ['--events' => $ids, '--send' => true]);
+        $this->assertSame(2, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'повторно не шлём');
+
+        // напоминание: только по мероприятию без отметок
+        $m = \App\Models\TournamentMatch::where('stage_id', $ev1['stage'])->first();
+        (new MatchPlayedService())->saveTeam($m, (int) $m->team_home_id, [DB::table('event_team_members')->where('event_team_id', $m->team_home_id)->value('user_id')], $org->id);
+        Artisan::call('matches:played-reserve-announce', ['--events' => $ids, '--send' => true, '--remind' => true]);
+        $last = DB::table('user_notifications')->where('type', 'match_played_ask')->orderByDesc('id')->first();
+        $this->assertStringContainsString("/events/{$ev2['event']}/played", $last->body);
+        $this->assertStringNotContainsString("/events/{$ev1['event']}/played", $last->body, 'по мероприятию с отметками напоминания нет');
+    }
+
+    public function test_control_report_runs_and_writes_file_without_sending(): void
+    {
+        Artisan::call('ratings:control-report', ['--mode' => 'preview', '--no-send' => true, '--no-snapshot' => true]);
+        $out = (string) file_get_contents(storage_path('app/rating-reports/' . now('Europe/Moscow')->format('Y-m-d') . '-preview.md'));
+        $this->assertStringContainsString('## 1. Точность v2', $out);
+        $this->assertStringContainsString('## 5. «Застрявшие»', $out);
+        $this->assertSame(0, DB::table('user_notifications')->where('type', 'rating_control_report')->count());
+    }
 }
