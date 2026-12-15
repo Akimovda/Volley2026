@@ -339,3 +339,7 @@ Schedule::command('matches:played-reserve-announce --send')->dailyAt('10:00')->t
     ->when(fn () => config('rating.reserve_announce_enabled', false) && now('Europe/Moscow')->format('Y-m-d') === '2026-12-16');
 Schedule::command('matches:played-reserve-announce --send --remind')->dailyAt('10:00')->timezone('Europe/Moscow')
     ->when(fn () => config('rating.reserve_announce_enabled', false) && now('Europe/Moscow')->format('Y-m-d') === '2026-12-20');
+
+// Отложенные (подавленные окном 7 дней) уведомления о смене уровня — только при включённом auto_level_notify
+Schedule::command('ratings:flush-deferred')->dailyAt('11:00')->timezone('Europe/Moscow')
+    ->when(fn () => (bool) config('rating.auto_level_notify', false))->withoutOverlapping(30);

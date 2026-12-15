@@ -247,6 +247,7 @@ class RatingRecalcAnnouncer
                 }
                 if ($hist->contains(fn ($h) => (bool) $h->notified)) {
                     $res['rate_limited']++;
+                    $row['deferred'] = true;   // по окончании окна — flushDeferred()
                     DB::table('player_rating_recalcs')->insert($row);
                     continue;
                 }
@@ -270,6 +271,50 @@ class RatingRecalcAnnouncer
 
         if ($intro) {
             $this->markIntroDone($now);
+        }
+
+        return $res;
+    }
+
+    /**
+     * Подавленные окном смены уровня: когда окно после последнего уведомления прошло, шлём обычное уведомление, если итоговый уровень
+     * отличается от того, о котором игрок уже был уведомлён; если вернулся к нему — не шлём. Флаг deferred снимается в любом случае.
+     * @return array{checked:int,notified:int,returned:int,waiting:int}
+     */
+    public function flushDeferred(?UserNotificationService $notifications = null, ?Carbon $now = null): array
+    {
+        $res = ['checked' => 0, 'notified' => 0, 'returned' => 0, 'waiting' => 0];
+        $now ??= now();
+        $days = max(1, (int) config('rating.auto_level_notify_days', 7));
+        $notifications ??= app(UserNotificationService::class);
+        $pairs = DB::table('player_rating_recalcs')->where('deferred', true)->select('user_id', 'direction')->distinct()->get();
+        foreach ($pairs as $p) {
+            $res['checked']++;
+            $last = DB::table('player_rating_recalcs')->where('user_id', $p->user_id)->where('direction', $p->direction)->where('notified', true)->orderByDesc('applied_at')->orderByDesc('id')->first();
+            if ($last && Carbon::parse($last->applied_at)->addDays($days)->gt($now)) {
+                $res['waiting']++;
+                continue;
+            }
+            $u = User::query()->with('city')->find($p->user_id);
+            $cur = $u?->{$p->direction . '_rating'};
+            if ($u && $cur !== null && $last) {
+                $told = (float) $last->rating_after; $cur = round((float) $cur, 2);
+                $level = $this->levelChange($u, $told, $cur);
+                if ($level) {
+                    try {
+                        $this->notifyAuto($notifications, $u, ['direction' => $p->direction, 'before' => $told, 'after' => $cur], $level);
+                        DB::table('player_rating_recalcs')->insert(['user_id' => $p->user_id, 'direction' => $p->direction, 'batch' => 'auto_deferred_' . $now->format('Ymd_His'),
+                            'rating_before' => $told, 'rating_after' => $cur, 'notified' => true, 'applied_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+                        $res['notified']++;
+                    } catch (\Throwable $e) {
+                        Log::warning('level_changed deferred notification failed: ' . $e->getMessage(), ['user_id' => $p->user_id]);
+                        continue;   // флаг остаётся — повторим при следующем запуске
+                    }
+                } else {
+                    $res['returned']++;
+                }
+            }
+            DB::table('player_rating_recalcs')->where('user_id', $p->user_id)->where('direction', $p->direction)->where('deferred', true)->update(['deferred' => false]);
         }
 
         return $res;

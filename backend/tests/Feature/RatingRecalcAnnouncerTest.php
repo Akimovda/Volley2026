@@ -278,4 +278,58 @@ class RatingRecalcAnnouncerTest extends PgsqlTestCase
         $this->assertSame(1, $r2['rate_limited']);
         $this->assertSame(0, $r2['notified']);
     }
+
+    public function test_deferred_level_change_sent_after_window_if_final_level_differs_from_last_told(): void
+    {
+        $u = $this->player();
+        $f = fn (int $l) => (float) LevelScaleService::platformRatingFrom($l);
+        $t0 = now()->startOfSecond();
+        $this->auto($u, 'classic', $f(4) + 0.05, $f(5) + 0.05, $t0);                                  // уведомили: 4 → 5
+        $r = $this->auto($u, 'classic', $f(5) + 0.05, $f(6) + 0.05, $t0->copy()->addDays(2));         // подавлено окном
+        $this->assertSame(1, $r['rate_limited']);
+        $this->assertSame(1, $this->autoNotes($u)->count());
+        $a = app(RatingRecalcAnnouncer::class);
+        $this->assertSame(1, $a->flushDeferred(null, $t0->copy()->addDays(5))['waiting'], 'окно ещё не прошло');
+        $this->assertSame(1, $this->autoNotes($u)->count());
+        $this->assertSame(1, $a->flushDeferred(null, $t0->copy()->addDays(8))['notified'], 'окно прошло, уровень 6 ≠ последнему сообщённому 5');
+        $this->assertSame(2, $this->autoNotes($u)->count());
+        $this->assertSame(0, $a->flushDeferred(null, $t0->copy()->addDays(9))['checked'], 'повторно не шлём');
+    }
+
+    public function test_deferred_not_sent_if_level_returned_to_last_told(): void
+    {
+        $u = $this->player();
+        $f = fn (int $l) => (float) LevelScaleService::platformRatingFrom($l);
+        $t0 = now()->startOfSecond();
+        $this->auto($u, 'classic', $f(4) + 0.05, $f(5) + 0.05, $t0);                                  // уведомили: 4 → 5
+        $this->auto($u, 'classic', $f(5) + 0.05, $f(6) + 0.05, $t0->copy()->addDays(2));              // подавлено (6)
+        DB::table('users')->where('id', $u->id)->update(['classic_rating' => $f(5) + 0.10]);          // потом вернулся на 5
+        $r = app(RatingRecalcAnnouncer::class)->flushDeferred(null, $t0->copy()->addDays(8));
+        $this->assertSame(0, $r['notified']);
+        $this->assertSame(1, $r['returned']);
+        $this->assertSame(1, $this->autoNotes($u)->count(), 'вернулся к уровню, о котором уже знает — не шлём');
+    }
+
+    public function test_launch_snapshot_and_rollback_restores_without_notifying_and_refuses_with_flags_on(): void
+    {
+        $u = $this->player(['classic_rating' => 3.40, 'classic_level' => 4]);
+        \Illuminate\Support\Facades\Artisan::call('ratings:snapshot', ['--batch' => 'pre_v2_launch']);
+        $this->assertFileExists(storage_path('app/rating-snapshots/pre_v2_launch.json.gz'));
+        $this->assertSame(1, DB::table('player_rating_snapshots')->where('batch', 'pre_v2_launch')->where('user_id', $u->id)->count());
+        @unlink(storage_path('app/rating-snapshots/pre_v2_launch.json.gz'));
+
+        DB::table('users')->where('id', $u->id)->update(['classic_rating' => 5.10, 'classic_level' => 6]);   // «запуск» поменял
+        $notes = DB::table('user_notifications')->count();
+        config(['rating.model_v2' => true]);
+        $this->assertSame(1, \Illuminate\Support\Facades\Artisan::call('ratings:launch-rollback'), 'при включённом v2 откат отказывается');
+        config(['rating.model_v2' => false, 'rating.auto_level_notify' => true]);
+        $this->assertSame(1, \Illuminate\Support\Facades\Artisan::call('ratings:launch-rollback'), 'и при включённом auto_level_notify');
+        $this->assertEquals(5.10, (float) DB::table('users')->where('id', $u->id)->value('classic_rating'));
+
+        config(['rating.auto_level_notify' => false]);
+        $this->assertSame(0, \Illuminate\Support\Facades\Artisan::call('ratings:launch-rollback'));
+        $this->assertEquals(3.40, (float) DB::table('users')->where('id', $u->id)->value('classic_rating'), 'рейтинг восстановлен из снимка');
+        $this->assertSame(4, (int) DB::table('users')->where('id', $u->id)->value('classic_level'));
+        $this->assertSame($notes, DB::table('user_notifications')->count(), 'откат не уведомляет игроков');
+    }
 }
