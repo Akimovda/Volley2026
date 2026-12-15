@@ -9260,10 +9260,10 @@ body.dark .pt-games-link { color: #FFB171; }
     .pt-list[data-tab="games"] .pt-row:not(.pr-row--head) .pt-c-games, .pt-list[data-tab="wins"] .pt-row:not(.pr-row--head) .pt-c-wins, .pt-list[data-tab="winrate"] .pt-row:not(.pr-row--head) .pt-c-wins { background: rgba(231, 97, 47, .07); border-radius: 8px; }
 }
 @media (min-width: 1024px) {
-    .pr .pr-row.pt-row { grid-template-columns: 44px 66px minmax(0, 1fr) 86px 90px 134px 90px 110px; gap: 0 12px; padding: 6px 8px; }
+    .pr .pr-row.pt-row { grid-template-columns: 44px 66px minmax(0, 1fr) 76px 76px 126px 72px 100px; gap: 0 12px; padding: 6px 8px; }
     .pt-c-ava img, .pt-c-ava .pr-ini { width: 40px; height: 40px; flex-basis: 40px; }
     .pt-ava2 { flex-basis: 66px !important; width: 66px !important; }
-    .pt-name-link b { font-size: 16px; }
+    .pt-name-link b { font-size: 16px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; } /* при нехватке места имя переносится, а не обрезается */
     .pt-c-tour, .pt-c-last { display: block; text-align: center; font-size: 15px; white-space: nowrap; }
     .pt-c-games, .pt-c-wins { font-size: 15px; }
 }
@@ -9307,6 +9307,8 @@ body.dark .pt-tile b.pt-green { color: #3ddc84; }
 .pt-pl-r small { font-size: 12px; opacity: .6; }
 .pt-mfoot { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
 .pt-mfoot .btn { flex: 1 1 auto; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+/* тёмная тема, hover контурной кнопки: бренд-генератор брал для неё зелёную подложку — задаём оттенок основного цвета (бренд перекрасит) */
+body.dark .btn.btn-outline:hover { background: rgba(231, 97, 47, .12); }
 .pt-trn--nop { align-items: center; }
 .pt-trn--nop .pt-trn-t { flex: 1 1 auto; }
 .pt-chip-res { flex: 0 0 auto; margin-left: auto; border: 1px solid rgba(128, 128, 128, .45); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }

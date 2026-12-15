@@ -158,7 +158,7 @@ return [
     'pt_few_title' => 'Few games together',
     'pt_few_hint' => 'Fewer than :n joint events — no places or medals',
     'pt_btn_games' => 'Games together · :n',
-    'pt_res_chip' => ':w of :m wins',
+    'pt_res_chip' => 'Wins: :w of :m',
     'pt_btn_roster' => 'Roster',
     'pt_team_page' => 'Team page',
     'pt_game_row' => 'Matches: :m · Wins: :w',
