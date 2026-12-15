@@ -9053,29 +9053,36 @@ body.dark .played-item:has(input:checked) { border-color: #E7612F; background: r
 .pr-subtitle { font-size: 1.6rem; margin: 2.4rem 0 .4rem; }
 .pr-hint { font-size: 1.2rem; opacity: .65; margin: .4rem 0 .8rem; }
 .pr-list { display: block; }
-.pr .pr-row { display: flex; align-items: center; gap: .8rem; min-height: 6.2rem; padding: .4rem 0; border-bottom: .1rem solid rgba(0, 0, 0, .07); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+/* список: размеры в px — масштаб шрифта бренда (rem) не должен раздувать строки (SVS и др.) */
+.pr .pr-row { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 0; border-bottom: .1rem solid rgba(0, 0, 0, .07); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .pr .pr-row.pr-row--head { display: none; }
 .pr a.pr-row, .pr a.pr-row:hover, body.dark .pr a.pr-row, body.dark .pr a.pr-row:hover { color: inherit; text-decoration: none; }
 .pr-row:not(.pr-row--head):active { background: rgba(41, 103, 186, .06); }
-.pr-c-place { flex: 0 0 2.8rem; text-align: center; font-size: 1.4rem; opacity: .75; }
-.pr-medal { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; font-weight: 700; font-size: 1.3rem; color: #2c2c2c; opacity: 1; }
+.pr-c-place { flex: 0 0 28px; text-align: center; font-size: 14px; opacity: .75; }
+.pr-medal { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 700; font-size: 13px; color: #2c2c2c; opacity: 1; }
 .pr-medal--1 { background: #f2b705; } .pr-medal--2 { background: #bfc6d1; } .pr-medal--3 { background: #cd7f32; color: #fff; }
-.pr-c-ava { flex: 0 0 3.6rem; width: 3.6rem; height: 3.6rem; }
-.pr-c-ava img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; display: block; }
-.pr-ini { width: 100%; height: 100%; border-radius: 50%; background: rgba(41, 103, 186, .18); color: #2967BA; display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 700; }
-.pr-c-ava .pr-ini { width: 3.6rem; height: 3.6rem; }
+.pr-c-ava { flex: 0 0 36px; width: 36px; height: 36px; }
+.pr-c-ava img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; display: block; }
+.pr-ini { width: 100%; height: 100%; border-radius: 50%; background: rgba(41, 103, 186, .18); color: #2967BA; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.pr-c-ava .pr-ini { width: 36px; height: 36px; }
 .pr-c-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.pr-c-name b { font-size: 1.5rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pr-c-name small { display: none; font-size: 1.2rem; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pr-c-delta { flex: 0 0 auto; font-size: 1.2rem; font-weight: 600; white-space: nowrap; }
-.pr-c-delta .is-up { color: #2e9e5b; } .pr-c-delta .is-down { color: #d64545; }
-.pr-c-lvl { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .8rem; }
-.pr-c-lvl em { display: none; font-style: normal; font-size: 1.3rem; }
-.pr-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 .1rem rgba(0, 0, 0, .18); }
-.pr-c-rating { flex: 0 0 auto; min-width: 4.6rem; text-align: right; font-size: 1.7rem; font-weight: 800; color: #E7612F; }
+.pr-c-name b { font-size: 15px; line-height: 1.25; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-c-name small { display: none; font-size: 12px; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-c-delta { flex: 0 0 auto; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pr-c-delta .is-up, .pr-rd .is-up { color: #2e9e5b; } .pr-c-delta .is-down, .pr-rd .is-down { color: #d64545; }
+.pr-c-lvl { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; }
+.pr-c-lvl em { display: none; font-style: normal; font-size: 13px; }
+.pr-dot { width: 11px; height: 11px; flex: 0 0 11px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 .1rem rgba(0, 0, 0, .18); }
+.pr-c-rating { flex: 0 0 auto; min-width: 46px; text-align: right; font-size: 17px; font-weight: 800; color: #E7612F; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .pr-c-rating.is-prov { font-weight: 600; color: inherit; opacity: .55; }
-.pr-tabval { flex: 0 0 auto; min-width: 3.6rem; text-align: right; font-size: 1.3rem; font-weight: 600; opacity: .8; }
-.pr-c-extra, .pr-c-games { display: none; }
+.pr-rd { display: none; font-size: 11px; font-weight: 600; }
+.pr-tabval { flex: 0 0 auto; min-width: 36px; text-align: right; font-size: 13px; font-weight: 600; opacity: .8; }
+.pr-c-growth, .pr-c-games, .pr-c-meet, .pr-c-wins { display: none; }
+.pr-c-wins .pr-w-bar { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(0, 0, 0, .1); overflow: hidden; }
+.pr-c-wins .pr-w-bar b { display: block; height: 100%; background: #2e9e5b; border-radius: 2px; }
+.pr-hcell { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 3px; }
+.pr-hcell.is-sorted { color: #E7612F; font-weight: 700; }
+.pr-hcell i { font-style: normal; font-size: 10px; }
 .pr-pages { margin-top: 1rem; }
 .pr-me { position: sticky; bottom: .8rem; z-index: 5; display: flex; align-items: center; gap: 1rem; margin-top: 1.4rem; padding: .8rem 1.2rem; min-height: 4.8rem; border-radius: 1.4rem; background: #fff; border: .1rem solid rgba(41, 103, 186, .35); box-shadow: 0 .6rem 2rem rgba(0, 0, 0, .15); }
 .pr-me-you { font-weight: 700; font-size: 1.4rem; white-space: nowrap; }
@@ -9122,29 +9129,72 @@ body.dark .pr-linkbtn { color: #FFB171; border-bottom-color: rgba(255, 255, 255,
 .pr-pick-item small { opacity: .55; font-size: 1.2rem; margin-left: 1rem; }
 .pr-pick-none { padding: 2rem 0; opacity: .6; text-align: center; }
 body.pr-lock { overflow: hidden; }
-/* планшет 768–1023: вид телефона по центру */
-@media (min-width: 768px) { .pr-main { max-width: 64rem; margin-left: auto; margin-right: auto; } .pr-filter { max-width: 64rem; left: 50%; right: auto; width: 100%; margin-left: -32rem; } }
-/* широкий экран: панель фильтров слева, таблица справа */
+/* планшет от 640px: компактная таблица на всю ширину; шторка фильтра по центру */
+@media (min-width: 640px) {
+    .pr-filter { max-width: 64rem; left: 50%; right: auto; width: 100%; margin-left: -32rem; }
+    .pr .pr-row { display: grid; grid-template-columns: 30px 36px minmax(0, 1fr) 98px 78px 82px 50px 88px; gap: 0 6px; min-height: 56px; padding: 4px 6px; }
+    .pr .pr-row.pr-row--head { display: grid; min-height: 36px; font-size: 12px; opacity: .75; text-transform: uppercase; letter-spacing: .03em; border-bottom-width: .2rem; }
+    .pr-c-place { flex: none; } .pr-c-ava { flex: none; }
+    .pr-c-name small { display: block; }
+    .pr-c-delta, .pr-tabval { display: none; }
+    .pr-c-lvl em { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .pr-c-lvl { min-width: 0; gap: 6px; }
+    .pr-c-rating { min-width: 0; align-items: center; text-align: center; }
+    .pr-rd { display: block; }
+    .pr-c-growth, .pr-c-games, .pr-c-wins { display: block; text-align: center; font-size: 14px; white-space: nowrap; }
+    .pr-c-wins { font-size: 13px; }
+    .pr-row--head .pr-c-rating, .pr-row--head .pr-c-growth, .pr-row--head .pr-c-games, .pr-row--head .pr-c-meet, .pr-row--head .pr-c-wins { font-size: 12px; font-weight: 400; color: inherit; flex-direction: row; justify-content: center; }
+    .pr-row--head .pr-c-lvl { font-weight: 400; }
+    .pr-me { position: sticky; }
+}
+/* 640–767: названия уровней не помещаются рядом с именем — остаётся цветная точка */
+@media (min-width: 640px) and (max-width: 767px) {
+    .pr .pr-row { grid-template-columns: 30px 36px minmax(0, 1fr) 14px 70px 76px 46px 84px; }
+    .pr-c-lvl em { display: none; }
+    .pr-row--head .pr-c-lvl { visibility: hidden; }
+}
+/* широкий экран: панель фильтров слева, таблица со всеми колонками справа */
 @media (min-width: 1024px) {
     .pr { padding: 2rem; }
-    .pr-layout { display: grid; grid-template-columns: 28rem minmax(0, 1fr); gap: 2.4rem; align-items: start; }
+    .pr-layout { display: grid; grid-template-columns: minmax(18rem, 28rem) minmax(0, 1fr); gap: 2.4rem; align-items: start; }
     .pr-main { max-width: none; margin: 0; }
-    .pr-backdrop, .pr-sheet-head .pr-icon-btn, .pr-filter-btn { display: none !important; }
+    .pr-backdrop, .pr-sheet-head .pr-icon-btn, .pr-filter-btn, #prSearchBtn { display: none !important; }
     .pr-filter { position: sticky; top: 9rem; left: auto; right: auto; bottom: auto; width: auto; margin: 0; max-width: none; max-height: calc(100vh - 11rem); transform: none; visibility: visible; transition: none; border-radius: 1.4rem; box-shadow: none; background: transparent; border: .1rem solid rgba(0, 0, 0, .1); }
     .pr-links--panel { display: flex; } .pr-links--page { display: none; }
     .pr-picker { background: #fff; border-radius: 1.4rem; }
     .pr-search { display: block; }
-    .pr .pr-row { display: grid; grid-template-columns: 4.4rem 4.2rem minmax(0, 1fr) 16rem 9rem 10rem 7rem; gap: 0 1rem; min-height: 6rem; padding: .6rem .4rem; }
-    .pr .pr-row.pr-row--head { display: grid; min-height: 3.6rem; font-size: 1.2rem; opacity: .6; text-transform: uppercase; letter-spacing: .03em; border-bottom-width: .2rem; }
-    .pr-c-place { flex: none; } .pr-c-ava { flex: none; }
-    .pr-c-name small { display: block; }
-    .pr-c-delta, .pr-tabval { display: none; }
-    .pr-c-lvl em { display: inline; }
-    .pr-c-rating { min-width: 0; text-align: center; font-size: 1.8rem; }
-    .pr-row--head .pr-c-rating, .pr-row--head .pr-c-extra, .pr-row--head .pr-c-games { font-size: 1.2rem; font-weight: 400; color: inherit; }
-    .pr-c-extra, .pr-c-games { display: block; text-align: center; font-size: 1.4rem; }
+    .pr .pr-row { grid-template-columns: 44px 40px minmax(0, 1fr) 150px 84px 82px 56px 70px 124px; gap: 0 12px; min-height: 64px; padding: 6px 8px; }
+    .pr .pr-row.pr-row--head { min-height: 40px; }
+    .pr-c-ava { width: 40px; height: 40px; } .pr-c-ava img, .pr-c-ava .pr-ini { width: 40px; height: 40px; }
+    .pr-c-place { font-size: 15px; }
+    .pr-c-name b { font-size: 16px; }
+    .pr-c-name small { font-size: 13px; }
+    .pr-c-lvl em { font-size: 14px; }
+    .pr-c-rating { font-size: 18px; }
+    .pr-rd { font-size: 12px; }
+    .pr-c-growth, .pr-c-games, .pr-c-meet, .pr-c-wins { display: block; text-align: center; font-size: 15px; white-space: nowrap; }
+    .pr-c-wins { font-size: 15px; }
+    .pr-row--head .pr-c-rating, .pr-row--head .pr-c-growth, .pr-row--head .pr-c-games, .pr-row--head .pr-c-meet, .pr-row--head .pr-c-wins { font-size: 12px; font-weight: 400; }
+    .pr-row--head .pr-c-lvl, .pr-row--head .pr-c-place, .pr-row--head .pr-c-name { font-size: 12px; }
     .pr-me { position: static; margin-top: 1.6rem; box-shadow: none; }
+    .pr-me-name { font-size: 15px; } .pr-me-rating { font-size: 18px; }
+    .pr-flabel { font-size: 1.2rem; }
 }
+/* подсветка отсортированной колонки (таблица) */
+@media (min-width: 640px) {
+    .pr-list[data-tab="rating"] .pr-c-rating, .pr-list[data-tab="growth"] .pr-c-growth, .pr-list[data-tab="games"] .pr-c-games,
+    .pr-list[data-tab="meetings"] .pr-c-meet, .pr-list[data-tab="wins"] .pr-c-wins { background: rgba(231, 97, 47, .07); border-radius: 8px; }
+    .pr-list .pr-row--head .pr-hcell { flex-direction: row; }
+}
+/* вкладки сортировки: затухание у правого края, пока ряд можно прокрутить */
+.pr-tabs-wrap { position: relative; }
+.pr-tabs-wrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: 1px; width: 36px; pointer-events: none; background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--pr-bg, #fff)); transition: opacity .15s; }
+.pr-tabs-wrap.is-end::after { opacity: 0; }
+body.dark .pr-tabs-wrap::after { background: linear-gradient(to right, rgba(34, 35, 51, 0), var(--pr-bg, #222333)); }
+@media (min-width: 1024px) { .pr-tabs-wrap::after { display: none; } }
+/* в приложении слева внизу круглая кнопка «назад» — строка «Вы» сдвигается вправо */
+.is-app .pr-me { padding-left: 64px; }
+@media (min-width: 1024px) { .is-app .pr-me { padding-left: 1.2rem; } }
 /* тёмная тема */
 body.dark .pr-icon-btn, body.dark .pr-dirseg, body.dark .pr-chip--muted { background: rgba(255, 255, 255, .08); }
 body.dark .pr-dirseg a.is-on, body.dark .pr-btn--main, body.dark .pr-badge { background: #E7612F; }
@@ -9168,3 +9218,8 @@ body.dark .pr-me { background: #222333; border-color: rgba(231, 97, 47, .5); }
 body.dark .pr-links a { color: #FFB171; border-bottom-color: rgba(255, 255, 255, .08); }
 body.dark .pr-links { border-top-color: rgba(255, 255, 255, .08); }
 @media (min-width: 1024px) { body.dark .pr-filter { background: transparent; border-color: rgba(255, 255, 255, .12); } body.dark .pr-picker { background: #222333; } }
+/* «Рейтинг игроков»: подписи ползунка в панели фильтров — не мельче 12px */
+.pr-filter .rs-names { font-size: max(1.35rem, 13px); }
+.pr-filter .rs-fine-btn, .pr-filter .rs-clear, .pr-filter .rs-ticks { font-size: max(1.2rem, 12px); }
+.pr-filter .rs-ticks { height: 1.8rem; }
+.pr-filter .rs-pw .rs-pill { font-size: max(1.2rem, 12px); }

@@ -31,6 +31,7 @@
             <file>tests/Feature/PlayerRatingGuardsTest.php</file>
             <file>tests/Feature/PlayerRatingMergeTest.php</file>
             <file>tests/Feature/PlayerRatingPageTest.php</file>
+            <file>tests/Feature/HeaderNotificationsQueriesTest.php</file>
             <file>tests/Feature/Stage3RatingAdmissionTest.php</file>
             <file>tests/Feature/Stage5RatingTest.php</file>
             <file>tests/Feature/RatingAdjustAccessTest.php</file>

@@ -154,4 +154,18 @@ class PlayerRatingPageTest extends PgsqlTestCase
         $this->getJson('/players/rating/count?direction=classic&city=' . $msk)->assertOk()->assertJson(['n' => 4]);
         $this->get('/players/rating?direction=beach')->assertOk()->assertSee('id="prf"', false);
     }
+
+    public function test_table_columns_wins_losses_percent_and_header_sort_links(): void
+    {
+        $msk = $this->city('Москва');
+        $this->rated(3.4, ['city_id' => $msk], 8); // 3 победы из 8 → 3–5 · 38%
+        $html = $this->withHeader('Accept-Language', 'ru')->get('/players/rating?direction=classic&city=0&sort=wins')->assertOk()->getContent();
+        $this->assertStringContainsString('3–5 · 38%', $html);
+        $this->assertStringContainsString('class="pr-w-bar"', $html);
+        $this->assertStringContainsString('pr-c-meet', $html);
+        // активная колонка: стрелка и ссылка на обратное направление; прочие колонки — desc
+        $this->assertMatchesRegularExpression('/pr-hcell is-sorted" href="[^"]*sort=wins[^"]*dir=asc[^"]*">Победы <i[^>]*>▼<\/i>/u', $html);
+        $this->assertMatchesRegularExpression('/pr-hcell" href="[^"]*sort=games[^"]*dir=desc/u', $html);
+        $this->assertStringContainsString('name="dir" value="desc"', $html);
+    }
 }

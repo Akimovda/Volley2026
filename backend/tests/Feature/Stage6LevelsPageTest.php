@@ -190,7 +190,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         // в блоке предварительных: по рейтингу (5.10 выше 3.30), без колонки мест и медалей
         $this->assertLessThan(strpos($prelim, 'Новичокодин'), strpos($prelim, 'Новичокчетыре'));
         $this->assertStringNotContainsString('pr-medal', $prelim, 'в предварительном блоке нет медалей');
-        $this->assertStringNotContainsString('pr-row--head', $prelim, 'и нет колонки мест');
+        $this->assertStringNotContainsString('<span class="pr-c-place"><span class="pr-medal', $prelim, 'и нет мест');
     }
 
     public function test_empty_direction_shows_empty_state_with_cta(): void

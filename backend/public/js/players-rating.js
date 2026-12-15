@@ -22,6 +22,14 @@
     backdrop && backdrop.addEventListener('click', closeSheet);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!picker.hidden) closePicker(); else closeSheet(); } });
 
+    // вкладки сортировки: затухание у правого края, пока есть что прокручивать
+    var tabs = document.querySelector('.pr-tabs'), wrap = tabs && tabs.parentNode;
+    if (tabs && wrap) {
+        var chk = function () { wrap.classList.toggle('is-end', tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 4); };
+        tabs.addEventListener('scroll', chk, { passive: true }); window.addEventListener('resize', chk); chk();
+        var on = tabs.querySelector('.is-on'); if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = Math.max(0, on.offsetLeft - 24);
+    }
+
     var sBtn = $('prSearchBtn'), sBox = $('prSearch');
     sBtn && sBtn.addEventListener('click', function () {
         var open = sBox.classList.toggle('is-open');

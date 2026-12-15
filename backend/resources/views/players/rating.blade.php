@@ -3,9 +3,14 @@
     $__q = request()->query();
     $__without = function (array $drop, array $add = []) use ($__q) { return route('players.rating', array_merge(collect($__q)->except(array_merge($drop, ['page', 'prelim_page']))->all(), $add)); };
     $__sortUrl = fn (string $s) => route('players.rating', array_merge(collect($__q)->except(['page', 'prelim_page'])->all(), ['sort' => $s, 'dir' => 'desc']));
+    $__colUrl = fn (string $s) => route('players.rating', array_merge(collect($__q)->except(['page', 'prelim_page'])->all(), ['sort' => $s, 'dir' => ($f['sort'] === $s && $f['dir'] === 'desc') ? 'asc' : 'desc']));
+    $__hcell = function (string $key, string $label) use ($f, $__colUrl, $isSeasonMode) {
+        if ($isSeasonMode && $key === 'meetings') return '<span class="pr-hcell">' . e($label) . '</span>';
+        $on = $f['sort'] === $key;
+        return '<a class="pr-hcell' . ($on ? ' is-sorted' : '') . '" href="' . e($__colUrl($key)) . '">' . e($label) . ($on ? ' <i aria-hidden="true">' . ($f['dir'] === 'asc' ? '▲' : '▼') . '</i>' : '') . '</a>';
+    };
     $__sorts = ['rating' => __('players.pr_sort_rating'), 'growth' => __('players.pr_sort_growth'), 'wins' => __('players.pr_sort_wins'), 'meetings' => __('players.pr_sort_meetings'), 'games' => __('players.pr_sort_games')];
     if ($isSeasonMode) unset($__sorts['meetings']);
-    $__extraKind = match ($f['sort']) { 'wins' => 'wins', 'meetings' => 'meetings', default => 'growth' };
     $__min = (int) config('rating.preliminary_min_matches', 5);
     $__schemeLabels = ['4x4' => '4×4', '4x2' => '4-2', '5x1' => '5-1', '5x1_libero' => __('players.pr_scheme_libero')];
     $__fmtRating = fn ($v) => number_format((float) $v, 2, '.', '');
@@ -44,6 +49,7 @@
 <form id="prf" method="GET" action="{{ route('players.rating') }}" data-count-url="{{ route('players.rating.count') }}" data-reset-url="{{ route('players.rating', ['direction' => $__dir, 'city' => 0]) }}">
     <input type="hidden" name="direction" value="{{ $__dir }}">
     <input type="hidden" name="sort" value="{{ $f['sort'] }}">
+    <input type="hidden" name="dir" value="{{ $f['dir'] }}">
 
     <div class="pr-layout">
         {{-- ───── Фильтры: нижняя шторка (телефон) / левая панель (широкий экран) ───── --}}
@@ -155,11 +161,11 @@
                 <button type="button" class="pr-chip pr-chip--muted" data-open-filter="period">{{ $seasonName ?: __('players.pr_period_all') }}</button>
             </div>
 
-            <div class="pr-tabs" role="tablist">
+            <div class="pr-tabs-wrap"><div class="pr-tabs" role="tablist">
                 @foreach($__sorts as $__k => $__l)
                 <a href="{{ $__sortUrl($__k) }}" class="pr-tab {{ $f['sort'] === $__k ? 'is-on' : '' }}" role="tab">{{ $__l }}</a>
                 @endforeach
-            </div>
+            </div></div>
 
             <div class="pr-meta">{{ $__ago($updatedAt) }}@if($__ago($updatedAt)) · @endif{{ trans_choice('players.pr_players', $total, ['n' => $total]) }}</div>
 
@@ -185,14 +191,15 @@
                 <p class="pr-hint">{{ __('players.rating_prelim_hint', ['n' => $__min]) }}</p>
             @endif
             <div class="pr-list" data-tab="{{ $f['sort'] }}">
-                @if($__ranked)
-                <div class="pr-row pr-row--head" aria-hidden="true">
+                <div class="pr-row pr-row--head">
                     <span class="pr-c-place">#</span><span class="pr-c-ava"></span><span class="pr-c-name">{{ __('players.pr_col_player') }}</span>
-                    <span class="pr-c-lvl">{{ __('players.pr_col_level') }}</span><span class="pr-c-rating">{{ __('players.pr_col_rating') }}</span>
-                    <span class="pr-c-extra">{{ ['growth' => __('players.pr_col_growth'), 'wins' => __('players.pr_sort_wins'), 'meetings' => __('players.pr_sort_meetings')][$__extraKind] }}</span>
-                    <span class="pr-c-games">{{ __('players.pr_col_games') }}</span>
+                    <span class="pr-c-lvl">{{ __('players.pr_col_level') }}</span>
+                    <span class="pr-c-rating">{!! $__hcell('rating', __('players.pr_col_rating')) !!}</span>
+                    <span class="pr-c-growth">{!! $__hcell('growth', __('players.pr_col_growth')) !!}</span>
+                    <span class="pr-c-games">{!! $__hcell('games', __('players.pr_col_games')) !!}</span>
+                    <span class="pr-c-meet">{!! $__hcell('meetings', __('players.pr_sort_meetings')) !!}</span>
+                    <span class="pr-c-wins">{!! $__hcell('wins', __('players.pr_sort_wins')) !!}</span>
                 </div>
-                @endif
                 @foreach($__rows as $__i => $__r)
                 @php
                     $__uid = (int) $__r->user_id;
@@ -208,7 +215,7 @@
                     $__d = \App\Services\RatingDeltaService::get($__uid, $dataDir);
                     $__growth = $__r->growth !== null ? (float) $__r->growth : null;
                     $__fmtSigned = fn ($v) => $v === null || abs($v) < 0.005 ? '—' : (($v > 0 ? '+' : '−') . number_format(abs($v), 2, '.', ''));
-                    $__extra = match ($__extraKind) { 'wins' => (string) (int) $__r->wins, 'meetings' => (string) (int) $__r->meetings, default => $__fmtSigned($__growth) };
+                    $__g = (int) $__r->games; $__w = (int) $__r->wins; $__l = max(0, $__g - $__w); $__pct = $__g > 0 ? (int) round($__w / $__g * 100) : 0;
                     $__tabval = match ($f['sort']) { 'growth' => $__fmtSigned($__growth), 'wins' => (string) (int) $__r->wins, 'meetings' => (string) (int) $__r->meetings, 'games' => (string) (int) $__r->games, default => '' };
                     $__prov = $__r->rating !== null && (!$__ranked || $__r->provisional);
                     $__ex = $seasonExtra[$__uid] ?? null;
@@ -219,10 +226,12 @@
                     <span class="pr-c-name"><b>{{ $__name }}</b><small>@if($__ex){{ $__ex['league'] ?: '' }}@if($__ex['league'] && $__ex['rounds']) · @endif{{ $__ex['rounds'] ? __('players.pr_rounds') . ' ' . $__ex['rounds'] : '' }}@else{{ $__r->city_name }}@endif</small></span>
                     <span class="pr-c-delta">@if($__d)<span class="{{ $__d['delta'] > 0 ? 'is-up' : 'is-down' }}">{{ $__d['delta'] > 0 ? '▲' : '▼' }}{{ number_format(abs($__d['delta']), 2, '.', '') }}</span>@endif</span>
                     <span class="pr-c-lvl"><i class="pr-dot" style="background:{{ $__lvColor }}"></i><em>{{ $__lvName }}</em></span>
-                    <span class="pr-c-rating {{ $__prov ? 'is-prov' : '' }}">@if($__r->rating !== null){{ $__prov ? '≈ ' : '' }}{{ $__fmtRating($__r->rating) }}@else—@endif</span>
+                    <span class="pr-c-rating {{ $__prov ? 'is-prov' : '' }}"><span>@if($__r->rating !== null){{ $__prov ? '≈ ' : '' }}{{ $__fmtRating($__r->rating) }}@else—@endif</span>@if($__d)<span class="pr-rd"><span class="{{ $__d['delta'] > 0 ? 'is-up' : 'is-down' }}">{{ $__d['delta'] > 0 ? '▲' : '▼' }}{{ number_format(abs($__d['delta']), 2, '.', '') }}</span></span>@endif</span>
                     @if($__tabval !== '')<span class="pr-tabval">{{ $__tabval }}</span>@endif
-                    <span class="pr-c-extra">{{ $__extra }}</span>
-                    <span class="pr-c-games">{{ (int) $__r->games }}</span>
+                    <span class="pr-c-growth">{{ $__fmtSigned($__growth) }}</span>
+                    <span class="pr-c-games">{{ $__g }}</span>
+                    <span class="pr-c-meet">{{ $isSeasonMode ? '—' : (int) $__r->meetings }}</span>
+                    <span class="pr-c-wins">@if($__g > 0){{ $__w }}–{{ $__l }} · {{ $__pct }}%<i class="pr-w-bar"><b style="width:{{ $__pct }}%"></b></i>@else—@endif</span>
                 </a>
                 @endforeach
             </div>
