@@ -103,4 +103,63 @@ class RatingModelV2Test extends TestCase
         $this->assertEqualsWithDelta((3.0 + 3.0 + 3.5) / 3, $q->compute($team), 0.006, 'v2: −0.50 каждой женщине, пока есть мужчина');
         $this->assertEqualsWithDelta(3.5, $q->compute([['rating' => 3.5, 'is_female' => true], ['rating' => 3.5, 'is_female' => true]]), 1e-9, 'без мужчин поправки нет');
     }
+
+    private function shiftFor(array $w, array $l, array $g): array
+    {
+        $svc = new TournamentOpenSkillService();
+        $m = new \ReflectionMethod($svc, 'womenAnyShift'); $m->setAccessible(true);
+        return $m->invoke($svc, $w, $l, $g);
+    }
+
+    public function test_f2_is_per_match_all_women_of_both_teams_when_any_man_on_court(): void
+    {
+        $g = [];
+        foreach (range(1, 6) as $i) $g[$i] = 'f';                       // 1–6: Ж
+        foreach ([7, 8] as $i) $g[$i] = 'm';                            // 7–8: М
+        foreach (range(9, 12) as $i) $g[$i] = 'f';                      // 9–12: Ж
+        foreach (range(13, 18) as $i) $g[$i] = 'f';                     // 13–18: Ж (отдельная команда)
+        foreach (range(19, 24) as $i) $g[$i] = 'm';                     // 19–24: М
+        foreach (range(25, 27) as $i) $g[$i] = 'm';
+        foreach (range(28, 30) as $i) $g[$i] = 'f';
+
+        // 6Ж vs 2М+4Ж: поправка ВСЕМ женщинам обеих команд (6 + 4)
+        $this->assertEqualsCanonicalizing(array_merge(range(1, 6), range(9, 12)), $this->shiftFor(range(1, 6), [7, 8, 9, 10, 11, 12], $g));
+        // 6Ж vs 6Ж и 6М vs 6М — без поправки
+        $this->assertSame([], $this->shiftFor(range(1, 6), range(13, 18), $g));
+        $this->assertSame([], $this->shiftFor(range(19, 24), [25, 26, 27, 7, 8, 100], $g + [100 => 'm']));
+        // 3М+3Ж vs 6М: поправка трём женщинам
+        $this->assertEqualsCanonicalizing([28, 29, 30], $this->shiftFor([25, 26, 27, 28, 29, 30], range(19, 24), $g));
+    }
+
+    public function test_f2_bench_6w_vs_2m4w_favorite_is_mixed_team_and_pure_matches_have_no_offset(): void
+    {
+        $g = []; foreach (range(1, 6) as $i) $g[$i] = 'f'; foreach ([7, 8] as $i) $g[$i] = 'm'; foreach (range(9, 12) as $i) $g[$i] = 'f';
+        $decl = ['classic' => []]; foreach (range(1, 12) as $u) $decl['classic'][$u][] = ['at' => 0, 'rating' => 3.0, 'source' => 'organizer'];
+        $run = function (array $A, array $B, array $g) use ($decl) {
+            $e = new BenchEngine(['v1' => true, 'v3' => true, 'f1' => true, 'f2' => true, 'f2_offset' => 0.5, 'reliability' => 0.0], $g, $decl);
+            $e->process(['id' => 1, 'ts' => 1000, 'dir' => 'classic', 'teamA' => $A, 'teamB' => $B, 'rosterA' => $A, 'rosterB' => $B,
+                'lineup_known' => true, 'weight' => 1.0, 'sets' => [[25, 20, 25]], 'winner' => 'A', 'kb' => false, 'evening' => null]);
+            return $e->rows[0]['pw'];   // вероятность победы победителя (A), по оценке силы до матча
+        };
+        $this->assertLessThan(0.5, $run(range(1, 6), [7, 8, 9, 10, 11, 12], $g), '6Ж слабее: фаворит 2М+4Ж');
+        $this->assertEqualsWithDelta(0.5, $run(range(1, 6), range(1, 6), $g), 1e-6);
+        $gm = array_fill(1, 12, 'm');
+        $this->assertEqualsWithDelta(0.5, $run(range(1, 6), range(7, 12), $gm), 1e-6, '6М vs 6М — без поправки');
+    }
+
+    public function test_p2_keeps_team_sum_and_gives_stronger_player_smaller_share_on_win(): void
+    {
+        $A = [1, 2, 3]; $B = [4, 5, 6]; $r = [1 => 4.5, 2 => 3.0, 3 => 2.0, 4 => 3.0, 5 => 3.0, 6 => 3.0];
+        $decl = ['classic' => []]; foreach ($r as $u => $x) $decl['classic'][$u][] = ['at' => 0, 'rating' => $x, 'source' => 'organizer'];
+        $run = function (array $ov) use ($A, $B, $decl) {
+            $e = new BenchEngine(["v1" => true, "v3" => true, "reliability" => 0.0] + $ov, array_fill(1, 6, 'm'), $decl);
+            $e->process(['id' => 1, 'ts' => 1000, 'dir' => 'classic', 'teamA' => $A, 'teamB' => $B, 'rosterA' => $A, 'rosterB' => $B,
+                'lineup_known' => true, 'weight' => 1.0, 'sets' => [[25, 18, 25], [25, 20, 25]], 'winner' => 'A', 'kb' => false, 'evening' => null]);
+            return array_map(fn ($u) => $e->players('classic')[$u]['mu'] - $e->toMu($decl['classic'][$u][0]['rating']), array_combine($A, $A));
+        };
+        $p0 = $run([]); $p2 = $run(['p2_k' => 0.3]);
+        $this->assertEqualsWithDelta(array_sum($p0), array_sum($p2), 1e-9, 'сумма сдвигов команды сохраняется');
+        $this->assertLessThan($p0[1], $p2[1], 'сильнейший при победе получает меньше');
+        $this->assertGreaterThan($p0[3], $p2[3], 'слабейший — больше');
+    }
 }

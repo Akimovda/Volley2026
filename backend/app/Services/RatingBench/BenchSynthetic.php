@@ -16,11 +16,25 @@ final class BenchSynthetic
     private function norm(): float { $u = max(1e-12, $this->rnd()); return sqrt(-2 * log($u)) * cos(2 * M_PI * $this->rnd()); }
     private function pick(array $a, int $n): array { $k = array_keys($a); shuffle($k); return array_map(fn ($i) => $a[$i], array_slice($k, 0, $n)); }
 
+    /**
+     * Истинная сила пары на пляже: mean — среднее; pull — сильный «тянет» (ближе к max); serve — подают в слабого (ближе к min).
+     * @param float[] $vals силы игроков (после поправки по полу)
+     */
+    public static function pairStrength(array $vals, string $model, float $theta = 0.6): float
+    {
+        $mean = array_sum($vals) / count($vals);
+        return match ($model) {
+            'pull' => $mean + $theta * (max($vals) - $mean),
+            'serve' => $mean + $theta * (min($vals) - $mean),
+            default => $mean,
+        };
+    }
+
     /** @return array{matches:array,genders:array,declared:array,truth:array,players:array} */
     public function generate(int $seed, array $o = []): array
     {
         $o += ['delta_f' => 0.6, 'kappa' => 0.9, 'weeks' => 78, 'n_classic' => 80, 'n_beach' => 80, 'women' => 0.38,
-            'unknown_lineup' => 0.20, 'kb' => true];
+            'unknown_lineup' => 0.20, 'kb' => true, 'beach_model' => 'mean'];
         mt_srand($seed);
         $base = 1780272000; // 2026-06-01 UTC
         $gender = []; $truth = ['classic' => [], 'beach' => []]; $declared = [];
@@ -41,10 +55,10 @@ final class BenchSynthetic
         }
         $matches = []; $mid = 0;
         $active = fn (string $d, int $day) => array_values(array_filter($ids[$d], fn ($u) => $join[$u] <= $day && $leave[$u] >= $day && $this->rnd() < 0.55));
-        $contrib = function (string $d, array $team) use ($truth, $gender, $o): float {
-            $hasMan = false; foreach ($team as $u) if ($gender[$u] === 'm') { $hasMan = true; break; }
-            $s = 0.0; foreach ($team as $u) $s += $truth[$d][$u] - (($gender[$u] === 'f' && $hasMan) ? $o['delta_f'] : 0.0);
-            return $s / count($team);
+        // истина: женщина слабее в матче, где на площадке есть мужчина (у любой из команд), независимо от своей команды
+        $contrib = function (string $d, array $team, bool $hasMan) use ($truth, $gender, $o): float {
+            $vals = []; foreach ($team as $u) $vals[] = $truth[$d][$u] - (($gender[$u] === 'f' && $hasMan) ? $o['delta_f'] : 0.0);
+            return $d === 'beach' ? self::pairStrength($vals, $o['beach_model']) : array_sum($vals) / count($vals);
         };
         $sim = function (float $pr, int $T): array {
             $a = 0; $b = 0;
@@ -55,8 +69,9 @@ final class BenchSynthetic
             $A = []; $B = []; foreach ($pool as $i => $u) { if ($i % 4 === 0 || $i % 4 === 3) { $A[] = $u; } else { $B[] = $u; } }
             return [$A, $B];
         };
-        $play = function (string $d, array $A, array $B, array $targets, int $ts, bool $kb, ?string $ev, bool $lineupKnown, array $extraA = [], array $extraB = []) use (&$matches, &$mid, $contrib, $sim, $o) {
-            $pr = 1 / (1 + exp(-$o['kappa'] * ($contrib($d, $A) - $contrib($d, $B))));
+        $play = function (string $d, array $A, array $B, array $targets, int $ts, bool $kb, ?string $ev, bool $lineupKnown, array $extraA = [], array $extraB = []) use (&$matches, &$mid, $contrib, $sim, $o, $gender) {
+            $hasMan = false; foreach (array_merge($A, $B) as $u) if ($gender[$u] === 'm') { $hasMan = true; break; }
+            $pr = 1 / (1 + exp(-$o['kappa'] * ($contrib($d, $A, $hasMan) - $contrib($d, $B, $hasMan))));
             $need = count($targets) === 1 ? 1 : 2; $wa = 0; $wb = 0; $sets = [];
             foreach ($targets as $i => $T) {
                 if ($wa === $need || $wb === $need) break;

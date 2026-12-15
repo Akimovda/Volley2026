@@ -133,11 +133,12 @@ final class BenchEngine
 
     // ───────────── сила команды в оценке матча ─────────────
     /** @return array<int,float> «эффективный» μ игроков стороны (надёжная сила, поправка по полу). */
-    private function effMus(string $dir, array $ids): array
+    private function effMus(string $dir, array $ids, bool $matchHasMan = false): array
     {
         $men = 0; $women = [];
         foreach ($ids as $u) { $g = $this->genders[$u] ?? null; if ($g === 'm') $men++; elseif ($g === 'f') $women[] = $u; }
-        if ($this->p['f2']) $shift = $men >= 1 ? $women : [];
+        // F2 — на уровне матча: мужчина есть у любой из команд → поправка всем женщинам обеих команд
+        if ($this->p['f2']) $shift = ($men >= 1 || $matchHasMan) ? $women : [];
         else $shift = ($men >= 1 && $women && count($women) <= $men) ? $women : [];
         $out = [];
         foreach ($ids as $u) {
@@ -186,7 +187,8 @@ final class BenchEngine
         }
         $this->snapshot($dir, $ts);
 
-        $eA = $this->effMus($dir, $A); $eB = $this->effMus($dir, $B);
+        $hasMan = false; foreach (array_merge($A, $B) as $u) if (($this->genders[$u] ?? null) === 'm') { $hasMan = true; break; }
+        $eA = $this->effMus($dir, $A, $hasMan); $eB = $this->effMus($dir, $B, $hasMan);
         $nA = count($A); $nB = count($B); $k = min($nA, $nB);
         $sA = $k / $nA; $sB = $k / $nB;
         $muA = array_sum($eA) * $sA; $muB = array_sum($eB) * $sB;
@@ -251,14 +253,36 @@ final class BenchEngine
                     $mult = max($this->p['mov_min'], min($this->p['mov_max'], 1.0 + $this->p['mov_k'] * $ac * $dW));
                 }
             }
+            $effAll = $eA + $eB;
+            $persOn = $this->p['p1'] && $dir === 'beach' && $share !== null && $this->p['v3'];
             foreach ([[$A, $un['win'], 1], [$B, !$un['win'], -1]] as [$team, $isWinner, $side]) {
+                $opp = $side === 1 ? $B : $A;
+                $oppMean = 0.0; foreach ($opp as $x) $oppMean += $effAll[$x]; $oppMean /= max(1, count($opp));
+                $dd = []; $sgd = [];
                 foreach ($team as $u) {
                     $s2 = $this->st[$dir][$u]['sigma'] ** 2;
                     $rf = $s2 / $c; $vf = ($s2 / $cSq) * $wv;
                     $newSig = sqrt(max($this->p['min_sigma'] ** 2, $s2 * (1 - $vf) + $this->p['tau'] ** 2));
                     $sgPart = $un['w'] * ($this->st[$dir][$u]['sigma'] - $newSig);
                     if ($this->p['v3'] && $share !== null) {
-                        $d = $un['w'] * $rf * $this->p['v3_gain'] * $side * $share;
+                        $shU = $share;
+                        if ($persOn) {   // P1: личное ожидание — свой рейтинг против средней силы соперников (доля с точки зрения A)
+                            $prI = 1.0 / (1.0 + exp(-$this->p['gamma'] * $this->p['b'] * ($effAll[$u] - $oppMean)));
+                            $prA = $side === 1 ? $prI : 1.0 - $prI;
+                            $num = 0.0; $exp = 0.0; $den = 0.0;
+                            foreach ($un['sets'] as [$a, $b, $T]) {
+                                $o = max(0.0, min(1.0, 0.5 + ($a - $b) / (2 * $T)));
+                                [, $em] = self::setStats($prA, (int) $T);
+                                $num += $T * $o; $exp += $T * (0.5 + $em); $den += $T;
+                            }
+                            $shU = ($num - $exp) / max(1, $den);
+                        }
+                        $d = $un['w'] * $rf * $this->p['v3_gain'] * $side * $shU;
+                        if ($this->p['boost_G'] !== null && $dir === 'beach' && $d > 0) {   // защита от бустинга
+                            $own = $this->toRating($effAll[$u]); $best = $own;
+                            foreach ($team as $x) if ($x !== $u) $best = max($best, $this->toRating($effAll[$x]));
+                            if ($best - $own >= $this->p['boost_G'] - 1e-9) $d *= $this->p['boost_m'];
+                        }
                         if (!$this->p['allow_winner_loss']) {
                             $dc = $isWinner ? max(0.0, $d) : ($this->p['loser_gain'] ? $d : min(0.0, $d));
                             if ($this->p['s_prop'] && abs($d) > 1e-12 && $dc !== $d) $sgPart = 0.0;
@@ -267,9 +291,21 @@ final class BenchEngine
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v * $mult;
                     }
-                    $dSg[$u] += $sgPart;
-                    $dMu[$u] += $d;
+                    $dd[$u] = $d; $sgd[$u] = $sgPart;
                 }
+                // P2 (классика): сумма сдвигов команды сохраняется, делится по разнице рейтинга игрока со средним команды:
+                // при росте команды сильнее получает меньшую долю, при падении — большую
+                if ($this->p['p2_k'] > 0 && $dir === 'classic' && count($team) > 1) {
+                    $T = array_sum($dd);
+                    if (abs($T) > 1e-12) {
+                        $rs = []; foreach ($team as $u) $rs[$u] = $this->toRating($effAll[$u]);
+                        $rm = array_sum($rs) / count($rs); $sg = $T > 0 ? 1.0 : -1.0;
+                        $tilt = []; $sum = 0.0;
+                        foreach ($team as $u) { $tilt[$u] = $dd[$u] * max($this->p['p2_floor'], 1.0 - $this->p['p2_k'] * $sg * ($rs[$u] - $rm)); $sum += $tilt[$u]; }
+                        if (abs($sum) > 1e-12) foreach ($team as $u) $dd[$u] = $tilt[$u] * $T / $sum;
+                    }
+                }
+                foreach ($team as $u) { $dSg[$u] += $sgd[$u]; $dMu[$u] += $dd[$u]; }
             }
         }
 

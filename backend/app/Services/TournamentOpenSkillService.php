@@ -300,7 +300,7 @@ class TournamentOpenSkillService
                 }
                 $v2 = RatingModel::v2();
                 $shift  = $v2
-                    ? array_merge($this->womenAnyShift($winnerIds, $genders), $this->womenAnyShift($loserIds, $genders))
+                    ? $this->womenAnyShift($winnerIds, $loserIds, $genders)
                     : array_merge($this->womenToShift($winnerIds, $genders), $this->womenToShift($loserIds, $genders));
                 $at     = ($match->scored_at ?? $match->created_at)->format('Y-m-d H:i:s');
 
@@ -622,11 +622,15 @@ class TournamentOpenSkillService
         ];
     }
 
-    /** Игры, где «минус уровень» заменён фиксированной поправкой (F2): женщины команды, в которой есть хотя бы один мужчина. */
-    private function womenAnyShift(array $ids, array $genders): array
+    /**
+     * F2 привязана к МАТЧУ: если на площадке (у любой из двух команд) есть хотя бы один мужчина — все женщины матча
+     * в обеих командах получают −gender_offset в оценке силы; матч без мужчин — без поправки.
+     */
+    private function womenAnyShift(array $winnerIds, array $loserIds, array $genders): array
     {
-        $men = count(array_filter($ids, fn ($id) => ($genders[$id] ?? null) === 'm'));
-        return $men >= 1 ? array_values(array_filter($ids, fn ($id) => ($genders[$id] ?? null) === 'f')) : [];
+        $all = array_merge($winnerIds, $loserIds);
+        $hasMan = count(array_filter($all, fn ($id) => ($genders[$id] ?? null) === 'm')) >= 1;
+        return $hasMan ? array_values(array_filter($all, fn ($id) => ($genders[$id] ?? null) === 'f')) : [];
     }
 
     /**
