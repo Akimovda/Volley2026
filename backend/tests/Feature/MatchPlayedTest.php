@@ -310,7 +310,7 @@ class MatchPlayedTest extends PgsqlTestCase
 
     public function test_auto_roster_known_full_weight_like_marked_and_no_ask(): void
     {
-        config(['rating.auto_known_lineup' => true]);
+        config(['rating.auto_known_lineup' => true, 'rating.model_v2' => true]);   // в расчёте рейтинга автосостав — только при v2
         $ev = $this->ev();
         [$ta, $ua] = $this->sixTeam($ev['event'], 6, true); [$tb, $ub] = $this->sixTeam($ev['event'], 6, true);
         $m = $this->match($ev, $ta, $tb);
@@ -334,6 +334,30 @@ class MatchPlayedTest extends PgsqlTestCase
         Artisan::call('matches:played-asks');
         $this->assertSame(0, DB::table('user_notifications')->where('type', 'match_played_ask')->count(), 'напоминание не шлём');
         $this->actingAs($ev['org'])->get("/events/{$ev['event']}/played")->assertOk()->assertSee('Состав известен (все 6)');
+    }
+
+    public function test_v0_rating_ignores_auto_roster_but_reminders_and_form_use_it(): void
+    {
+        config(['rating.auto_known_lineup' => true, 'rating.model_v2' => false]);
+        $ev = $this->ev();
+        [$ta, $ua] = $this->sixTeam($ev['event'], 6, true); [$tb] = $this->sixTeam($ev['event'], 6, true);
+        $mm = \App\Models\TournamentMatch::with('stage')->find($this->match($ev, $ta, $tb));
+        $this->assertTrue(MatchPlayedService::isKnown($mm), 'для напоминаний/формы состав известен');
+        app(TournamentOpenSkillService::class)->rebuildAll();
+        $mu0 = (float) \App\Services\RatingScale::toMu(3.0);
+        $v0 = $this->mu($ua[0]) - $mu0;
+        config(['rating.model_v2' => true]); PlayerCareerStats::query()->delete();
+        app(TournamentOpenSkillService::class)->rebuildAll();
+        $this->assertNotNull($this->mu($ua[0]));
+        // V0: вес ×0.5 как раньше (состав «неизвестен»); без флага v2 дельта вдвое меньше, чем при отметке всех
+        config(['rating.model_v2' => false, 'rating.auto_known_lineup' => false]);
+        $svc = new MatchPlayedService();
+        $svc->saveTeam($mm, $ta, collect($ua)->pluck('id')->all(), 1);
+        $svc->saveTeam($mm, $tb, \DB::table('event_team_members')->where('event_team_id', $tb)->pluck('user_id')->all(), 1);
+        PlayerCareerStats::query()->delete();
+        app(TournamentOpenSkillService::class)->rebuildAll();
+        $marked = $this->mu($ua[0]) - $mu0;
+        $this->assertEqualsWithDelta(2 * abs($v0), abs($marked), 0.05, 'V0 с автосоставом = вес ×0.5, как до правила');
     }
 
     public function test_roster_larger_than_format_still_pending_and_asks(): void

@@ -465,7 +465,8 @@ class TournamentOpenSkillService
                 }
             }
             // автосостав: в заявке команды не больше игроков, чем по формату (6 / 7 / 2…) — состав однозначен (все), как отмеченный организатором
-            if (config('rating.auto_known_lineup', true)) {
+            // только вместе с моделью v2 (решение 15.12: в боевом V0 автосостав в расчёте не применяем); напоминания и форма — всегда
+            if (config('rating.auto_known_lineup', true) && RatingModel::v2()) {
                 $this->fillAutoRoster($chunk, $out);
             }
         }
