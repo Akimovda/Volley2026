@@ -9108,43 +9108,14 @@ body.dark .played-item:has(input:checked) { border-color: #E7612F; background: r
 .pr-linkbtn, body.dark .pr-linkbtn { display: block; width: 100%; padding: 1.2rem 0; border: 0; border-bottom: .1rem solid rgba(0, 0, 0, .06); background: transparent; font: inherit; font-size: 1.5rem; font-weight: 600; color: #2967BA; text-align: left; cursor: pointer; }
 body.dark .pr-linkbtn { color: #FFB171; border-bottom-color: rgba(255, 255, 255, .08); }
 .pr-links--panel { display: none; }
-/* фильтр: нижняя шторка */
-.pr-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 1190; }
-.pr-backdrop[hidden] { display: none; }
-.pr-filter { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; max-height: 88vh; display: flex; flex-direction: column; background: #fff; border-radius: 2rem 2rem 0 0; box-shadow: 0 -1rem 3rem rgba(0, 0, 0, .25); transform: translateY(105%); transition: transform .25s ease; visibility: hidden; overflow: hidden; }
-.pr-filter.is-open { transform: translateY(0); visibility: visible; }
-.pr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem 1.6rem .4rem; }
-.pr-sheet-title { font-size: 1.8rem; font-weight: 700; }
-.pr-filter-body { flex: 1 1 auto; overflow-y: auto; padding: .4rem 1.6rem 1.2rem; -webkit-overflow-scrolling: touch; }
-.pr-fblock { margin: 1.4rem 0; }
-.pr-flabel { font-size: 1.3rem; font-weight: 700; opacity: .75; margin-bottom: .6rem; text-transform: uppercase; letter-spacing: .03em; }
-.pr-pick { width: 100%; min-height: 4.8rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1.4rem; border: .1rem solid rgba(0, 0, 0, .18); border-radius: 1.2rem; background: transparent; color: inherit; font-size: 1.5rem; cursor: pointer; text-align: left; }
-.pr-pick svg { width: 1.8rem; height: 1.8rem; opacity: .6; flex: 0 0 auto; }
-.pr-pick-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pr-select { width: 100%; height: 4.8rem; padding: 0 1.4rem; border: .1rem solid rgba(0, 0, 0, .18); border-radius: 1.2rem; background: transparent; color: inherit; font-size: 1.6rem; }
+/* выбор схемы/пола: пилюли */
 .pr-seg-group { display: flex; flex-wrap: wrap; gap: .6rem; }
 .pr-seg { position: relative; margin: 0 !important; cursor: pointer; }
 .pr-seg input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .pr-seg span { display: inline-flex; align-items: center; min-height: 4rem; padding: 0 1.4rem; border-radius: 10rem; border: .1rem solid rgba(0, 0, 0, .18); font-size: 1.4rem; }
 .pr-seg input:checked + span { background: rgba(41, 103, 186, .12); border-color: #2967BA; color: #2967BA; font-weight: 600; }
-.pr-check { display: flex; align-items: center; gap: 1rem; min-height: 4.4rem; margin: 0 !important; cursor: pointer; font-size: 1.5rem; }
-.pr-check input { width: 2.2rem; height: 2.2rem; margin: 0; flex: 0 0 auto; }
-.pr-filter-foot { display: flex; gap: 1rem; padding: 1.2rem 1.6rem calc(1.2rem + env(safe-area-inset-bottom)); border-top: .1rem solid rgba(0, 0, 0, .08); background: inherit; }
-.pr-btn { min-height: 4.8rem; padding: 0 2rem; border-radius: 1.2rem; font-size: 1.5rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; border: .1rem solid transparent; }
-.pr-btn--ghost { background: transparent; border-color: rgba(0, 0, 0, .2); color: inherit; }
-.pr-btn--main { flex: 1; background: #2967BA; color: #fff; }
-.pr-picker { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: inherit; padding-bottom: env(safe-area-inset-bottom); }
-.pr-picker[hidden] { display: none; }
-.pr-picker .pr-search-input { margin: .4rem 1.6rem 1rem; width: auto; }
-.pr-pick-list { flex: 1; overflow-y: auto; padding: 0 1.6rem 1.6rem; }
-.pr-pick-item { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 4.8rem; padding: 0 .4rem; border: 0; border-bottom: .1rem solid rgba(0, 0, 0, .07); background: transparent; color: inherit; font-size: 1.6rem; text-align: left; cursor: pointer; }
-.pr-pick-item.is-on { color: #2967BA; font-weight: 700; }
-.pr-pick-item small { opacity: .55; font-size: 1.2rem; margin-left: 1rem; }
-.pr-pick-none { padding: 2rem 0; opacity: .6; text-align: center; }
-body.pr-lock { overflow: hidden; }
 /* планшет от 640px: компактная таблица на всю ширину; шторка фильтра по центру */
 @media (min-width: 640px) {
-    .pr-filter { max-width: 64rem; left: 50%; right: auto; width: 100%; margin-left: -32rem; }
     .pr .pr-row { display: grid; grid-template-columns: 30px 36px minmax(0, 1fr) 98px 78px 82px 50px 88px; gap: 0 6px; min-height: 56px; padding: 4px 6px; }
     .pr .pr-row.pr-row--head { display: grid; min-height: 36px; font-size: 12px; opacity: .75; text-transform: uppercase; letter-spacing: .03em; border-bottom-width: .2rem; }
     .pr-c-place { flex: none; } .pr-c-ava { flex: none; }
@@ -9171,10 +9142,10 @@ body.pr-lock { overflow: hidden; }
     .pr { padding: 2rem; }
     .pr-layout { display: grid; grid-template-columns: minmax(18rem, 28rem) minmax(0, 1fr); gap: 2.4rem; align-items: start; }
     .pr-main { max-width: none; margin: 0; }
-    .pr-backdrop, .pr-sheet-head .pr-icon-btn, .pr-filter-btn, #prSearchBtn { display: none !important; }
-    .pr-filter { position: sticky; top: 9rem; left: auto; right: auto; bottom: auto; width: auto; margin: 0; max-width: none; max-height: calc(100vh - 11rem); transform: none; visibility: visible; transition: none; border-radius: 1.4rem; box-shadow: none; background: transparent; border: .1rem solid rgba(0, 0, 0, .1); }
+    .pr-filter-btn, #prSearchBtn { display: none !important; }
+    .pr-fhost { display: block !important; position: static; border: .1rem solid rgba(0, 0, 0, .1); border-radius: 1.4rem; padding: 1.6rem; }
+    .pr-fhost .title-h { font-size: 1.8rem; margin-bottom: 1rem; }
     .pr-links--panel { display: flex; } .pr-links--page { display: none; }
-    .pr-picker { background: #fff; border-radius: 1.4rem; }
     .pr-search { display: block; }
     .pr .pr-row { grid-template-columns: 44px 40px minmax(0, 1fr) 150px 84px 82px 56px 70px 124px; gap: 0 12px; min-height: 64px; padding: 6px 8px; }
     .pr .pr-row.pr-row--head { min-height: 40px; }
@@ -9191,7 +9162,6 @@ body.pr-lock { overflow: hidden; }
     .pr-row--head .pr-c-lvl, .pr-row--head .pr-c-place, .pr-row--head .pr-c-name { font-size: 12px; }
     .pr-me { position: static; margin-top: 1.6rem; box-shadow: none; }
     .pr-me-name { font-size: 15px; } .pr-me-rating { font-size: 18px; }
-    .pr-flabel { font-size: 1.2rem; }
 }
 /* подсветка отсортированной колонки (таблица) */
 @media (min-width: 640px) {
@@ -9210,7 +9180,7 @@ body.dark .pr-tabs-wrap::after { background: linear-gradient(to right, rgba(34, 
 @media (min-width: 1024px) { .is-app .pr-me { padding-left: 1.2rem; } }
 /* тёмная тема */
 body.dark .pr-icon-btn, body.dark .pr-dirseg, body.dark .pr-chip--muted { background: rgba(255, 255, 255, .08); }
-body.dark .pr-dirseg a.is-on, body.dark .pr-btn--main, body.dark .pr-badge { background: #E7612F; }
+body.dark .pr-dirseg a.is-on, body.dark .pr-badge { background: #E7612F; }
 body.dark .pr-chip { background: rgba(231, 97, 47, .16); color: #FFB171; }
 body.dark .pr-chip--add { background: transparent; border-color: rgba(231, 97, 47, .6); }
 body.dark .pr-tabs { border-bottom-color: rgba(255, 255, 255, .08); }
@@ -9220,19 +9190,32 @@ body.dark .pr .pr-row { border-bottom-color: rgba(255, 255, 255, .08); }
 body.dark .pr-row:not(.pr-row--head):active { background: rgba(231, 97, 47, .1); }
 body.dark .pr-ini { background: rgba(231, 97, 47, .2); color: #FFB171; }
 body.dark .pr-dot { box-shadow: inset 0 0 0 .1rem rgba(255, 255, 255, .25); }
-body.dark .pr-search-input, body.dark .pr-pick, body.dark .pr-select, body.dark .pr-seg span, body.dark .pr-btn--ghost { border-color: rgba(255, 255, 255, .22); }
+body.dark .pr-search-input, body.dark .pr-seg span { border-color: rgba(255, 255, 255, .22); }
 body.dark .pr-select option { background: #222333; }
 body.dark .pr-seg input:checked + span { background: rgba(231, 97, 47, .16); border-color: #E7612F; color: #FFB171; }
-body.dark .pr-filter { background: #222333; }
-body.dark .pr-filter-foot { border-top-color: rgba(255, 255, 255, .1); }
-body.dark .pr-pick-item { border-bottom-color: rgba(255, 255, 255, .08); }
-body.dark .pr-pick-item.is-on { color: #FFB171; }
 body.dark .pr-me { background: #222333; border-color: rgba(231, 97, 47, .5); }
 body.dark .pr-links a { color: #FFB171; border-bottom-color: rgba(255, 255, 255, .08); }
 body.dark .pr-links { border-top-color: rgba(255, 255, 255, .08); }
-@media (min-width: 1024px) { body.dark .pr-filter { background: transparent; border-color: rgba(255, 255, 255, .12); } body.dark .pr-picker { background: #222333; } }
-/* «Рейтинг игроков»: подписи ползунка в панели фильтров — не мельче 12px */
-.pr-filter .rs-names { font-size: max(1.35rem, 13px); }
-.pr-filter .rs-fine-btn, .pr-filter .rs-clear, .pr-filter .rs-ticks { font-size: max(1.2rem, 12px); }
-.pr-filter .rs-ticks { height: 1.8rem; }
-.pr-filter .rs-pw .rs-pill { font-size: max(1.2rem, 12px); }
+@media (min-width: 1024px) { body.dark .pr-fhost { border-color: rgba(255, 255, 255, .12); } }
+/* «Рейтинг игроков»: окно/панель фильтра (fancybox inline, как на /events) */
+.pr-fmodal .rs-names { font-size: max(1.35rem, 13px); }
+.pr-fmodal .rs-fine-btn, .pr-fmodal .rs-clear, .pr-fmodal .rs-ticks { font-size: max(1.2rem, 12px); }
+.pr-fmodal .rs-ticks { height: 1.8rem; }
+.pr-fmodal .rs-pw .rs-pill { font-size: max(1.2rem, 12px); }
+.pr-fmodal { min-width: 0; }
+.pr-fmodal .form { max-width: 100%; }
+.pr-fmodal .pr-hint { margin: .6rem 0 0; }
+.pr-fmodal .pr-seg-group { display: flex; flex-wrap: wrap; gap: .6rem; }
+.pr-fmodal .checkbox-item { margin: .6rem 0; }
+.pr-fmodal .pr-actions { margin-top: 1rem; }
+/* iOS зумит страницу при фокусе в поле со шрифтом < 16px — в фильтре и поиске поля не мельче 16px (zoom не запрещаем) */
+.pr-fmodal input, .pr-fmodal select, .pr-fmodal textarea, .pr-fmodal .fgx-search input, .pr-search-input, .pr-fmodal .vp-rr-input { font-size: 16px !important; }
+.pr-fmodal .fgx-btn, .pr-fmodal .form-select { font-size: 16px; }
+/* окно фильтра: не шире экрана, в приложении — отступ снизу под круглую кнопку «назад» и safe-area */
+.fancybox-container.pr-filter-fancybox .fancybox-content { max-width: min(48rem, calc(100vw - 2rem)); box-sizing: border-box; overflow: visible; }
+.fancybox-container.pr-filter-fancybox .fancybox-slide { overflow-x: hidden; padding-top: 76px; } /* липкая шапка сайта перекрывает верх окна — как у /events, окно начинается под ней */
+.is-app .fancybox-container.pr-filter-fancybox .fancybox-content { margin-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.pr-fmodal .fgx-list { max-height: 28rem; }
+
+/* кастомный select уже нарисован обёрткой — родной не дублируем (на широком экране он оставался виден рядом) */
+.pr-fmodal .form-select-wrapper + select.form-select { display: none; }

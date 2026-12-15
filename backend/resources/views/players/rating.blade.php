@@ -52,87 +52,78 @@
     <input type="hidden" name="dir" value="{{ $f['dir'] }}">
 
     <div class="pr-layout">
-        {{-- ───── Фильтры: нижняя шторка (телефон) / левая панель (широкий экран) ───── --}}
-        <div class="pr-backdrop" id="prBackdrop" hidden></div>
-        <aside class="pr-filter" id="prFilter" aria-label="{{ __('players.pr_filter') }}">
-            <div class="pr-sheet-head">
-                <div class="pr-sheet-title">{{ __('players.pr_filter') }}</div>
-                <button type="button" class="pr-icon-btn" id="prFilterClose" aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-            </div>
-            <div class="pr-filter-body">
-                <div class="pr-fblock">
-                    <div class="pr-flabel">{{ __('players.pr_f_rating') }}</div>
-                    <x-rating-slider min-name="rmin" max-name="rmax" :min="$f['rmin']" :max="$f['rmax']" :ctx="['scope' => $levelScope]" id="prRs" />
-                </div>
+        {{-- ───── Фильтр: всплывающее окно fancybox inline (как #eventsFilterModal на /events); от 1024px — тот же блок слева в панели ───── --}}
+        <aside class="pr-fhost" id="prFilter" style="display:none" aria-label="{{ __('players.pr_filter') }}">
+            <div class="pr-fmodal">
+                <h2 class="title-h -mt-05">{{ __('players.pr_filter') }}</h2>
+                <div class="form" style="overflow: visible">
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_rating') }}</label>
+                            <x-rating-slider min-name="rmin" max-name="rmax" :min="$f['rmin']" :max="$f['rmax']" :ctx="['scope' => $levelScope]" id="prRs" />
+                        </div>
 
-                <div class="pr-fblock">
-                    <div class="pr-flabel">{{ __('players.pr_f_city') }}</div>
-                    <input type="hidden" name="city" id="prCityVal" value="{{ $f['city'] ?? 0 }}">
-                    <button type="button" class="pr-pick" data-pick="city"><span class="pr-pick-val" id="prCityLbl">{{ $selectedCity['name'] ?? __('players.pr_f_any_city') }}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-                </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_city') }}</label>
+                            <div class="fgx-dd" data-pr-dd="city"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+                            <input type="hidden" name="city" id="prCityVal" value="{{ $f['city'] ?? 0 }}">
+                        </div>
 
-                <div class="pr-fblock">
-                    <div class="pr-flabel">{{ __('players.pr_f_school') }}</div>
-                    <input type="hidden" name="school" id="prSchoolVal" value="{{ $f['school'] ?? '' }}">
-                    <button type="button" class="pr-pick" data-pick="school"><span class="pr-pick-val" id="prSchoolLbl">{{ $selectedSchool['name'] ?? __('players.pr_f_any_school') }}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-                    <div class="pr-hint">{{ __('players.pr_school_hint', ['m' => (int) config('rating.school_activity_months', 6)]) }}</div>
-                </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_school') }}</label>
+                            <div class="fgx-dd" data-pr-dd="school"><button type="button" class="fgx-btn" aria-haspopup="listbox" aria-expanded="false"></button><div class="fgx-list" role="listbox" hidden></div></div>
+                            <input type="hidden" name="school" id="prSchoolVal" value="{{ $f['school'] ?? '' }}">
+                            <div class="pr-hint">{{ __('players.pr_school_hint', ['m' => (int) config('rating.school_activity_months', 6)]) }}</div>
+                        </div>
 
-                <div class="pr-fblock">
-                    <div class="pr-flabel">{{ __('players.pr_f_period') }}</div>
-                    <select name="season_id" class="pr-select" id="prSeason">
-                        <option value="">{{ __('players.pr_period_all') }}</option>
-                        @foreach($seasons as $s)<option value="{{ $s->id }}" @selected($f['season_id'] == $s->id)>{{ $s->name }}</option>@endforeach
-                    </select>
-                </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_period') }}</label>
+                            <select name="season_id" class="form-select" id="prSeason">
+                                <option value="">{{ __('players.pr_period_all') }}</option>
+                                @foreach($seasons as $s)<option value="{{ $s->id }}" @selected($f['season_id'] == $s->id)>{{ $s->name }}</option>@endforeach
+                            </select>
+                        </div>
 
-                @if($__dir === 'classic' && !$isSeasonMode)
-                <div class="pr-fblock">
-                    <div class="pr-flabel">{{ __('players.pr_f_scheme') }}</div>
-                    <div class="pr-seg-group">
-                        <label class="pr-seg"><input type="radio" name="scheme" value="" @checked($f['scheme'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
-                        @foreach($__schemeLabels as $__k => $__l)
-                        <label class="pr-seg"><input type="radio" name="scheme" value="{{ $__k }}" @checked($f['scheme'] === $__k)><span>{{ $__l }}</span></label>
-                        @endforeach
+                        @if($__dir === 'classic' && !$isSeasonMode)
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_scheme') }}</label>
+                            <div class="pr-seg-group">
+                                <label class="pr-seg"><input type="radio" name="scheme" value="" @checked($f['scheme'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
+                                @foreach($__schemeLabels as $__k => $__l)
+                                <label class="pr-seg"><input type="radio" name="scheme" value="{{ $__k }}" @checked($f['scheme'] === $__k)><span>{{ $__l }}</span></label>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endif
+
+                        <div class="col-12">
+                            <label class="form-label mb-1">{{ __('players.pr_f_gender') }}</label>
+                            <div class="pr-seg-group">
+                                <label class="pr-seg"><input type="radio" name="gender" value="" @checked($f['gender'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
+                                <label class="pr-seg"><input type="radio" name="gender" value="m" @checked($f['gender'] === 'm')><span>{{ __('players.pr_f_men') }}</span></label>
+                                <label class="pr-seg"><input type="radio" name="gender" value="f" @checked($f['gender'] === 'f')><span>{{ __('players.pr_f_women') }}</span></label>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            @if($__viewer)
+                            <label class="checkbox-item"><input type="checkbox" name="partners" value="1" @checked($f['partners'])><div class="custom-checkbox"></div><span>{{ __('players.pr_f_partners') }}</span></label>
+                            @endif
+                            <label class="checkbox-item"><input type="checkbox" name="confirmed" value="1" @checked($f['confirmed'])><div class="custom-checkbox"></div><span>{{ __('players.pr_f_confirmed') }}</span></label>
+                        </div>
+
+                        <div class="col-12 fgx-actions pr-actions">
+                            <a href="{{ route('players.rating', ['direction' => $__dir, 'city' => 0]) }}" class="btn btn-outline" id="prReset">{{ __('players.pr_reset') }}</a>
+                            <button type="submit" form="prf" class="btn" id="prShow" data-tpl="{{ __('players.pr_show', ['n' => ':n']) }}">{{ __('players.pr_show', ['n' => $total]) }}</button>
+                        </div>
+
+                        <div class="col-12 pr-links pr-links--panel">
+                            <a href="{{ route('players.teams') }}">{{ __('players.teams_title') }}</a>
+                            <x-rating-info-button :label="true" :plain="true" class="pr-linkbtn" />
+                            <a href="{{ route('level_players') }}">{{ __('levelinfo.to_levels') }}</a>
+                        </div>
                     </div>
                 </div>
-                @endif
-
-                <div class="pr-fblock">
-                    <div class="pr-flabel">{{ __('players.pr_f_gender') }}</div>
-                    <div class="pr-seg-group">
-                        <label class="pr-seg"><input type="radio" name="gender" value="" @checked($f['gender'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
-                        <label class="pr-seg"><input type="radio" name="gender" value="m" @checked($f['gender'] === 'm')><span>{{ __('players.pr_f_men') }}</span></label>
-                        <label class="pr-seg"><input type="radio" name="gender" value="f" @checked($f['gender'] === 'f')><span>{{ __('players.pr_f_women') }}</span></label>
-                    </div>
-                </div>
-
-                <div class="pr-fblock pr-checks">
-                    @if($__viewer)
-                    <label class="pr-check"><input type="checkbox" name="partners" value="1" @checked($f['partners'])><span>{{ __('players.pr_f_partners') }}</span></label>
-                    @endif
-                    <label class="pr-check"><input type="checkbox" name="confirmed" value="1" @checked($f['confirmed'])><span>{{ __('players.pr_f_confirmed') }}</span></label>
-                </div>
-
-                <div class="pr-links pr-links--panel">
-                    <a href="{{ route('players.teams') }}">{{ __('players.teams_title') }}</a>
-                    <x-rating-info-button :label="true" :plain="true" class="pr-linkbtn" />
-                    <a href="{{ route('level_players') }}">{{ __('levelinfo.to_levels') }}</a>
-                </div>
-            </div>
-            <div class="pr-filter-foot">
-                <a href="{{ route('players.rating', ['direction' => $__dir, 'city' => 0]) }}" class="pr-btn pr-btn--ghost" id="prReset">{{ __('players.pr_reset') }}</a>
-                <button type="submit" class="pr-btn pr-btn--main" id="prShow" data-tpl="{{ __('players.pr_show', ['n' => ':n']) }}">{{ __('players.pr_show', ['n' => $total]) }}</button>
-            </div>
-
-            {{-- выбор города / школы: полноэкранный список с поиском --}}
-            <div class="pr-picker" id="prPicker" hidden>
-                <div class="pr-sheet-head">
-                    <button type="button" class="pr-icon-btn" id="prPickBack" aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
-                    <div class="pr-sheet-title" id="prPickTitle"></div>
-                </div>
-                <input type="search" class="pr-search-input" id="prPickSearch" placeholder="{{ __('players.pr_pick_search') }}" autocomplete="off">
-                <div class="pr-pick-list" id="prPickList" data-none="{{ __('players.pr_pick_none') }}"></div>
             </div>
         </aside>
 
@@ -262,7 +253,8 @@
 </form>
 @php
     $__pickData = ['city' => ['title' => __('players.pr_pick_city'), 'any' => __('players.pr_f_any_city'), 'val' => (int) ($f['city'] ?? 0), 'items' => $cities],
-                   'school' => ['title' => __('players.pr_pick_school'), 'any' => __('players.pr_f_any_school'), 'val' => (int) ($f['school'] ?? 0), 'items' => $schools]];
+                   'school' => ['title' => __('players.pr_pick_school'), 'any' => __('players.pr_f_any_school'), 'val' => (int) ($f['school'] ?? 0), 'items' => $schools],
+                   'i18n' => ['search' => __('players.pr_pick_search'), 'empty' => __('players.pr_pick_none')]];
 @endphp
 <script type="application/json" id="prPickData">@json($__pickData)</script>
 </div>
