@@ -132,7 +132,7 @@ class CashPaymentTrackingService
                         'cash_ban_deadline_at' => null,
                         'cash_banned_at'       => null,
                     ]);
-                    $this->liftOrganizerBan($userId, (int) $event->organizer_id);
+                    $this->liftOrganizerBan($userId, (int) $event->organizer_id, (int) $payment->id);
                 } else {
                     // Откат из paid в pending — организатор поправил ошибочную отметку.
                     $wasPaid = $payment->isPaid();
@@ -235,10 +235,34 @@ class CashPaymentTrackingService
 
     /**
      * Снять активный организаторский бан пользователя (если есть) — вызывается
-     * при отметке "оплатил".
+     * при отметке "оплатил". Бан организатора один на игрока, а долги по наличным —
+     * по мероприятиям: пока у этого организатора остаётся другой неоплаченный наличный
+     * платёж с истёкшим дедлайном или выставленным баном, бан не снимаем.
      */
-    private function liftOrganizerBan(int $userId, int $organizerId): void
+    private function liftOrganizerBan(int $userId, int $organizerId, int $paidPaymentId): void
     {
+        $hasOtherDebt = Payment::where('user_id', $userId)
+            ->where('organizer_id', $organizerId)
+            ->where('method', 'cash')
+            ->where('status', 'pending')
+            ->where('id', '!=', $paidPaymentId)
+            ->where(function ($q) {
+                $q->whereNotNull('cash_banned_at')
+                    ->orWhere(function ($qq) {
+                        $qq->whereNotNull('cash_ban_deadline_at')->where('cash_ban_deadline_at', '<=', now());
+                    });
+            })
+            // отменённая запись долгом не считается (как и в payments:ban-unpaid-cash)
+            ->whereHas('registration', function ($q) {
+                $q->whereRaw('(is_cancelled IS NULL OR is_cancelled = false)')
+                    ->where('status', '!=', 'cancelled');
+            })
+            ->exists();
+
+        if ($hasOtherDebt) {
+            return;
+        }
+
         UserRestriction::where('user_id', $userId)
             ->where('scope', 'organizer')
             ->where('organizer_id', $organizerId)
