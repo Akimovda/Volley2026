@@ -760,7 +760,7 @@
 									<span class="menu-text"><x-ico name="medal" /> {{ __('ui.nav_levels') }}</span>
 								</a>
 								<a href="{{ route('players.rating') }}" class="menu-item">
-									<span class="menu-text"><x-ico name="star" /> {{ __('players.rating') }}</span>
+									<span class="menu-text"><x-ico name="star" /> {{ __('players.rating_title') }}</span>
 								</a>
 								<a href="{{ route('players.teams') }}" class="menu-item">
 									<span class="menu-text"><x-ico name="link" /> {{ __('players.teams_title') }}</span>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlayerCareerStats;
+use App\Services\PlayerRatingListService;
 use App\Models\PlayerPairStats;
 use App\Models\PlayerRatingHistory;
 use App\Models\TournamentSeason;
@@ -13,55 +14,72 @@ use Illuminate\Support\Facades\DB;
 class PlayerRatingController extends Controller
 {
     /**
-     * GET /players/rating — таблица рейтинга игроков.
+     * GET /players/rating — «Рейтинг игроков»: список с фильтрами (город, школа, рейтинг, период, схема, пол, партнёры, подтверждённый).
+     * Все фильтры — в адресе (GET). Место считается внутри отфильтрованной выборки.
      */
-    public function index(Request $request)
+    public function index(Request $request, PlayerRatingListService $svc)
     {
-        $direction = in_array($request->input('direction'), ['classic', 'beach'], true) ? $request->input('direction') : 'beach';
-        $sort      = $request->input('sort', 'rating');
-        $dir       = $request->input('dir', 'desc');
-        $search    = $request->input('search');
-        $seasonId  = $request->input('season_id');
-        $perPage   = 30;
+        $viewer = $request->user();
+        $f = PlayerRatingListService::filters($request, $viewer);
+        $perPage = 50;
 
-        $seasons = TournamentSeason::where('status', '!=', 'draft')
-            ->orderByDesc('starts_at')
-            ->get(['id', 'name', 'direction', 'status']);
-
-        if ($seasonId) {
-            $seasonDir = $seasons->firstWhere('id', (int) $seasonId)?->direction;
-            $seasonDir = in_array($seasonDir, ['classic', 'beach'], true) ? $seasonDir : 'classic';
-            $players = $this->seasonRating($seasonId, $sort, $dir, $search, $perPage, $seasonDir);
-            $isSeasonMode = true;
-            $seasonDirection = $seasonDir;
-        } else {
-            $seasonDirection = null;
-            $players = $this->careerRating($direction, $sort, $dir, $search, $perPage);
-            $prelim = $this->preliminaryRating($direction, $search, $perPage);
-            $isSeasonMode = false;
+        $seasons = TournamentSeason::where('status', '!=', 'draft')->orderByDesc('starts_at')->get(['id', 'name', 'direction', 'status']);
+        if ($f['season_id'] && !$seasons->contains('id', $f['season_id'])) {
+            $f['season_id'] = null;
         }
-        $prelim ??= null;
+        $isSeasonMode = (bool) $f['season_id'];
+        $seasonDirection = $isSeasonMode ? PlayerRatingListService::seasonDirection($f['season_id']) : null;
+        $dataDir = $seasonDirection ?: $f['direction'];
+        if ($isSeasonMode) $f['direction'] = $seasonDirection;
 
-        // изменение рейтинга за последнее мероприятие (<x-rating-delta>) — одним запросом на страницу
+        $page = max(1, (int) $request->input('page', 1));
+        $players = $svc->page($f, 'main', $perPage, $page);
+        $prelim = null;
         if (!$isSeasonMode) {
-            \App\Services\RatingDeltaService::preload($players->pluck('user_id')->merge($prelim->pluck('user_id'))->all(), [$direction]);
+            $prelim = $svc->page($f, 'prelim', $perPage, max(1, (int) $request->input('prelim_page', 1)), 'prelim_page');
         }
-        $allRows = $players->getCollection()->merge($prelim?->getCollection() ?? collect());
+        // город по умолчанию (из профиля) не должен оставлять пустую страницу: если по нему никого нет — показываем всех
+        if ($f['city_default'] && $players->total() === 0 && ($prelim?->total() ?? 0) === 0) {
+            $f['city'] = null; $f['city_default'] = false;
+            $players = $svc->page($f, 'main', $perPage, $page);
+            if (!$isSeasonMode) $prelim = $svc->page($f, 'prelim', $perPage, 1, 'prelim_page');
+        }
 
-        // Турниры игроков для всплывающего окна в колонке «Игры»
-        $gamesData = app(\App\Services\PlayerTournamentListService::class)->forPlayers(
-            $allRows->pluck('user_id')->map(fn ($v) => (int) $v)->all(),
-            (string) $direction,
-            $isSeasonMode ? (int) $seasonId : null
-        );
+        $rows = $players->getCollection()->merge($prelim?->getCollection() ?? collect());
+        $ids = $rows->pluck('user_id')->map(fn ($v) => (int) $v)->all();
+        \App\Services\RatingDeltaService::preload($ids, [$dataDir]);
+        $ratingUsers = \App\Models\User::whereIn('id', $ids)->with('media')->get()->keyBy('id');
+        $seasonExtra = [];
+        if ($isSeasonMode && $ids) {
+            foreach (TournamentSeasonStats::where('season_id', $f['season_id'])->whereIn('user_id', $ids)->with('league')->get() as $st) {
+                $seasonExtra[(int) $st->user_id] = ['league' => $st->league?->name, 'rounds' => (int) $st->rounds_played];
+            }
+        }
 
-        // Аватары игроков (в шапке всплывающего окна): один запрос + eager load media
-        $ratingUsers = \App\Models\User::whereIn('id', $allRows->pluck('user_id')->all())->with('media')->get()->keyBy('id');
+        $viewerRow = $svc->viewerRow($f, $viewer);
+        $cities = $svc->cityOptions($dataDir);
+        $schools = $svc->schoolOptions($dataDir, $f['city']);
+        $levelScope = level_terminology_scope_for_city($viewer?->city_id ? \App\Models\City::find($viewer->city_id) : null);
+        $total = $players->total() + ($prelim?->total() ?? 0);
+        $updatedAt = $svc->updatedAt($dataDir);
+        $activeFilters = PlayerRatingListService::activeCount($f);
+        $selectedCity = collect($cities)->firstWhere('id', $f['city']);
+        $selectedSchool = collect($schools)->firstWhere('id', $f['school']);
+        $seasonName = $isSeasonMode ? $seasons->firstWhere('id', $f['season_id'])?->name : null;
 
         return view('players.rating', compact(
-            'players', 'prelim', 'gamesData', 'ratingUsers', 'direction', 'sort', 'dir', 'search',
-            'seasons', 'seasonId', 'isSeasonMode', 'seasonDirection'
+            'f', 'players', 'prelim', 'ratingUsers', 'seasons', 'isSeasonMode', 'seasonDirection', 'dataDir', 'seasonExtra', 'viewerRow',
+            'cities', 'schools', 'levelScope', 'total', 'updatedAt', 'activeFilters', 'selectedCity', 'selectedSchool', 'seasonName'
         ));
+    }
+
+    /** GET /players/rating/count — «Показать N игроков» для шторки фильтра (те же параметры, что у страницы). */
+    public function count(Request $request, PlayerRatingListService $svc)
+    {
+        $f = PlayerRatingListService::filters($request, $request->user());
+        if ($f['season_id']) $f['direction'] = PlayerRatingListService::seasonDirection($f['season_id']) ?: $f['direction'];
+
+        return response()->json(['n' => $svc->count($f)['total']]);
     }
 
     /**
@@ -247,85 +265,5 @@ class PlayerRatingController extends Controller
         return view('players.teams', compact(
             'pairs', 'pairUsers', 'teamRosters', 'captainAvatars', 'gamesData', 'direction', 'sort', 'scheme', 'availableSchemes', 'search'
         ));
-    }
-
-    // ---------------------------------------------------------------
-
-    private function careerRating(string $direction, string $sort, string $dir, ?string $search, int $perPage)
-    {
-        $query = PlayerCareerStats::query()
-            ->join('users', 'users.id', '=', 'player_career_stats.user_id')
-            ->where('player_career_stats.direction', $direction)
-            ->where('users.is_placeholder', false) // пустышки не показываем в публичных рейтингах
-            ->where('player_career_stats.total_matches', '>', 0)
-            // в таблице с местами — только игроки с 5+ учтёнными матчами в направлении (rating.preliminary_min_matches);
-            // остальные — отдельным блоком (preliminaryRating), без мест и медалей
-            ->where("users.{$direction}_rating_games", '>=', (int) config('rating.preliminary_min_matches', 5))
-            ->selectRaw("player_career_stats.*, users.first_name, users.last_name, users.city_id,
-                users.{$direction}_rating as player_rating, users.{$direction}_rating_provisional as player_provisional");
-
-        if ($search) {
-            $query->where(fn($q) => $q
-                ->whereRaw(\App\Support\NameSearch::ilike('users.first_name'), [\App\Support\NameSearch::text("%$search%")])
-                ->orWhereRaw(\App\Support\NameSearch::ilike('users.last_name'), [\App\Support\NameSearch::text("%$search%")]));
-        }
-
-        $dir = $dir === 'asc' ? 'asc' : 'desc';
-        match ($sort) {
-            'wins'    => $query->orderBy('total_wins', $dir),
-            'games'   => $query->orderBy('total_matches', $dir),
-            'meetings'=> $query->orderBy('unique_opponents', $dir),
-            default   => $query->orderByRaw("users.{$direction}_rating {$dir} NULLS LAST")->orderByDesc('mu'), // рейтинг 1.00–7.00 (из μ), не CR
-        };
-
-        return $query->paginate($perPage)->withQueryString();
-    }
-
-    /** «Предварительный рейтинг — меньше 5 матчей»: 1–4 учтённых матча в направлении, по рейтингу, без мест. Без матчей — не показываем. */
-    private function preliminaryRating(string $direction, ?string $search, int $perPage)
-    {
-        $min = (int) config('rating.preliminary_min_matches', 5);
-        $query = PlayerCareerStats::query()
-            ->join('users', 'users.id', '=', 'player_career_stats.user_id')
-            ->where('player_career_stats.direction', $direction)
-            ->where('users.is_placeholder', false)
-            ->where('player_career_stats.total_matches', '>', 0)
-            ->where("users.{$direction}_rating_games", '>=', 1)
-            ->where("users.{$direction}_rating_games", '<', $min)
-            ->selectRaw("player_career_stats.*, users.first_name, users.last_name, users.city_id,
-                users.{$direction}_rating as player_rating, users.{$direction}_rating_provisional as player_provisional");
-
-        if ($search) {
-            $query->where(fn ($q) => $q
-                ->whereRaw(\App\Support\NameSearch::ilike('users.first_name'), [\App\Support\NameSearch::text("%$search%")])
-                ->orWhereRaw(\App\Support\NameSearch::ilike('users.last_name'), [\App\Support\NameSearch::text("%$search%")]));
-        }
-
-        return $query->orderByRaw("users.{$direction}_rating DESC NULLS LAST")->orderByDesc('mu')->orderBy('users.id')
-            ->paginate($perPage, ['*'], 'prelim_page')->withQueryString();
-    }
-
-    private function seasonRating(int $seasonId, string $sort, string $dir, ?string $search, int $perPage, string $seasonDir = 'classic')
-    {
-        $query = TournamentSeasonStats::where('season_id', $seasonId)
-            ->whereHas('user', fn ($q) => $q->where('is_placeholder', false)) // пустышки не показываем
-            ->where('matches_played', '>=', 1)
-            ->with(['user', 'league']);
-
-        if ($search) {
-            $query->whereHas('user', fn($q) => $q
-                ->whereRaw(\App\Support\NameSearch::ilike('first_name'), [\App\Support\NameSearch::text("%$search%")])
-                ->orWhereRaw(\App\Support\NameSearch::ilike('last_name'), [\App\Support\NameSearch::text("%$search%")]));
-        }
-
-        $dir = $dir === 'asc' ? 'asc' : 'desc';
-        match ($sort) {
-            'games'   => $query->orderBy('matches_played', $dir),
-            'wins'    => $query->orderBy('matches_won', $dir),
-            // рейтинг игрока 1.00–7.00 (общий, из игр), не сезонный CR и не Эло
-            default   => $query->orderByRaw("(select u.{$seasonDir}_rating from users u where u.id = tournament_season_stats.user_id) {$dir} NULLS LAST")->orderByDesc('matches_won'),
-        };
-
-        return $query->paginate($perPage)->withQueryString();
     }
 }

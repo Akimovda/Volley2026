@@ -1,201 +1,265 @@
-<x-voll-layout body_class="rating-page">
+@php
+    $__dir = $f['direction'];
+    $__q = request()->query();
+    $__without = function (array $drop, array $add = []) use ($__q) { return route('players.rating', array_merge(collect($__q)->except(array_merge($drop, ['page', 'prelim_page']))->all(), $add)); };
+    $__sortUrl = fn (string $s) => route('players.rating', array_merge(collect($__q)->except(['page', 'prelim_page'])->all(), ['sort' => $s, 'dir' => 'desc']));
+    $__sorts = ['rating' => __('players.pr_sort_rating'), 'growth' => __('players.pr_sort_growth'), 'wins' => __('players.pr_sort_wins'), 'meetings' => __('players.pr_sort_meetings'), 'games' => __('players.pr_sort_games')];
+    if ($isSeasonMode) unset($__sorts['meetings']);
+    $__extraKind = match ($f['sort']) { 'wins' => 'wins', 'meetings' => 'meetings', default => 'growth' };
+    $__min = (int) config('rating.preliminary_min_matches', 5);
+    $__schemeLabels = ['4x4' => '4×4', '4x2' => '4-2', '5x1' => '5-1', '5x1_libero' => __('players.pr_scheme_libero')];
+    $__fmtRating = fn ($v) => number_format((float) $v, 2, '.', '');
+    $__ago = function ($t) {
+        if (!$t) return null;
+        $m = (int) $t->diffInMinutes(now());
+        $s = $m < 1 ? __('players.pr_updated_now') : ($m < 60 ? __('players.pr_min_ago', ['n' => $m]) : ($m < 1440 ? __('players.pr_h_ago', ['n' => intdiv($m, 60)]) : __('players.pr_d_ago', ['n' => intdiv($m, 1440)])));
+        return __('players.pr_updated', ['t' => $s]);
+    };
+    // активные фильтры (чипы)
+    $__chips = [];
+    if ($f['city'] !== null) $__chips[] = [$selectedCity['name'] ?? ('#' . $f['city']), $__without(['city'], ['city' => 0])];
+    if ($f['school'] !== null) $__chips[] = [$selectedSchool['name'] ?? ('#' . $f['school']), $__without(['school'])];
+    if ($f['rmin'] !== null || $f['rmax'] !== null) $__chips[] = [($f['rmin'] !== null ? $__fmtRating($f['rmin']) : '1.00') . '–' . ($f['rmax'] !== null ? $__fmtRating($f['rmax']) : '7.00'), $__without(['rmin', 'rmax'])];
+    if ($f['scheme'] !== null) $__chips[] = [$__schemeLabels[$f['scheme']] ?? $f['scheme'], $__without(['scheme'])];
+    if ($f['gender'] !== null) $__chips[] = [$f['gender'] === 'm' ? __('players.pr_f_men') : __('players.pr_f_women'), $__without(['gender'])];
+    if ($f['partners']) $__chips[] = [__('players.pr_f_partners'), $__without(['partners'])];
+    if ($f['confirmed']) $__chips[] = [__('players.pr_f_confirmed'), $__without(['confirmed'])];
+    $__viewer = auth()->user();
+    // реальное фото (не заглушка ui-avatars) — иначе показываем инициалы
+    $__realPhoto = function ($u) { if (!$u || !$u->avatar_media_id) return null; $url = (string) $u->profile_photo_url; return ($url === '' || str_starts_with($url, 'https://ui-avatars.com')) ? null : $url; };
+    $__scale = \App\Services\LevelScaleService::resolve(['scope' => $levelScope]);
+@endphp
+<x-voll-layout body_class="rating-page pr-page">
 <x-slot name="title">{{ __('players.rating_title') }}</x-slot>
 <x-slot name="h1">{{ __('players.rating_title') }}</x-slot>
-<x-slot name="t_description">OpenSkill — честный рейтинг с учётом опыта и силы соперников</x-slot>
 <x-slot name="breadcrumbs">
     <li itemprop="itemListElement" itemscope itemtype="http://schema.org/ListItem">
         <span itemprop="name">{{ __('players.rating_title') }}</span>
         <meta itemprop="position" content="2">
     </li>
 </x-slot>
-<x-slot name="d_description">
-    <div class="d-flex gap-1 mt-2 flex-wrap">
-        <a href="{{ route('players.teams') }}" class="btn btn-secondary"><x-ico name="users" /> {{ __('players.teams_title') }}</a>
-        <x-rating-info-button :label="true" :plain="true" class="btn btn-secondary" />
-        <a href="{{ route('level_players') }}" class="btn btn-secondary"><x-ico name="medal" /> {{ __('levelinfo.to_levels') }}</a>
-    </div>
-</x-slot>
 
-<x-slot name="style">
-    <style>
-        @media (min-width: 768px) {
-            /* колонка «Игрок» — по содержимому: «Фамилия Имя» не переносится и не залезает на соседнюю колонку */
-            .rating-player-cell { white-space: nowrap; width: 1%; }
-            th.rating-player-cell { text-align: left; }
-        }
-    </style>
-</x-slot>
-
-@php $gamesHeads = []; @endphp
 <div class="container">
-<div class="ramka">
+<div class="ramka pr">
+<form id="prf" method="GET" action="{{ route('players.rating') }}" data-count-url="{{ route('players.rating.count') }}" data-reset-url="{{ route('players.rating', ['direction' => $__dir, 'city' => 0]) }}">
+    <input type="hidden" name="direction" value="{{ $__dir }}">
+    <input type="hidden" name="sort" value="{{ $f['sort'] }}">
 
-    {{-- Вкладки направления --}}
-    <div class="filter-tabs mb-1">
-        <a href="{{ route('players.rating', array_merge(request()->query(), ['direction'=>'beach'])) }}"
-           class="filter-tab {{ $direction === 'beach' ? 'active' : '' }}">{!! ico_text(__('players.beach')) !!}</a>
-        <a href="{{ route('players.rating', array_merge(request()->query(), ['direction'=>'classic'])) }}"
-           class="filter-tab {{ $direction === 'classic' ? 'active' : '' }}">{!! ico_text(__('players.classic')) !!}</a>
-    </div>
-    @if(!$isSeasonMode)
-    @php $schemes = $direction === 'beach' ? ['2×2', '3×3', '4×4'] : ['4×4', '4-2', '5-1', '5-1 ' . __('events.libero_word')]; @endphp
-    <div class="scheme-pills mb-3" aria-label="{{ __('players.rating_schemes') }}">
-        @foreach($schemes as $__sc)<span class="scheme-pill scheme-pill--{{ $direction }}">{{ $__sc }}</span>@endforeach
-    </div>
-    @else
-    <div class="mb-3"></div>
-    @endif
-
-    {{-- Сезонный фильтр + поиск --}}
-    <form method="GET" action="{{ route('players.rating') }}" class="d-flex gap-1 mb-3 flex-wrap">
-        <input type="hidden" name="direction" value="{{ $direction }}">
-        <select name="season_id" class="form-select f-14" style="max-width:200px" onchange="this.form.submit()">
-            <option value="">Карьерный рейтинг</option>
-            @foreach($seasons as $s)
-                <option value="{{ $s->id }}" {{ $seasonId == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
-            @endforeach
-        </select>
-        <input type="text" name="search" value="{{ $search }}" placeholder="{{ __('players.search_placeholder') }}"
-               class="form-select f-14" style="max-width:200px">
-        <input type="hidden" name="sort" value="{{ $sort }}">
-        <button type="submit" class="btn btn-outline btn-small">{{ __('profile.rating_btn_apply') }}</button>
-    </form>
-
-    {{-- Сортировка --}}
-    @php
-        if (!function_exists('ratingSortUrl')) {
-            function ratingSortUrl($field, $current, $currentDir, $params) {
-                $d = ($field === $current && $currentDir === 'desc') ? 'asc' : 'desc';
-                return url()->current() . '?' . http_build_query(array_merge($params, ['sort' => $field, 'dir' => $d]));
-            }
-        }
-        $qp = request()->except(['sort','dir']);
-    @endphp
-    <div class="f-13 mb-05" style="opacity:.5">Сортировка:</div>
-    <div class="filter-tabs mb-3">
-        @foreach([
-            'rating'   => __('players.player_rating'),
-            'wins'     => __('players.wins'),
-            'meetings' => __('players.meetings'),
-            'games'    => __('players.games'),
-        ] as $key => $label)
-        <a href="{{ ratingSortUrl($key, $sort, $dir, $qp) }}"
-           class="filter-tab {{ $sort === $key ? 'active' : '' }}">{{ $label }}@if($sort === $key) <x-ico :name="$dir === 'desc' ? 'arrow-down' : 'arrow-up'" size="1.3em" />@endif</a>
-        @endforeach
-    </div>
-
-    {{-- Таблица --}}
-    @php
-        // основная таблица (с местами) + блок «Предварительный рейтинг» (1–4 учтённых матча, без мест и медалей)
-        $__sections = [];
-        if ($players->isNotEmpty()) { $__sections[] = ['rows' => $players, 'ranked' => true]; }
-        if (!$isSeasonMode && ($prelim ?? null) && $prelim->isNotEmpty()) { $__sections[] = ['rows' => $prelim, 'ranked' => false]; }
-    @endphp
-    @if(empty($__sections) && !$isSeasonMode && !$search)
-        {{-- пустое состояние вкладки: пока нет ни одного игрока с учтёнными матчами в этом направлении --}}
-        <div class="rating-empty">
-            <p class="rating-empty-text">{{ __('players.rating_empty_' . $direction) }}</p>
-            <div class="d-flex gap-1 flex-wrap">
-                <a href="{{ route('events.index', ['direction' => $direction, 'format' => 'tournament']) }}" class="btn btn-secondary">{{ __('players.rating_empty_cta_' . $direction) }}</a>
-                <x-rating-info-button :label="true" :plain="true" class="btn btn-outline" />
+    <div class="pr-layout">
+        {{-- ───── Фильтры: нижняя шторка (телефон) / левая панель (широкий экран) ───── --}}
+        <div class="pr-backdrop" id="prBackdrop" hidden></div>
+        <aside class="pr-filter" id="prFilter" aria-label="{{ __('players.pr_filter') }}">
+            <div class="pr-sheet-head">
+                <div class="pr-sheet-title">{{ __('players.pr_filter') }}</div>
+                <button type="button" class="pr-icon-btn" id="prFilterClose" aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
             </div>
-        </div>
-    @elseif(empty($__sections))
-        <div class="alert alert-info">{{ __('players.no_data') }}</div>
-    @else
-    @foreach($__sections as $__sec)
-    @php $__rows = $__sec['rows']; $__ranked = $__sec['ranked']; @endphp
-    @if(!$__ranked)
-        <h3 class="mt-3 mb-1 rating-prelim-title">{{ __('players.rating_prelim_title', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}</h3>
-        <p class="f-13 mb-2" style="opacity:.7">{{ __('players.rating_prelim_hint', ['n' => (int) config('rating.preliminary_min_matches', 5)]) }}
-            <a href="{{ route('pages.rating_info') }}" class="blink b-600 js-open-level-info" data-target="rating-rules-modal">{{ __('levelinfo.how_link') }}</a></p>
-    @endif
-    <div class="table-scrollable">
-        <table class="table f-14">
-            <thead>
-                <tr>
-                    @if($__ranked)<th style="width:32px">{{ __('players.rank') }}</th>@endif
-                    <th class="rating-player-cell">{{ __('players.player') }}</th>
-                    @if($isSeasonMode)
-                        <th>Дивизион</th>
-                        <th class="text-center">Туры</th>
-                    @endif
-                    <th class="b-600 text-center">{{ __('players.player_rating') }}</th>
-                    <th class="text-center">{{ __('players.games') }}</th>
-                    <th class="text-center">{{ __('players.wins') }}</th>
-                    <th class="hm text-center">WinRate</th>
-                    <th class="hm text-center">{{ __('players.meetings') }}</th>
-                    <th class="hm text-center">{{ __('players.oz_op') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach($__rows as $i => $stat)
-                @php
-                    $rank = $__rows->firstItem() + $i;
-                    // публично — рейтинг игрока 1.00–7.00 (из игр), не CR и не Эло
-                    $__rd = $isSeasonMode ? ($seasonDirection ?? 'classic') : $direction;
-                    $__ru = $isSeasonMode ? ($stat->user ?? null) : null;
-                    $cr = $isSeasonMode ? ($__ru?->{$__rd . '_rating'}) : $stat->player_rating;
-                    $crProv = $isSeasonMode ? (bool) ($__ru?->{$__rd . '_rating_provisional'}) : (bool) $stat->player_provisional;
-                    $uid   = $isSeasonMode ? $stat->user_id : $stat->user_id;
-                    $fname = $isSeasonMode ? ($stat->user->first_name ?? '') : ($stat->first_name ?? '');
-                    $lname = $isSeasonMode ? ($stat->user->last_name ?? '') : ($stat->last_name ?? '');
-                    $matches = $isSeasonMode ? $stat->matches_played : $stat->total_matches;
-                    $wins    = $isSeasonMode ? $stat->matches_won    : $stat->total_wins;
-                    $wr      = $matches > 0 ? round($wins / $matches * 100, 1) : 0;
-                    $pd      = $isSeasonMode
-                        ? ($stat->points_scored ?? 0) - ($stat->points_conceded ?? 0)
-                        : (($stat->total_points_scored ?? 0) - ($stat->total_points_conceded ?? 0));
-                    $scored    = $isSeasonMode ? ($stat->points_scored ?? 0) : ($stat->total_points_scored ?? 0);
-                    $conceded  = $isSeasonMode ? ($stat->points_conceded ?? 0) : ($stat->total_points_conceded ?? 0);
-                    $ratio = $conceded > 0 ? round($scored / $conceded, 2) : 1.0;
-                @endphp
-                <tr>
-                    @if($__ranked)
-                    <td>
-                        @if($rank <= 3)
-                            <x-rank-medal :rank="$rank" size="3.2rem" />
-                        @else
-                            <span style="opacity:.5">{{ $rank }}</span>
-                        @endif
-                    </td>
-                    @endif
-                    <td class="rating-player-cell">
-                        <a href="{{ route('users.show', $uid) }}" class="blink b-600">
-                            {{ trim($lname . ' ' . $fname) ?: '#'.$uid }}
-                        </a>
-                    </td>
-                    @if($isSeasonMode)
-                        <td class="f-13" style="opacity:.7">{{ $stat->league?->name ?? '—' }}</td>
-                        <td class="text-center">{{ $stat->rounds_played }}</td>
-                    @endif
-                    <td class="text-center">
-                        @if($cr !== null)
-                            <span class="rating-num-line f-16"><span class="b-700" style="color:#E7612F"><x-info-tip :text="$crProv ? __('players.rating_provisional_hint') : ''">@if($crProv)≈@endif{{ number_format((float) $cr, 2, '.', '') }}</x-info-tip></span>@if(!$isSeasonMode)<x-rating-delta :user-id="$uid" :dir="$direction" class="rdelta-below" />@endif</span>
-                        @else
-                            <span style="opacity:.3">—</span>
-                        @endif
-                    </td>
-                    @php $gamesHeads[(int) $uid] = [[trim($lname . ' ' . $fname) ?: '#'.$uid, ($ratingUsers[$uid] ?? null)?->profile_photo_url]]; @endphp
-                    <td class="text-center"><a href="javascript:void(0)" class="blink b-600 games-link" data-key="{{ (int) $uid }}" data-title="{{ trim($lname . ' ' . $fname) ?: '#'.$uid }}" data-count="{{ (int) $matches }}">{{ $matches }}</a></td>
-                    <td class="cs b-600 text-center">{{ $wins }}</td>
-                    <td class="hm f-13 text-center">{{ $wr }}%</td>
-                    <td class="hm f-13 text-center" style="opacity:.7">{{ $isSeasonMode ? '—' : ($stat->unique_opponents ?? 0) }}</td>
-                    <td class="hm f-13 text-center {{ $ratio >= 1.0 ? 'cs' : 'red' }}">{{ number_format($ratio, 2) }}</td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-    </div>
-    {{ $__rows->links() }}
-    @endforeach
-    @endif
+            <div class="pr-filter-body">
+                <div class="pr-fblock">
+                    <div class="pr-flabel">{{ __('players.pr_f_rating') }}</div>
+                    <x-rating-slider min-name="rmin" max-name="rmax" :min="$f['rmin']" :max="$f['rmax']" :ctx="['scope' => $levelScope]" id="prRs" />
+                </div>
 
+                <div class="pr-fblock">
+                    <div class="pr-flabel">{{ __('players.pr_f_city') }}</div>
+                    <input type="hidden" name="city" id="prCityVal" value="{{ $f['city'] ?? 0 }}">
+                    <button type="button" class="pr-pick" data-pick="city"><span class="pr-pick-val" id="prCityLbl">{{ $selectedCity['name'] ?? __('players.pr_f_any_city') }}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+                </div>
+
+                <div class="pr-fblock">
+                    <div class="pr-flabel">{{ __('players.pr_f_school') }}</div>
+                    <input type="hidden" name="school" id="prSchoolVal" value="{{ $f['school'] ?? '' }}">
+                    <button type="button" class="pr-pick" data-pick="school"><span class="pr-pick-val" id="prSchoolLbl">{{ $selectedSchool['name'] ?? __('players.pr_f_any_school') }}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+                    <div class="pr-hint">{{ __('players.pr_school_hint', ['m' => (int) config('rating.school_activity_months', 6)]) }}</div>
+                </div>
+
+                <div class="pr-fblock">
+                    <div class="pr-flabel">{{ __('players.pr_f_period') }}</div>
+                    <select name="season_id" class="pr-select" id="prSeason">
+                        <option value="">{{ __('players.pr_period_all') }}</option>
+                        @foreach($seasons as $s)<option value="{{ $s->id }}" @selected($f['season_id'] == $s->id)>{{ $s->name }}</option>@endforeach
+                    </select>
+                </div>
+
+                @if($__dir === 'classic' && !$isSeasonMode)
+                <div class="pr-fblock">
+                    <div class="pr-flabel">{{ __('players.pr_f_scheme') }}</div>
+                    <div class="pr-seg-group">
+                        <label class="pr-seg"><input type="radio" name="scheme" value="" @checked($f['scheme'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
+                        @foreach($__schemeLabels as $__k => $__l)
+                        <label class="pr-seg"><input type="radio" name="scheme" value="{{ $__k }}" @checked($f['scheme'] === $__k)><span>{{ $__l }}</span></label>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
+                <div class="pr-fblock">
+                    <div class="pr-flabel">{{ __('players.pr_f_gender') }}</div>
+                    <div class="pr-seg-group">
+                        <label class="pr-seg"><input type="radio" name="gender" value="" @checked($f['gender'] === null)><span>{{ __('players.pr_f_all') }}</span></label>
+                        <label class="pr-seg"><input type="radio" name="gender" value="m" @checked($f['gender'] === 'm')><span>{{ __('players.pr_f_men') }}</span></label>
+                        <label class="pr-seg"><input type="radio" name="gender" value="f" @checked($f['gender'] === 'f')><span>{{ __('players.pr_f_women') }}</span></label>
+                    </div>
+                </div>
+
+                <div class="pr-fblock pr-checks">
+                    @if($__viewer)
+                    <label class="pr-check"><input type="checkbox" name="partners" value="1" @checked($f['partners'])><span>{{ __('players.pr_f_partners') }}</span></label>
+                    @endif
+                    <label class="pr-check"><input type="checkbox" name="confirmed" value="1" @checked($f['confirmed'])><span>{{ __('players.pr_f_confirmed') }}</span></label>
+                </div>
+
+                <div class="pr-links pr-links--panel">
+                    <a href="{{ route('players.teams') }}">{{ __('players.teams_title') }}</a>
+                    <x-rating-info-button :label="true" :plain="true" class="pr-linkbtn" />
+                    <a href="{{ route('level_players') }}">{{ __('levelinfo.to_levels') }}</a>
+                </div>
+            </div>
+            <div class="pr-filter-foot">
+                <a href="{{ route('players.rating', ['direction' => $__dir, 'city' => 0]) }}" class="pr-btn pr-btn--ghost" id="prReset">{{ __('players.pr_reset') }}</a>
+                <button type="submit" class="pr-btn pr-btn--main" id="prShow" data-tpl="{{ __('players.pr_show', ['n' => ':n']) }}">{{ __('players.pr_show', ['n' => $total]) }}</button>
+            </div>
+
+            {{-- выбор города / школы: полноэкранный список с поиском --}}
+            <div class="pr-picker" id="prPicker" hidden>
+                <div class="pr-sheet-head">
+                    <button type="button" class="pr-icon-btn" id="prPickBack" aria-label="{{ __('players.pr_close') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+                    <div class="pr-sheet-title" id="prPickTitle"></div>
+                </div>
+                <input type="search" class="pr-search-input" id="prPickSearch" placeholder="{{ __('players.pr_pick_search') }}" autocomplete="off">
+                <div class="pr-pick-list" id="prPickList" data-none="{{ __('players.pr_pick_none') }}"></div>
+            </div>
+        </aside>
+
+        {{-- ───── Основная колонка ───── --}}
+        <section class="pr-main">
+            <div class="pr-toolbar">
+                <div class="pr-dirseg" role="tablist">
+                    <a href="{{ route('players.rating', array_merge(collect($__q)->except(['page', 'prelim_page', 'scheme', 'season_id', 'school'])->all(), ['direction' => 'classic'])) }}" class="{{ $__dir === 'classic' ? 'is-on' : '' }}" role="tab">{{ __('players.pr_classic') }}</a>
+                    <a href="{{ route('players.rating', array_merge(collect($__q)->except(['page', 'prelim_page', 'scheme', 'season_id', 'school'])->all(), ['direction' => 'beach'])) }}" class="{{ $__dir === 'beach' ? 'is-on' : '' }}" role="tab">{{ __('players.pr_beach') }}</a>
+                </div>
+                <div class="pr-toolbar-icons">
+                    <button type="button" class="pr-icon-btn" id="prSearchBtn" aria-label="{{ __('players.pr_search') }}" aria-expanded="{{ $f['search'] ? 'true' : 'false' }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+                    <button type="button" class="pr-icon-btn pr-filter-btn" id="prFilterBtn" aria-label="{{ __('players.pr_filter') }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>@if($activeFilters)<span class="pr-badge">{{ $activeFilters }}</span>@endif</button>
+                </div>
+            </div>
+
+            <div class="pr-search {{ $f['search'] ? 'is-open' : '' }}" id="prSearch">
+                <input type="search" name="search" value="{{ $f['search'] }}" placeholder="{{ __('players.pr_search_ph') }}" class="pr-search-input" autocomplete="off">
+            </div>
+
+            <div class="pr-chips" aria-label="{{ __('players.pr_filter') }}">
+                @foreach($__chips as [$__cl, $__cu])
+                <a class="pr-chip" href="{{ $__cu }}" title="{{ __('players.pr_remove') }}">{{ $__cl }} <span aria-hidden="true">×</span></a>
+                @endforeach
+                @if($f['school'] === null)<button type="button" class="pr-chip pr-chip--add" data-open-filter="school">{{ __('players.pr_add_school') }}</button>@endif
+                <button type="button" class="pr-chip pr-chip--muted" data-open-filter="period">{{ $seasonName ?: __('players.pr_period_all') }}</button>
+            </div>
+
+            <div class="pr-tabs" role="tablist">
+                @foreach($__sorts as $__k => $__l)
+                <a href="{{ $__sortUrl($__k) }}" class="pr-tab {{ $f['sort'] === $__k ? 'is-on' : '' }}" role="tab">{{ $__l }}</a>
+                @endforeach
+            </div>
+
+            <div class="pr-meta">{{ $__ago($updatedAt) }}@if($__ago($updatedAt)) · @endif{{ trans_choice('players.pr_players', $total, ['n' => $total]) }}</div>
+
+            @if($players->isEmpty() && (!$prelim || $prelim->isEmpty()))
+                @if(!$isSeasonMode && !$activeFilters && !$f['search'] && !$f['city'])
+                    {{-- пустое состояние направления: пока нет ни одного игрока с учтёнными матчами --}}
+                    <div class="rating-empty">
+                        <p class="rating-empty-text">{{ __('players.rating_empty_' . $__dir) }}</p>
+                        <div class="d-flex gap-1 flex-wrap">
+                            <a href="{{ route('events.index', ['direction' => $__dir, 'format' => 'tournament']) }}" class="btn btn-secondary">{{ __('players.rating_empty_cta_' . $__dir) }}</a>
+                        </div>
+                    </div>
+                @else
+                    <div class="pr-empty">{{ __('players.pr_empty') }}</div>
+                @endif
+            @endif
+
+            @foreach([['rows' => $players, 'ranked' => true], ['rows' => $prelim, 'ranked' => false]] as $__sec)
+            @php $__rows = $__sec['rows']; $__ranked = $__sec['ranked']; @endphp
+            @if($__rows && $__rows->isNotEmpty())
+            @if(!$__ranked)
+                <h3 class="pr-subtitle">{{ __('players.rating_prelim_title', ['n' => $__min]) }}</h3>
+                <p class="pr-hint">{{ __('players.rating_prelim_hint', ['n' => $__min]) }}</p>
+            @endif
+            <div class="pr-list" data-tab="{{ $f['sort'] }}">
+                @if($__ranked)
+                <div class="pr-row pr-row--head" aria-hidden="true">
+                    <span class="pr-c-place">#</span><span class="pr-c-ava"></span><span class="pr-c-name">{{ __('players.pr_col_player') }}</span>
+                    <span class="pr-c-lvl">{{ __('players.pr_col_level') }}</span><span class="pr-c-rating">{{ __('players.pr_col_rating') }}</span>
+                    <span class="pr-c-extra">{{ ['growth' => __('players.pr_col_growth'), 'wins' => __('players.pr_sort_wins'), 'meetings' => __('players.pr_sort_meetings')][$__extraKind] }}</span>
+                    <span class="pr-c-games">{{ __('players.pr_col_games') }}</span>
+                </div>
+                @endif
+                @foreach($__rows as $__i => $__r)
+                @php
+                    $__uid = (int) $__r->user_id;
+                    $__place = $__ranked ? ($__rows->firstItem() + $__i) : null;
+                    $__u = $ratingUsers[$__uid] ?? null;
+                    $__photo = $__u ? $__realPhoto($__u) : null;
+                    $__name = trim(($__r->last_name ?? '') . ' ' . ($__r->first_name ?? '')) ?: ('#' . $__uid);
+                    $__ini = mb_strtoupper(mb_substr((string) $__r->last_name, 0, 1) . mb_substr((string) $__r->first_name, 0, 1)) ?: '·';
+                    $__lv = (int) ($__r->level ?? 0);
+                    $__lvOk = $__lv >= 1 && $__lv <= \App\Services\LevelScaleService::PLATFORM_LEVELS;
+                    $__lvColor = $__lvOk ? level_color($__lv, $levelScope) : '#9e9e9e';
+                    $__lvName = $__lvOk ? level_name($__lv, $levelScope) : '';
+                    $__d = \App\Services\RatingDeltaService::get($__uid, $dataDir);
+                    $__growth = $__r->growth !== null ? (float) $__r->growth : null;
+                    $__fmtSigned = fn ($v) => $v === null || abs($v) < 0.005 ? '—' : (($v > 0 ? '+' : '−') . number_format(abs($v), 2, '.', ''));
+                    $__extra = match ($__extraKind) { 'wins' => (string) (int) $__r->wins, 'meetings' => (string) (int) $__r->meetings, default => $__fmtSigned($__growth) };
+                    $__tabval = match ($f['sort']) { 'growth' => $__fmtSigned($__growth), 'wins' => (string) (int) $__r->wins, 'meetings' => (string) (int) $__r->meetings, 'games' => (string) (int) $__r->games, default => '' };
+                    $__prov = $__r->rating !== null && (!$__ranked || $__r->provisional);
+                    $__ex = $seasonExtra[$__uid] ?? null;
+                @endphp
+                <a class="pr-row" href="{{ route('users.show', $__uid) }}">
+                    <span class="pr-c-place">@if($__place !== null)@if($__place <= 3)<span class="pr-medal pr-medal--{{ $__place }}">{{ $__place }}</span>@else{{ $__place }}@endif @endif</span>
+                    <span class="pr-c-ava">@if($__photo)<img src="{{ $__photo }}" alt="" loading="lazy" width="36" height="36">@else<span class="pr-ini">{{ $__ini }}</span>@endif</span>
+                    <span class="pr-c-name"><b>{{ $__name }}</b><small>@if($__ex){{ $__ex['league'] ?: '' }}@if($__ex['league'] && $__ex['rounds']) · @endif{{ $__ex['rounds'] ? __('players.pr_rounds') . ' ' . $__ex['rounds'] : '' }}@else{{ $__r->city_name }}@endif</small></span>
+                    <span class="pr-c-delta">@if($__d)<span class="{{ $__d['delta'] > 0 ? 'is-up' : 'is-down' }}">{{ $__d['delta'] > 0 ? '▲' : '▼' }}{{ number_format(abs($__d['delta']), 2, '.', '') }}</span>@endif</span>
+                    <span class="pr-c-lvl"><i class="pr-dot" style="background:{{ $__lvColor }}"></i><em>{{ $__lvName }}</em></span>
+                    <span class="pr-c-rating {{ $__prov ? 'is-prov' : '' }}">@if($__r->rating !== null){{ $__prov ? '≈ ' : '' }}{{ $__fmtRating($__r->rating) }}@else—@endif</span>
+                    @if($__tabval !== '')<span class="pr-tabval">{{ $__tabval }}</span>@endif
+                    <span class="pr-c-extra">{{ $__extra }}</span>
+                    <span class="pr-c-games">{{ (int) $__r->games }}</span>
+                </a>
+                @endforeach
+            </div>
+            <div class="pr-pages">{{ $__rows->links() }}</div>
+            @endif
+            @endforeach
+
+            @if($viewerRow)
+            <div class="pr-me">
+                @if($viewerRow['in_list'])
+                    <span class="pr-me-you">{{ __('players.pr_you') }} · {{ $viewerRow['place'] }}</span>
+                    <span class="pr-me-ava">@if($__realPhoto($__viewer))<img src="{{ $__realPhoto($__viewer) }}" alt="" width="28" height="28">@else<span class="pr-ini">{{ mb_strtoupper(mb_substr((string) $__viewer->last_name, 0, 1) . mb_substr((string) $__viewer->first_name, 0, 1)) }}</span>@endif</span>
+                    <span class="pr-me-name">{{ trim(($__viewer->last_name ?? '') . ' ' . ($__viewer->first_name ?? '')) }}</span>
+                    <b class="pr-me-rating">{{ $viewerRow['provisional'] ? '≈ ' : '' }}{{ $__fmtRating($viewerRow['rating']) }}</b>
+                @else
+                    <span class="pr-me-text">{{ $viewerRow['rating'] !== null ? __('players.pr_not_in_list', ['r' => $__fmtRating($viewerRow['rating'])]) : __('players.pr_not_rated') }}</span>
+                @endif
+            </div>
+            @endif
+
+            <div class="pr-links pr-links--page">
+                <a href="{{ route('players.teams') }}">{{ __('players.teams_title') }}</a>
+                <x-rating-info-button :label="true" :plain="true" class="pr-linkbtn" />
+                <a href="{{ route('level_players') }}">{{ __('levelinfo.to_levels') }}</a>
+            </div>
+        </section>
+    </div>
+</form>
+@php
+    $__pickData = ['city' => ['title' => __('players.pr_pick_city'), 'any' => __('players.pr_f_any_city'), 'val' => (int) ($f['city'] ?? 0), 'items' => $cities],
+                   'school' => ['title' => __('players.pr_pick_school'), 'any' => __('players.pr_f_any_school'), 'val' => (int) ($f['school'] ?? 0), 'items' => $schools]];
+@endphp
+<script type="application/json" id="prPickData">@json($__pickData)</script>
 </div>
 </div>
-@include('players._games_modal')
 <x-slot name="script">
     <script src="/assets/fas.js"></script>
-    @include('players._games_script')
+    <script src="@asset_v('js/players-rating.js')" defer></script>
 </x-slot>
 </x-voll-layout>

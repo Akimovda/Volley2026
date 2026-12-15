@@ -1667,6 +1667,8 @@ Route::get('/s/{slug}', function (string $slug) {
 */
 Route::get('/players/rating', [PlayerRatingController::class, 'index'])
     ->name('players.rating');
+Route::get('/players/rating/count', [PlayerRatingController::class, 'count'])
+    ->name('players.rating.count');
 Route::get('/players/teams', [PlayerRatingController::class, 'teams'])
     ->name('players.teams');
 Route::get('/pages/rating-info', fn() => view('pages.rating_info'))

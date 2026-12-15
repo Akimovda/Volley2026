@@ -181,7 +181,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $mk('Новичокодин', 1, 3.30);
         $mk('Безматчей', 0, 3.00);
         $html = $this->withHeader('Accept-Language', 'ru')->get('/players/rating?direction=classic')->assertOk()->getContent();
-        [$main, $prelim] = explode('rating-prelim-title', $html, 2);
+        [$main, $prelim] = explode('pr-subtitle', $html, 2);
         $this->assertStringContainsString('Основной', $main);
         $this->assertStringContainsString('Пятый', $main);
         $this->assertStringNotContainsString('Новичокчетыре', $main);
@@ -189,8 +189,8 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $this->assertStringContainsString('Предварительный рейтинг — меньше 5 матчей', $html);
         // в блоке предварительных: по рейтингу (5.10 выше 3.30), без колонки мест и медалей
         $this->assertLessThan(strpos($prelim, 'Новичокодин'), strpos($prelim, 'Новичокчетыре'));
-        $this->assertStringNotContainsString('rank-medal', $prelim);
-        $this->assertStringNotContainsString('>#<', substr($prelim, 0, strpos($prelim, '</thead>')));
+        $this->assertStringNotContainsString('pr-medal', $prelim, 'в предварительном блоке нет медалей');
+        $this->assertStringNotContainsString('pr-row--head', $prelim, 'и нет колонки мест');
     }
 
     public function test_empty_direction_shows_empty_state_with_cta(): void
@@ -200,7 +200,7 @@ class Stage6LevelsPageTest extends PgsqlTestCase
         $this->assertStringContainsString('Ближайшие пляжные турниры', $html);
         $this->assertStringContainsString('direction=beach&amp;format=tournament', $html);
         $this->assertStringContainsString('data-target="rating-rules-modal"', $html);
-        $this->assertStringNotContainsString('<table', explode('rating-empty', $html, 2)[1] ?? '');
+        $this->assertStringNotContainsString('pr-row', explode('rating-empty', $html, 2)[1] ?? '');
         // у классики тот же шаблон с текстом «по классике» (на тестовой БД классика может быть непустой — проверяем ключи)
         $this->assertStringContainsString('Рейтинг по классике появится', __('players.rating_empty_classic'));
         $this->assertStringContainsString('Ближайшие турниры по классике', __('players.rating_empty_cta_classic'));

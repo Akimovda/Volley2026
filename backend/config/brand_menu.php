@@ -21,7 +21,7 @@ return [
                 ['/help', 'ui.nav_help'],
                 ['/rules', 'ui.nav_rules'],
                 ['/level_players', 'ui.nav_levels'],
-                ['/players/rating', 'players.rating'],
+                ['/players/rating', 'players.rating_title'],
                 ['/players/teams', 'players.teams_title'],
                 ['/about', 'ui.nav_about'],
             ],
