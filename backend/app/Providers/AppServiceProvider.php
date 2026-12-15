@@ -56,18 +56,17 @@ View::composer('*', function ($view) {
     $unreadNotifications = collect(); // 👈 только непрочитанные
 
     if (auth()->check()) {
-        $notificationsUnread = UserNotification::query()
-            ->where('user_id', auth()->id())
-            ->whereNull('read_at')
-            ->count();
-        
-        // 👈 берем 5 последних непрочитанных
-        $unreadNotifications = UserNotification::query()
-            ->where('user_id', auth()->id())
-            ->whereNull('read_at')
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get();
+        // '*' срабатывает на КАЖДЫЙ шаблон и компонент (десятки раз за запрос) — считаем один раз на запрос и пользователя
+        $attrs = request()->attributes;
+        $key = 'notifications_header.' . auth()->id();
+        if (!$attrs->has($key)) {
+            $attrs->set($key, [
+                UserNotification::query()->where('user_id', auth()->id())->whereNull('read_at')->count(),
+                // 5 последних непрочитанных
+                UserNotification::query()->where('user_id', auth()->id())->whereNull('read_at')->orderBy('created_at', 'desc')->limit(5)->get(),
+            ]);
+        }
+        [$notificationsUnread, $unreadNotifications] = $attrs->get($key);
     }
 
     $view->with('notificationsUnread', $notificationsUnread);
