@@ -20,6 +20,9 @@ class AccountDeleteRequestController extends Controller
         $userName  = $user->name ?? '—';
         $userEmail = $user->email ?? '—';
 
+        // Активный бан/неоплаченный наличный долг: до анонимизации сохраняем только хеши идентификаторов входа
+        \App\Services\DebtorIdentityGuard::captureOnDelete($user);
+
         // Отменить активные регистрации на события
         DB::table('event_registrations')
             ->where('user_id', $userId)

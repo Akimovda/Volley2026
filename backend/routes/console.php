@@ -129,6 +129,10 @@ Schedule::command('payments:expire-waitlist-holds')
     ->everyMinute()
     ->withoutOverlapping();
 
+Schedule::command('debtor-hashes:prune')
+    ->dailyAt('03:30')
+    ->withoutOverlapping();
+
 Schedule::command('payments:ban-unpaid-cash')
     ->everyFiveMinutes()
     ->withoutOverlapping();

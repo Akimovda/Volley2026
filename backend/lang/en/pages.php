@@ -35,6 +35,7 @@ return [
 
     'pda_h_7' => '7. Withdrawal of consent',
     'pda_p_7' => 'You may withdraw your consent for personal data processing by contacting the Operator. Withdrawal may make further use of the service impossible (e.g. sign-in and event participation).',
+    'pda_p_7b' => 'If there is an unpaid debt or an active block, sign-in identifiers (Telegram, VK, MAX, Yandex, Google, Apple, phone, email) are kept after account deletion only in anonymised form (as hashes) until the debt is settled or the block is lifted, but no longer than 12 months; no other data of the deleted account is retained.',
 
     'pda_h_8' => '8. Confirmation of consent',
     'pda_p_8' => 'By clicking "Sign in" via Telegram/VK/Yandex and/or filling in your profile in the Volley service, you confirm you have read the terms and consent to the processing of personal data.',

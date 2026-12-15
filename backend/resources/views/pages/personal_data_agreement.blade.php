@@ -64,6 +64,7 @@
 
 			<div class="title-h h3">{{ __('pages.pda_h_7') }}</div>
 			<p>{{ __('pages.pda_p_7') }}</p>
+			<p>{{ __('pages.pda_p_7b') }}</p>
 
 			<div class="title-h h3">{{ __('pages.pda_h_8') }}</div>
 			<p>{{ __('pages.pda_p_8') }}</p>

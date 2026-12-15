@@ -215,6 +215,9 @@ class AdminUserController extends Controller
         $userId = (int) $user->id;
         $email  = (string) ($user->email ?? '');
 
+        // Активный бан/долг: до жёсткого удаления сохраняем только хеши идентификаторов входа
+        \App\Services\DebtorIdentityGuard::captureOnDelete($user);
+
         // === ШАГ 1: Всё вне транзакции — FK чистка ===
         $uid = $user->id;
 

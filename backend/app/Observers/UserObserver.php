@@ -13,6 +13,14 @@ class UserObserver
         $this->assignAnimalAvatar($user);
     }
 
+    /** Новый аккаунт или новый идентификатор входа: совпадение с хешем удалённого должника → перенос бана и долга. */
+    public function saved(User $user): void
+    {
+        if ($user->wasRecentlyCreated || $user->wasChanged(\App\Services\DebtorIdentityGuard::WATCHED_COLUMNS)) {
+            \App\Services\DebtorIdentityGuard::checkUser($user);
+        }
+    }
+
     /**
      * Организаторам и помощникам уведомления о записях игроков включены по умолчанию: при назначении роли
      * organizer/staff (создание или смена роли) включаем notify_player_registrations. Выключить можно вручную в профиле —

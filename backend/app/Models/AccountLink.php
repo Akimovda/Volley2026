@@ -25,6 +25,16 @@ class AccountLink extends Model
         'merged_from_user_id',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(function (self $link) {
+            $u = User::find($link->user_id);
+            if ($u) {
+                \App\Services\DebtorIdentityGuard::checkUser($u);
+            }
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

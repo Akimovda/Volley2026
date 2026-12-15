@@ -42,6 +42,7 @@
             <file>tests/Feature/BroadcastLaunchDueTest.php</file>
             <file>tests/Feature/OrgRatingsTest.php</file>
             <file>tests/Feature/CashTrackingSaveTest.php</file>
+            <file>tests/Feature/DebtorIdentityGuardTest.php</file>
             <file>tests/Feature/OrganizerBecomeTest.php</file>
             <file>tests/Feature/PlayerDashboardTest.php</file>
             <file>tests/Feature/RatingRecalcAnnouncerTest.php</file>
