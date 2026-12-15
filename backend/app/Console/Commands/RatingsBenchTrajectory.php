@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
  */
 class RatingsBenchTrajectory extends Command
 {
-    protected $signature = 'ratings:bench-trajectory {--runs=1000} {--ref-runs=200} {--games=60} {--out=/tmp/ratings-bench-traj} {--k=0.10} {--G=1.0} {--m=0.5}';
+    protected $signature = 'ratings:bench-trajectory {--runs=1000} {--ref-runs=200} {--games=60} {--out=/tmp/ratings-bench-traj} {--k=0.10} {--G=1.0} {--m=0.5} {--persistent : реалистичный режим: сокомандники и соперники постоянные, их рейтинг обновляется теми же правилами; пляж — P0}';
     protected $description = 'Траектории новичка v2: «Начальный» → «Средний» (dry-run)';
 
     private const START = 1.25;
@@ -61,8 +61,41 @@ class RatingsBenchTrajectory extends Command
             'at' => ['10' => $med[10] ?? null, '20' => $med[20] ?? null, '40' => $med[40] ?? null]];
     }
 
+    /** Постоянные сокомандники/соперники (рейтинг обновляется), новичок побеждает 50% игр со Средними (2.50). */
+    private function trajPersistent(string $dir, array $model, float $mateLevel, float $weight, int $games, int $runs): array
+    {
+        $ns = $dir === 'classic' ? 5 : 1; $no = $dir === 'classic' ? 6 : 2; $T = $dir === 'classic' ? 25 : 21;
+        $curves = [];
+        for ($r = 0; $r < $runs; $r++) {
+            mt_srand(9000 + $r);
+            $e = new BenchEngine(self::BASE + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
+            $A = [1]; $B = [];
+            for ($i = 0; $i < $ns; $i++) { $id = 100 + $i; $e->seedPlayer($dir, $id, $mateLevel, 3.0, 10); $A[] = $id; }
+            for ($i = 0; $i < $no; $i++) { $id = 200 + $i; $e->seedPlayer($dir, $id, 2.50, 3.0, 10); $B[] = $id; }
+            $wins = array_merge(array_fill(0, intdiv($games, 2), true), array_fill(0, $games - intdiv($games, 2), false)); shuffle($wins);
+            $c = [];
+            for ($g = 1; $g <= $games; $g++) {
+                $win = $wins[$g - 1]; $pt = $win ? [25, 20] : [20, 25];
+                $e->process(['id' => $g, 'ts' => 1000 + $g * 86400, 'dir' => $dir, 'teamA' => $A, 'teamB' => $B, 'rosterA' => $A, 'rosterB' => $B,
+                    'lineup_known' => true, 'weight' => $weight, 'sets' => [[$pt[0], $pt[1], $T], [$pt[0], $pt[1], $T]], 'winner' => $win ? 'A' : 'B', 'kb' => false, 'evening' => null]);
+                $c[$g] = $e->playerRating($dir, 1);
+            }
+            $curves[] = $c;
+        }
+        $q = function (array $v, float $p) { sort($v); return $v[(int) min(count($v) - 1, floor($p * count($v)))]; };
+        $med = []; $p10 = []; $p90 = [];
+        for ($g = 1; $g <= $games; $g++) { $col = array_column($curves, $g); $med[$g] = round($q($col, 0.5), 3); $p10[$g] = round($q($col, 0.1), 3); $p90[$g] = round($q($col, 0.9), 3); }
+        $hits = [];
+        foreach ($curves as $c) foreach ($c as $g => $v) if ($v >= self::TARGET - 1e-9) { $hits[] = $g; break; }
+        sort($hits);
+        return ['median' => $med, 'p10' => $p10, 'p90' => $p90, 'reach_share' => round(count($hits) / $runs, 3),
+            'reach_median' => count($hits) * 2 >= $runs ? $hits[intdiv(count($hits), 2)] : null,
+            'at' => ['10' => $med[10], '20' => $med[20], '40' => $med[40]]];
+    }
+
     public function handle(): int
     {
+        if ($this->option('persistent')) return $this->handlePersistent();
         $out = rtrim((string) $this->option('out'), '/'); @mkdir($out, 0775, true);
         $runs = max(1, (int) $this->option('runs')); $ref = max(1, (int) $this->option('ref-runs')); $games = max(40, (int) $this->option('games'));
         $k = (float) $this->option('k'); $G = (float) $this->option('G'); $m = (float) $this->option('m');
@@ -94,6 +127,22 @@ class RatingsBenchTrajectory extends Command
         }
         file_put_contents("$out/traj.json", json_encode($res, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
         $this->info("OK: $out/traj.json");
+        return self::SUCCESS;
+    }
+
+    private function handlePersistent(): int
+    {
+        $out = rtrim((string) $this->option('out'), '/'); @mkdir($out, 0775, true);
+        $runs = max(1, (int) $this->option('runs')); $games = max(40, (int) $this->option('games')); $k = (float) $this->option('k');
+        $res = ['generated_at' => now()->toDateTimeString(), 'runs' => $runs, 'games' => $games, 'results' => []];
+        $models = ['classic' => ["P2 k=$k" => ['p2_k' => $k], 'P0' => []], 'beach' => ['P0' => []]];
+        foreach ($models as $dir => $variants) foreach (['tournament' => 1.0, 'rated_game' => 0.5] as $wn => $w) foreach (['in_middle_team' => 2.50, 'in_newbie_team' => 1.25] as $sn => $mate) foreach ($variants as $vn => $ov) {
+            $r = $this->trajPersistent($dir, $ov, $mate, $w, $games, $runs);
+            $res['results']["$dir|$wn|$sn|$vn"] = $r;
+            $this->line(sprintf('%s %s %s [%s] reach_med=%s share=%s @10/20/40=%s', $dir, $wn, $sn, $vn, json_encode($r['reach_median']), $r['reach_share'], json_encode($r['at'])));
+        }
+        file_put_contents("$out/traj2.json", json_encode($res, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+        $this->info("OK: $out/traj2.json");
         return self::SUCCESS;
     }
 }

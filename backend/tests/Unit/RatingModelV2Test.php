@@ -162,4 +162,27 @@ class RatingModelV2Test extends TestCase
         $this->assertLessThan($p0[1], $p2[1], 'сильнейший при победе получает меньше');
         $this->assertGreaterThan($p0[3], $p2[3], 'слабейший — больше');
     }
+
+    public function test_prod_p2_matches_bench_and_is_classic_only(): void
+    {
+        config(['rating.model_v2' => true, 'rating.p2_k' => 0.10]);
+        $A = ['ids' => [1, 2, 3], 'r' => [4.2, 3.0, 2.0]]; $B = ['ids' => [4, 5, 6], 'r' => [3.0, 3.1, 2.9]];
+        $sets = [[25, 20, 25], [25, 22, 25]];
+        $decl = ['classic' => []]; foreach (array_merge($A['ids'], $B['ids']) as $i => $u) $decl['classic'][$u][] = ['at' => 0, 'rating' => array_merge($A['r'], $B['r'])[$i], 'source' => 'organizer'];
+        $e = new BenchEngine(['v1' => true, 'v3' => true, 'f1' => true, 'reliability' => 0.0, 'p2_k' => 0.10], [], $decl);
+        $e->process(['id' => 1, 'ts' => 1000, 'dir' => 'classic', 'teamA' => $A['ids'], 'teamB' => $B['ids'], 'rosterA' => $A['ids'], 'rosterB' => $B['ids'],
+            'lineup_known' => true, 'weight' => 1.0, 'sets' => $sets, 'winner' => 'A', 'kb' => false, 'evening' => null]);
+
+        $svc = new TournamentOpenSkillService();
+        $m = new \ReflectionMethod($svc, 'computeUpdateV2'); $m->setAccessible(true);
+        $mu = fn ($r) => (new BenchEngine([]))->toMu($r);
+        $wr = array_map(fn ($r) => ['mu' => $mu($r), 'sigma' => 3.0], $A['r']); $lr = array_map(fn ($r) => ['mu' => $mu($r), 'sigma' => 3.0], $B['r']);
+        [$nw] = $m->invoke($svc, $wr, $lr, 1.0, [], $A['ids'], $B['ids'], [], $sets, null, null, 'classic');
+        foreach ($A['ids'] as $i => $u) $this->assertEqualsWithDelta($e->players('classic')[$u]['mu'], $nw[$i]['mu'], 2e-3, "P2 mu игрока $u");
+        $this->assertGreaterThan($nw[0]['mu'] - $mu(4.2), $nw[2]['mu'] - $mu(2.0), 'слабейший получил больше сильнейшего');
+
+        [$nwBeach] = $m->invoke($svc, $wr, $lr, 1.0, [], $A['ids'], $B['ids'], [], $sets, null, null, 'beach');
+        [$nwNone] = $m->invoke($svc, $wr, $lr, 1.0, [], $A['ids'], $B['ids'], [], $sets, null, null, null);
+        $this->assertEqualsWithDelta($nwNone[0]['mu'], $nwBeach[0]['mu'], 1e-9, 'пляж без P2');
+    }
 }

@@ -99,7 +99,7 @@ class TournamentOpenSkillService
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
         if (RatingModel::v2()) {
-            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers);
+            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers, $direction);
         } else {
             [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
         }
@@ -670,7 +670,7 @@ class TournamentOpenSkillService
      *
      * @param array|null $sets партии с точки зрения победителя: [[очки победителя, очки соперника, цель партии], …]
      */
-    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null): array
+    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null, ?string $direction = null): array
     {
         $b = max(1e-9, (float) config('rating.b', 0.20));
         $eff = function (array $ratings, array $ids) use ($shiftIds, $strength): float {
@@ -685,6 +685,18 @@ class TournamentOpenSkillService
             }
             return $sum;
         };
+        // P2 (классика): рейтинг игрока в оценке силы (надёжная сила и поправка по полу) — для деления сдвига внутри команды
+        $p2k = $direction === 'classic' ? (float) config('rating.p2_k', 0.10) : 0.0; $p2floor = (float) config('rating.p2_floor', 0.20);
+        $rtOf = [];
+        if ($p2k > 0) {
+            foreach ([[$winnerRatings, $winnerIds], [$loserRatings, $loserIds]] as [$rs0, $ids0]) {
+                foreach ($rs0 as $i0 => $r0) {
+                    $u0 = $ids0[$i0]; $rt0 = isset($strength[$u0]) ? (float) $strength[$u0] : RatingScale::toRating($r0['mu']);
+                    if ($shiftIds && in_array($u0, $shiftIds, true)) $rt0 = RatingModel::womanAdjusted($rt0);
+                    $rtOf[$u0] = $rt0;
+                }
+            }
+        }
         $nW = max(1, count($winnerRatings)); $nL = max(1, count($loserRatings));
         $k = min($nW, $nL); $sW = $k / $nW; $sL = $k / $nL;
         $muW = $eff($winnerRatings, $winnerIds) * $sW; $muL = $eff($loserRatings, $loserIds) * $sL;
@@ -722,6 +734,7 @@ class TournamentOpenSkillService
                 $share = ($num - $exp) / max(1, $den);   // наблюдаемая − ожидаемая доля с точки зрения победителя матча
             }
             foreach ([[$winnerRatings, $winnerIds, $un['win'], 1], [$loserRatings, $loserIds, !$un['win'], -1]] as [$rs, $ids, $isWinner, $side]) {
+                $dd = []; $sgd = [];
                 foreach ($rs as $i => $r) {
                     $uid = $ids[$i];
                     // состав по партиям (отметки «кто играл»): в партиях, где игрока не было, он не получает вклада
@@ -741,9 +754,20 @@ class TournamentOpenSkillService
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v;
                     }
-                    $dSg[$uid] += $sgPart;
-                    $dMu[$uid] += $d;
+                    $dd[$uid] = $d; $sgd[$uid] = $sgPart;
                 }
+                // P2 (классика, решение 15.12): сумма сдвигов команды сохраняется, делится по разнице рейтинга игрока со средним команды —
+                // при росте команды сильнейший получает меньшую долю, при падении большую (k = rating.p2_k)
+                if ($p2k > 0 && count($dd) > 1) {
+                    $T = array_sum($dd);
+                    if (abs($T) > 1e-12) {
+                        $rm = array_sum(array_map(fn ($u) => $rtOf[$u], array_keys($dd))) / count($dd); $sg = $T > 0 ? 1.0 : -1.0;
+                        $tilt = []; $sum = 0.0;
+                        foreach ($dd as $u => $dv) { $tilt[$u] = $dv * max($p2floor, 1.0 - $p2k * $sg * ($rtOf[$u] - $rm)); $sum += $tilt[$u]; }
+                        if (abs($sum) > 1e-12) foreach ($dd as $u => $dv) $dd[$u] = $tilt[$u] * $T / $sum;
+                    }
+                }
+                foreach ($dd as $u => $dv) { $dMu[$u] += $dv; $dSg[$u] += $sgd[$u]; }
             }
         }
 
