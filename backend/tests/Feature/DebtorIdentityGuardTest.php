@@ -65,15 +65,55 @@ class DebtorIdentityGuardTest extends PgsqlTestCase
 
     public function test_identifier_linked_later_also_matches_and_no_capture_without_debt(): void
     {
-        [$u] = $this->debtor('777003', 'dolg3@example.com');
+        [$u, $pay] = $this->debtor('777003', 'dolg3@example.com');
         DebtorIdentityGuard::captureOnDelete($u);
         $clean = $this->makeUser(['telegram_id' => '555555']);
         $this->assertSame(0, DebtorIdentityGuard::captureOnDelete($clean), 'без бана и долга хеши не сохраняем');
 
         $this->anonymizeAndDelete($u);
         $other = $this->makeUser();
-        $other->update(['email' => 'DOLG3@example.com']);   // регистр не важен
+        $other->forceFill(['telegram_id' => '777003'])->save();   // привязка провайдера позже
         $this->assertSame(0, DB::table('debtor_identity_hashes')->count());
+        $this->assertSame($other->id, (int) $pay->fresh()->user_id);
+    }
+
+    public function test_email_only_match_does_not_transfer_but_asks_admin_once_and_admin_can_transfer(): void
+    {
+        if (!\App\Models\User::find(1)) {
+            $this->makeUser()->forceFill(['id' => 1])->saveQuietly();   // владелец (id=1) получает уведомление
+        }
+        [$u, $pay, $ban] = $this->debtor('777007', 'dolg7@example.com');
+        DebtorIdentityGuard::captureOnDelete($u);
+        $this->anonymizeAndDelete($u);
+
+        $other = $this->makeUser(['telegram_id' => '888001']);
+        $other->update(['email' => 'DOLG7@example.com']);   // регистр не важен, но это только email
+        $other->update(['first_name' => 'Х']);
+
+        $this->assertSame($u->id, (int) $pay->fresh()->user_id, 'долг не перенесён');
+        $this->assertSame($u->id, (int) $ban->fresh()->user_id, 'бан не перенесён');
+        $this->assertGreaterThan(0, DB::table('debtor_identity_hashes')->count(), 'группа остаётся для ручного решения');
+        $n = DB::table('user_notifications')->where('user_id', 1)->where('type', 'banned_user_returned')->get();
+        $this->assertCount(1, $n, 'админу — одно уведомление, без повторов');
+        $this->assertStringContainsString('Перенести', json_encode($n->first(), JSON_UNESCAPED_UNICODE));
+        $this->assertFalse(DB::table('user_notifications')->where('user_id', $other->id)->where('type', 'cash_payment_banned')->exists());
+
+        $key = DB::table('debtor_identity_hashes')->value('capture_key');
+        $this->assertTrue(DebtorIdentityGuard::transferManually($other, $key));
+        $this->assertSame($other->id, (int) $pay->fresh()->user_id);
+        $this->assertSame($other->id, (int) $ban->fresh()->user_id);
+        $this->assertSame(0, DB::table('debtor_identity_hashes')->count());
+    }
+
+    public function test_phone_only_match_does_not_transfer(): void
+    {
+        [$u, $pay] = $this->debtor('777008', 'dolg8@example.com');
+        $u->forceFill(['phone' => '+79001112233'])->save();
+        DebtorIdentityGuard::captureOnDelete($u);
+        $this->anonymizeAndDelete($u);
+        $other = $this->makeUser(['telegram_id' => '888002']);
+        $other->update(['phone' => '89001112233']);
+        $this->assertSame($u->id, (int) $pay->fresh()->user_id);
     }
 
     public function test_prune_removes_expired_or_settled_keeps_active(): void

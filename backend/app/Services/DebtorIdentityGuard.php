@@ -27,6 +27,9 @@ class DebtorIdentityGuard
         'phone', 'telegram_phone', 'vk_phone', 'yandex_phone', 'email', 'vk_email', 'yandex_email',
     ];
 
+    /** Совпадение по этим типам — «тот же человек» (перенос автоматически); phone/email — только предложение админу. */
+    public const PROVIDER_ID_TYPES = ['tg', 'vk', 'max', 'yandex', 'google', 'apple'];
+
     private const PROVIDER_TYPES = ['telegram' => 'tg', 'vk' => 'vk', 'max' => 'max', 'yandex' => 'yandex', 'google' => 'google', 'apple' => 'apple'];
 
     public static function hash(string $type, string $value): ?string
@@ -51,7 +54,15 @@ class DebtorIdentityGuard
             return null;
         }
 
-        return hash_hmac('sha256', $type . '|' . $v, (string) config('app.key'));
+        // отдельный ключ (не APP_KEY, чтобы ротация APP_KEY не обнуляла хеши); без ключа не хешируем вовсе
+        $key = (string) config('app.debtor_hash_key');
+        if ($key === '') {
+            Log::error('DebtorIdentityGuard: DEBTOR_HASH_KEY не задан, хеширование отключено');
+
+            return null;
+        }
+
+        return hash_hmac('sha256', $type . '|' . $v, $key);
     }
 
     /** @return array<string,string> hash => type */
@@ -139,12 +150,17 @@ class DebtorIdentityGuard
             if (!$hashes) {
                 return 0;
             }
-            $keys = DB::table('debtor_identity_hashes')->whereIn('id_hash', array_keys($hashes))
-                ->where('expires_at', '>', now())->pluck('capture_key')->unique();
+            $rows = DB::table('debtor_identity_hashes')->whereIn('id_hash', array_keys($hashes))
+                ->where('expires_at', '>', now())->get(['capture_key', 'id_type']);
 
             $moved = 0;
-            foreach ($keys as $key) {
-                $moved += self::transfer($user, (string) $key) ? 1 : 0;
+            foreach ($rows->groupBy('capture_key') as $key => $matched) {
+                $types = $matched->pluck('id_type')->unique()->values()->all();
+                if (array_intersect($types, self::PROVIDER_ID_TYPES)) {
+                    $moved += self::transfer($user, (string) $key) ? 1 : 0;
+                } else {
+                    self::suggest($user, (string) $key, $types);   // только телефон/email — решает админ
+                }
             }
 
             return $moved;
@@ -153,6 +169,56 @@ class DebtorIdentityGuard
 
             return 0;
         }
+    }
+
+    /** Совпали только телефон/email: ничего не переносим, один раз зовём админа (кнопка «Перенести»). */
+    private static function suggest(User $user, string $key, array $types): void
+    {
+        $first = DB::table('debtor_identity_hashes')->where('capture_key', $key)->orderBy('id')->first();
+        if (!$first) {
+            return;
+        }
+        $seen = json_decode((string) ($first->suggested_user_ids ?? ''), true) ?: [];
+        if (in_array($user->id, $seen, true)) {
+            return;
+        }
+        DB::table('debtor_identity_hashes')->where('capture_key', $key)->update(['suggested_user_ids' => json_encode(array_merge($seen, [$user->id]))]);
+
+        $name = trim(($user->last_name ?? '') . ' ' . ($user->first_name ?? '')) ?: ('#' . $user->id);
+        $what = implode(' и ', array_map(fn ($t) => $t === 'phone' ? 'телефону' : 'email', array_unique($types)));
+        try {
+            app(UserNotificationService::class)->create(
+                userId: 1, type: 'banned_user_returned', title: '⚠️ Возможно, вернулся игрок с блокировкой',
+                body: 'Новый аккаунт ' . $name . ' (#' . $user->id . ') совпал с удалённым должником только по ' . $what
+                    . ' (идентификатор входа не совпал). Блокировка и долг не переносились — решите вручную.',
+                payload: ['user_id' => $user->id, 'button_text' => 'Перенести', 'button_url' => route('admin.debtor_matches.show', ['key' => $key, 'user' => $user->id])],
+                channels: ['in_app', 'telegram', 'vk', 'max'],
+            );
+        } catch (\Throwable $e) {
+            Log::warning('DebtorIdentityGuard suggest: ' . $e->getMessage());
+        }
+    }
+
+    /** Данные для страницы подтверждения админом; null — группы уже нет. */
+    public static function groupInfo(string $key): ?array
+    {
+        $rows = DB::table('debtor_identity_hashes')->where('capture_key', $key)->get();
+        if ($rows->isEmpty()) {
+            return null;
+        }
+        $f = $rows->first();
+
+        return [
+            'bans' => count(json_decode((string) $f->restrictions, true) ?: []),
+            'payments' => count(json_decode((string) $f->payment_ids, true) ?: []),
+            'expires_at' => $f->expires_at,
+        ];
+    }
+
+    /** Ручной перенос по решению админа. */
+    public static function transferManually(User $user, string $key): bool
+    {
+        return self::transfer($user, $key);
     }
 
     private static function transfer(User $user, string $key): bool

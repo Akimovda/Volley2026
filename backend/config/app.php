@@ -70,6 +70,9 @@ return [
     */
     'key' => env('APP_KEY'),
 
+    // HMAC-ключ хешей идентификаторов должников (DebtorIdentityGuard). НЕ ротировать: хеши станут нечитаемы.
+    'debtor_hash_key' => env('DEBTOR_HASH_KEY'),
+
     'cipher' => 'AES-256-CBC',
 
     'previous_keys' => [

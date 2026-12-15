@@ -1171,6 +1171,9 @@ Route::delete('/user/photos/{media}', [UserPhotoController::class, 'destroy'])->
         Route::post('/users/duplicates/merge', [\App\Http\Controllers\Admin\AdminUserDuplicatesController::class, 'merge'])
             ->name('users.duplicates.merge');
 
+        Route::get('/debtor-matches/{key}/{user}', [\App\Http\Controllers\Admin\AdminDebtorMatchController::class, 'show'])->name('debtor_matches.show');
+        Route::post('/debtor-matches/{key}/{user}', [\App\Http\Controllers\Admin\AdminDebtorMatchController::class, 'confirm'])->name('debtor_matches.confirm');
+
         // Рекламные мероприятия
         Route::get('/events/{event}/ad/confirm', [\App\Http\Controllers\Admin\AdminAdEventController::class, 'confirm'])->name('events.ad.confirm');
         Route::get('/events/{event}/ad/reject',  [\App\Http\Controllers\Admin\AdminAdEventController::class, 'reject'])->name('events.ad.reject');

@@ -65,6 +65,7 @@
     <php>
         <!-- DB_* — из .env.testing (их экспортирует tools/test-pgsql.sh) -->
         <env name="APP_ENV" value="testing"/>
+        <env name="DEBTOR_HASH_KEY" value="test-debtor-hash-key"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
