@@ -66,7 +66,14 @@ class PlayerTeamListService
             ->where('pp.direction', 'beach')->where('pp.matches_together', '>', 0)
             ->selectRaw("pp.id, pp.player1_id, pp.player2_id, pp.matches_together, pp.wins_together, pp.game_scheme, pp.updated_at,
                 u1.first_name as p1_first, u1.last_name as p1_last, u2.first_name as p2_first, u2.last_name as p2_last, c1.name as city_name,
-                ROUND(pp.wins_together::decimal / pp.matches_together * 100, 1) as winrate");
+                ROUND(pp.wins_together::decimal / pp.matches_together * 100, 1) as winrate,
+                (SELECT COUNT(DISTINCT t.event_id::text || ':' || COALESCE(t.occurrence_id, 0)::text)
+                   FROM event_team_members m1
+                   JOIN event_team_members m2 ON m2.event_team_id = m1.event_team_id AND m2.confirmation_status = 'confirmed' AND m2.user_id = pp.player2_id
+                   JOIN event_teams t ON t.id = m1.event_team_id AND t.team_kind = 'beach_pair'
+                  WHERE m1.user_id = pp.player1_id AND m1.confirmation_status = 'confirmed'
+                    AND EXISTS (SELECT 1 FROM tournament_matches tm WHERE (tm.team_home_id = t.id OR tm.team_away_id = t.id) AND tm.status = 'completed' AND tm.winner_team_id IS NOT NULL
+                                AND (tm.is_tiebreaker IS NULL OR tm.is_tiebreaker = false))) as events_together");
         if ($f['scheme']) $q->where('pp.game_scheme', $f['scheme']);
         if ($f['city']) $q->where(fn ($w) => $w->where('u1.city_id', $f['city'])->orWhere('u2.city_id', $f['city']));
         if ($f['mine'] && $f['viewer_id']) $q->where(fn ($w) => $w->where('pp.player1_id', $f['viewer_id'])->orWhere('pp.player2_id', $f['viewer_id']));
@@ -90,8 +97,8 @@ class PlayerTeamListService
     {
         $rosters = DB::table('event_teams as t')
             ->join('event_team_members as m', fn ($j) => $j->on('m.event_team_id', '=', 't.id')->where('m.confirmation_status', '=', 'confirmed'))
-            ->where('t.team_kind', 'classic_team')->groupBy('t.id', 't.name')->havingRaw('COUNT(*) >= 2')
-            ->selectRaw("t.id as team_id, t.name, string_agg(m.user_id::text, ',' ORDER BY m.user_id) as roster, COUNT(*) as size");
+            ->where('t.team_kind', 'classic_team')->groupBy('t.id', 't.name', 't.event_id', 't.occurrence_id')->havingRaw('COUNT(*) >= 2')
+            ->selectRaw("t.id as team_id, t.name, t.event_id, t.occurrence_id, string_agg(m.user_id::text, ',' ORDER BY m.user_id) as roster, COUNT(*) as size");
 
         $matchesBase = fn (string $col, string $won) => DB::table('tournament_matches as tm')
             ->join('tournament_stages as st', 'st.id', '=', 'tm.stage_id')->join('events as ev', 'ev.id', '=', 'st.event_id')
@@ -104,6 +111,7 @@ class PlayerTeamListService
 
         $agg = DB::query()->fromSub($rosters, 'r')->joinSub($sides, 'sd', 'sd.team_id', '=', 'r.team_id')->groupBy('r.roster')
             ->selectRaw("r.roster, COUNT(*) as matches_together, SUM(CASE WHEN sd.won THEN 1 ELSE 0 END) as wins_together, MAX(r.size) as size,
+                COUNT(DISTINCT r.event_id::text || ':' || COALESCE(r.occurrence_id, 0)::text) as events_together,
                 (array_agg(r.team_id ORDER BY sd.match_id DESC))[1] as last_team_id, (array_agg(r.name ORDER BY sd.match_id DESC))[1] as team_name,
                 (array_agg(sd.scheme ORDER BY sd.match_id DESC))[1] as game_scheme");
 
@@ -146,25 +154,41 @@ class PlayerTeamListService
         };
     }
 
+    private function minEvents(): int
+    {
+        return max(0, (int) config('rating.teams_min_events', 2));
+    }
+
+    /** Таблица с местами: связки/команды с числом совместных мероприятий ≥ rating.teams_min_events. */
     public function page(array $f, int $perPage, int $page): LengthAwarePaginator
     {
         $q = $this->base($f);
-        $total = (clone $q)->count(DB::raw('1'));
-        $rows = DB::query()->fromSub($q, 't')->orderByRaw($this->orderSql($f))->forPage($page, $perPage)->get();
+        $main = fn () => DB::query()->fromSub($q, 't')->where('t.events_together', '>=', $this->minEvents());
+        $total = $main()->count();
+        $rows = $main()->orderByRaw($this->orderSql($f))->forPage($page, $perPage)->get();
 
         return new LengthAwarePaginator($rows, $total, $perPage, $page, ['path' => url()->current()]);
     }
 
+    /** Блок «Мало совместных игр»: меньше порога мероприятий — без мест и медалей (не больше $limit). */
+    public function few(array $f, int $limit = 50)
+    {
+        return DB::query()->fromSub($this->base($f), 't')->where('t.events_together', '<', $this->minEvents())
+            ->orderByRaw($this->orderSql($f))->limit($limit)->get();
+    }
+
+    /** «Показать N»: все подходящие под фильтры (и таблица, и блок «Мало совместных игр»). */
     public function count(array $f): int
     {
         return (int) (clone $this->base($f))->count(DB::raw('1'));
     }
 
-    /** Лучшая связка/команда смотрящего внутри отфильтрованного списка: место и показатели; null — нет в выборке. */
+    /** Лучшая связка/команда смотрящего — только из таблицы с местами: место и показатели; null — нет в выборке. */
     public function viewerBest(array $f, ?User $viewer): ?array
     {
         if (!$viewer) return null;
-        $ranked = DB::query()->fromSub($this->base($f), 't')->selectRaw('t.*, ROW_NUMBER() OVER (ORDER BY ' . $this->orderSql($f) . ') as rn');
+        $main = DB::query()->fromSub($this->base($f), 't')->where('t.events_together', '>=', $this->minEvents());
+        $ranked = DB::query()->fromSub($main, 't')->selectRaw('t.*, ROW_NUMBER() OVER (ORDER BY ' . $this->orderSql($f) . ') as rn');
         $mine = DB::query()->fromSub($ranked, 'r');
         if ($f['direction'] === 'classic') {
             $mine->whereRaw("? = ANY(string_to_array(r.roster, ',')::bigint[])", [$viewer->id]);

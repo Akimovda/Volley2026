@@ -19,7 +19,7 @@
         return { g: g, w: w, l: Math.max(0, g - w), p: g ? Math.round(w / g * 100) : 0 };
     }
     function head(m) {
-        var av = (m.size === 2 && !m.avatar && m.players && m.players.length === 2) ? m.players.map(function (p) { return ava(p.avatar, p.ini, 'pt-av--lg'); }).join('') : ava(m.avatar, (m.title || '?').charAt(0).toUpperCase(), 'pt-av--lg');
+        var av = (m.size === 2 && !m.avatar && m.players && m.players.length === 2) ? m.players.map(function (p) { return ava(p.avatar, p.ini1 || p.ini, 'pt-av--lg'); }).join('') : ava(m.avatar, (m.title || '?').charAt(0).toUpperCase(), 'pt-av--lg');
         var sub = [D.dirLabel, m.scheme_label, String(T.playersN).replace(':n', m.size)].filter(Boolean).join(' · ');
         return '<div class="pt-mh-ava">' + av + '</div><div class="pt-mh-t"><b>' + esc(m.title) + '</b><small>' + esc(sub) + '</small></div>';
     }
@@ -36,8 +36,9 @@
         var html = '', medals = { 1: 'pt-pl1', 2: 'pt-pl2', 3: 'pt-pl3' };
         cur.slice(0, shown).forEach(function (g) {
             var meta = [g.date, g.city, g.venue].filter(Boolean).join(' · ');
-            html += '<div class="pt-trn"><span class="pt-place ' + (medals[g.place] || '') + '">' + (g.place ? esc(g.place) : '') + '</span><div class="pt-trn-t"><a href="' + esc(g.url) + '" title="' + esc(T.open) + '">' + esc(g.title) + '</a>' +
-                '<small>' + esc(meta) + '</small><small>' + esc(String(T.row).replace(':m', g.matches).replace(':w', g.wins)) + '</small></div></div>';
+            var res = g.place ? '' : '<span class="pt-chip-res">' + esc(String(T.resChip).replace(':w', g.wins).replace(':m', g.matches)) + '</span>';
+            html += '<div class="pt-trn' + (g.place ? '' : ' pt-trn--nop') + '">' + (g.place ? '<span class="pt-place ' + (medals[g.place] || '') + '">' + esc(g.place) + '</span>' : '') + '<div class="pt-trn-t"><a href="' + esc(g.url) + '" title="' + esc(T.open) + '">' + esc(g.title) + '</a>' +
+                '<small>' + esc(meta) + '</small>' + (g.place ? '<small>' + esc(String(T.row).replace(':m', g.matches).replace(':w', g.wins)) + '</small>' : '') + '</div>' + res + '</div>';
         });
         $('ptGamesList').innerHTML = html || '<div class="pt-empty">' + esc(T.empty) + '</div>';
         $('ptGamesMore').hidden = shown >= cur.length;
@@ -67,7 +68,7 @@
                 '<span class="pt-pl-r">' + (p.rating ? '<i class="pr-dot" style="background:' + esc(p.color) + '"></i><b>' + esc(p.rating) + '</b>' : '<small>' + esc(T.unrated) + '</small>') + '</span></a>';
         });
         $('ptRosterList').innerHTML = html;
-        $('ptRosterFoot').innerHTML = foot(m, { go: 'games', key: key, label: T.btnGames });
+        $('ptRosterFoot').innerHTML = foot(m, { go: 'games', key: key, label: String(T.btnGames).replace(':n', s.g) });
         open('ptRosterModal');
     }
 

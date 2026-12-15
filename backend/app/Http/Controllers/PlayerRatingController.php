@@ -92,11 +92,14 @@ class PlayerRatingController extends Controller
         $f = \App\Services\PlayerTeamListService::filters($request, $viewer);
         $page = max(1, (int) $request->input('page', 1));
         $pairs = $svc->page($f, 30, $page);
+        $few = $svc->few($f);
         // город по умолчанию (из профиля) ничего не дал — показываем всех, а не пустую страницу
-        if ($f['city_default'] && $pairs->total() === 0) {
+        if ($f['city_default'] && $pairs->total() === 0 && $few->isEmpty()) {
             $f['city'] = null; $f['city_default'] = false;
             $pairs = $svc->page($f, 30, $page);
+            $few = $svc->few($f);
         }
+        $minEvents = max(1, (int) config('rating.teams_min_events', 2));
         $dir = $f['direction'];
         $isTeam = $dir === 'classic';
         $levelScope = level_terminology_scope_for_city($viewer?->city_id ? \App\Models\City::find($viewer->city_id) : null);
@@ -114,6 +117,7 @@ class PlayerRatingController extends Controller
 
             return ['id' => $id, 'name' => $name, 'short' => $u ? trim(($u->last_name ?? '') . ' ' . mb_substr((string) $u->first_name, 0, 1) . ($u->first_name ? '.' : '')) : '#' . $id,
                 'ini' => $u ? mb_strtoupper(mb_substr((string) $u->last_name, 0, 1) . mb_substr((string) $u->first_name, 0, 1)) : '·',
+                'ini1' => $u ? (mb_strtoupper(mb_substr((string) ($u->last_name ?: $u->first_name), 0, 1)) ?: '·') : '·',
                 'avatar' => $photo($u), 'url' => route('users.show', $id),
                 'rating' => ($u && $u->{$dir . '_rating'} !== null) ? number_format((float) $u->{$dir . '_rating'}, 2, '.', '') : null,
                 'color' => $ok ? level_color($lv, $levelScope) : '#9e9e9e', 'level' => $ok ? level_name($lv, $levelScope) : ''];
@@ -121,7 +125,7 @@ class PlayerRatingController extends Controller
 
         $avg = function (array $pl) { $v = array_values(array_filter(array_map(fn ($p) => $p['rating'] !== null ? (float) $p['rating'] : null, $pl), fn ($x) => $x !== null)); return $v ? number_format(array_sum($v) / count($v), 2, '.', '') : null; };
         $rows = []; $modals = []; $gamesData = [];
-        $coll = $pairs->getCollection();
+        $coll = $pairs->getCollection()->concat($pairs->hasMorePages() ? collect() : $few)->values();
         $svcT = app(\App\Services\PlayerTournamentListService::class);
         if ($isTeam) {
             $teamIds = $coll->pluck('last_team_id')->all();
@@ -145,7 +149,7 @@ class PlayerRatingController extends Controller
                 $rows[] = ['key' => $key, 'kind' => 'team', 'title' => $title, 'sub' => ($r->game_scheme ? volley_scheme_label($r->game_scheme) . ' · ' : '') . __('players.team_size', ['n' => (int) $r->size]),
                     'avatars' => [['url' => $photo($cap), 'ini' => $cap ? mb_strtoupper(mb_substr($title, 0, 1)) : mb_strtoupper(mb_substr($title, 0, 1))]],
                     'scheme' => $r->game_scheme, 'matches' => (int) $r->matches_together, 'wins' => (int) $r->wins_together, 'winrate' => (float) $r->winrate,
-                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []),
+                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []), 'few' => (int) $r->events_together < $minEvents,
                     'mine' => $viewer && in_array((string) $viewer->id, explode(',', $key), true)];
                 $modals[$key] = ['avg' => $avg($plist), 'title' => $title, 'avatar' => $photo($cap), 'size' => (int) $r->size, 'scheme' => $r->game_scheme, 'scheme_label' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '', 'players' => $plist,
                     'url' => $info ? route('tournament.public.team', [$info->event_id, $tid]) : null];
@@ -158,9 +162,9 @@ class PlayerRatingController extends Controller
                 $a = $player($users[$r->player1_id] ?? null, (int) $r->player1_id); $b = $player($users[$r->player2_id] ?? null, (int) $r->player2_id);
                 $key = $r->player1_id . '-' . $r->player2_id;
                 $rows[] = ['key' => $key, 'kind' => 'pair', 'title' => $a['short'] . ' + ' . $b['short'], 'sub' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '',
-                    'avatars' => [['url' => $a['avatar'], 'ini' => $a['ini']], ['url' => $b['avatar'], 'ini' => $b['ini']]],
+                    'avatars' => [['url' => $a['avatar'], 'ini' => $a['ini1']], ['url' => $b['avatar'], 'ini' => $b['ini1']]],
                     'scheme' => $r->game_scheme, 'matches' => (int) $r->matches_together, 'wins' => (int) $r->wins_together, 'winrate' => (float) $r->winrate,
-                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []),
+                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []), 'few' => (int) $r->events_together < $minEvents,
                     'mine' => $viewer && in_array($viewer->id, [(int) $r->player1_id, (int) $r->player2_id], true)];
                 $modals[$key] = ['avg' => $avg([$a, $b]), 'title' => $a['name'] . ' + ' . $b['name'], 'avatar' => null, 'size' => 2, 'scheme' => $r->game_scheme, 'scheme_label' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '', 'players' => [$a + ['position' => null, 'captain' => false], $b + ['position' => null, 'captain' => false]], 'url' => null];
             }
@@ -175,7 +179,7 @@ class PlayerRatingController extends Controller
         $activeFilters = \App\Services\PlayerTeamListService::activeCount($f);
         $availableSchemes = \App\Services\PlayerTeamListService::SCHEMES[$dir];
 
-        return view('players.teams', compact('f', 'pairs', 'rows', 'modals', 'gamesData', 'best', 'cities', 'schools', 'selectedCity', 'selectedSchool', 'activeFilters', 'availableSchemes', 'levelScope'));
+        return view('players.teams', compact('f', 'pairs', 'rows', 'few', 'minEvents', 'modals', 'gamesData', 'best', 'cities', 'schools', 'selectedCity', 'selectedSchool', 'activeFilters', 'availableSchemes', 'levelScope'));
     }
 
     /** «Показать N» в фильтре связок. */

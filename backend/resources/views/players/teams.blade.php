@@ -16,7 +16,9 @@
     if ($f['scheme'] !== null) $__chips[] = [$__schemeLabel($f['scheme']), $__without(['scheme'])];
     if ($f['mine']) $__chips[] = [__('players.pt_f_mine'), $__without(['mine'])];
     $__viewer = auth()->user();
-    $__total = $pairs->total();
+    $__mainRows = array_values(array_filter($rows, fn ($r) => !$r['few']));
+    $__fewRows = array_values(array_filter($rows, fn ($r) => $r['few']));
+    $__total = $pairs->total() + count($few);
     $__filtersOn = $activeFilters > 0 || $f['search'];
 @endphp
 <x-voll-layout body_class="teams-page pr-page">
@@ -128,6 +130,13 @@
                     @endif
                 </div>
             @else
+            @foreach([['rows' => $__mainRows, 'ranked' => true], ['rows' => $__fewRows, 'ranked' => false]] as $__sec)
+            @php $__rowsSec = $__sec['rows']; $__ranked = $__sec['ranked']; @endphp
+            @if($__rowsSec)
+            @if(!$__ranked)
+                <h3 class="pr-subtitle">{{ __('players.pt_few_title') }}</h3>
+                <p class="pr-hint">{{ __('players.pt_few_hint', ['n' => $minEvents]) }}</p>
+            @endif
             <div class="pr-list pt-list" data-tab="{{ $f['sort'] === 'matches' ? 'games' : $f['sort'] }}">
                 <div class="pr-row pt-row pr-row--head">
                     <span class="pr-c-place">#</span><span class="pr-c-ava pt-c-ava"></span><span class="pr-c-name">{{ __('players.pt_col_pair') }}</span>
@@ -137,16 +146,16 @@
                     <span class="pt-c-tour">{{ __('players.pt_col_tournaments') }}</span>
                     <span class="pt-c-last">{{ __('players.pt_col_last') }}</span>
                 </div>
-                @foreach($rows as $__i => $__r)
+                @foreach($__rowsSec as $__i => $__r)
                 @php
-                    $__place = $pairs->firstItem() + $__i;
+                    $__place = $__ranked ? $pairs->firstItem() + $__i : null;
                     $__loss = max(0, $__r['matches'] - $__r['wins']);
                     $__pct = (int) round($__r['winrate']);
                     $__val = match ($f['sort']) { 'wins' => (string) $__r['wins'], 'matches' => (string) $__r['matches'], default => $__pct . '%' };
                     $__small = match ($f['sort']) { 'wins' => $__pct . '%', 'matches' => $__pct . '%', default => trans('players.pt_games_n', ['n' => $__r['matches']]) };
                 @endphp
                 <div class="pr-row pt-row {{ $__r['mine'] ? 'is-mine' : '' }}" data-key="{{ $__r['key'] }}" data-m="{{ $__r['matches'] }}" data-w="{{ $__r['wins'] }}" role="button" tabindex="0">
-                    <span class="pr-c-place">@if($__place <= 3)<span class="pr-medal pr-medal--{{ $__place }}">{{ $__place }}</span>@else{{ $__place }}@endif</span>
+                    <span class="pr-c-place">@if($__place === null)@elseif($__place <= 3)<span class="pr-medal pr-medal--{{ $__place }}">{{ $__place }}</span>@else{{ $__place }}@endif</span>
                     <span class="pr-c-ava pt-c-ava {{ count($__r['avatars']) > 1 ? 'pt-ava2' : '' }}">
                         @foreach($__r['avatars'] as $__a)@if($__a['url'])<img src="{{ $__a['url'] }}" alt="" loading="lazy" width="36" height="36">@else<span class="pr-ini">{{ $__a['ini'] }}</span>@endif @endforeach
                     </span>
@@ -160,7 +169,9 @@
                 </div>
                 @endforeach
             </div>
-            <div class="pr-pages">{{ $pairs->links() }}</div>
+            @if($__ranked)<div class="pr-pages">{{ $pairs->links() }}</div>@endif
+            @endif
+            @endforeach
             @endif
 
             @if($best)
@@ -209,7 +220,7 @@
         'i18n' => ['place' => __('players.games_modal_place'), 'empty' => __('players.games_modal_empty'), 'playersN' => __('players.pt_players_n'),
             'captain' => __('players.team_captain'), 'teamPage' => __('players.pt_team_page'), 'unrated' => __('players.pt_unrated'), 'open' => __('players.games_modal_open'),
             'gamesTogether' => __('players.pt_tile_games'), 'matches' => __('players.pt_tile_matches'), 'winrate' => __('players.pt_tile_winrate'), 'avg' => __('players.pt_tile_avg'),
-            'btnRoster' => __('players.pt_btn_roster'), 'btnGames' => __('players.pt_modal_games'), 'row' => __('players.pt_game_row')]];
+            'btnRoster' => __('players.pt_btn_roster'), 'btnGames' => __('players.pt_btn_games'), 'resChip' => __('players.pt_res_chip'), 'row' => __('players.pt_game_row')]];
 @endphp
 <script type="application/json" id="prPickData">@json($__pickData)</script>
 <script type="application/json" id="ptData">@json($__ptData)</script>
