@@ -134,8 +134,9 @@
             @php $__rowsSec = $__sec['rows']; $__ranked = $__sec['ranked']; @endphp
             @if($__rowsSec)
             @if(!$__ranked)
+                @if(empty($__mainRows))<p class="pr-hint">{{ __('players.pt_none_main_' . $__dir, ['n' => $minMatches]) }}</p>@endif
                 <h3 class="pr-subtitle">{{ __('players.pt_few_title') }}</h3>
-                <p class="pr-hint">{{ __('players.pt_few_hint', ['n' => $minEvents]) }}</p>
+                <p class="pr-hint">{{ __('players.pt_few_hint', ['n' => $minMatches]) }}</p>
             @endif
             <div class="pr-list pt-list" data-tab="{{ $f['sort'] === 'matches' ? 'games' : $f['sort'] }}">
                 <div class="pr-row pt-row pr-row--head">

@@ -99,7 +99,7 @@ class PlayerRatingController extends Controller
             $pairs = $svc->page($f, 30, $page);
             $few = $svc->few($f);
         }
-        $minEvents = max(1, (int) config('rating.teams_min_events', 2));
+        $minMatches = max(1, (int) config('rating.teams_min_matches', 3));
         $dir = $f['direction'];
         $isTeam = $dir === 'classic';
         $levelScope = level_terminology_scope_for_city($viewer?->city_id ? \App\Models\City::find($viewer->city_id) : null);
@@ -133,7 +133,15 @@ class PlayerRatingController extends Controller
             $members = \App\Models\EventTeamMember::query()->whereIn('event_team_id', $teamIds)->where('confirmation_status', 'confirmed')
                 ->with('user.media')->orderBy('position_order')->orderBy('id')->get()->groupBy('event_team_id');
             $capUsers = \App\Models\User::whereIn('id', $teamInfo->pluck('captain_user_id')->filter()->unique()->values()->all())->with('media')->get()->keyBy('id');
-            $matches = $svcT->forRosters($coll->pluck('roster')->map(fn ($v) => (string) $v)->all());
+            $allMatches = $svcT->forRosters($coll->pluck('rosters')->flatten()->map(fn ($v) => (string) $v)->unique()->values()->all());
+            // «Совместные игры» объединённой команды — игры всех версий состава, новые сверху
+            $matches = [];
+            foreach ($coll as $r) {
+                $list = [];
+                foreach ($r->rosters as $ro) foreach ($allMatches[(string) $ro] ?? [] as $g) $list[] = $g;
+                usort($list, fn ($a, $b) => strcmp(implode('', array_reverse(explode('.', (string) $b['date']))), implode('', array_reverse(explode('.', (string) $a['date'])))));
+                $matches[(string) $r->roster] = $list;
+            }
             foreach ($coll as $r) {
                 $key = (string) $r->roster; $tid = (int) $r->last_team_id; $info = $teamInfo[$tid] ?? null;
                 $cap = $info && $info->captain_user_id ? ($capUsers[$info->captain_user_id] ?? null) : null;
@@ -149,7 +157,7 @@ class PlayerRatingController extends Controller
                 $rows[] = ['key' => $key, 'kind' => 'team', 'title' => $title, 'sub' => ($r->game_scheme ? volley_scheme_label($r->game_scheme) . ' · ' : '') . __('players.team_size', ['n' => (int) $r->size]),
                     'avatars' => [['url' => $photo($cap), 'ini' => $cap ? mb_strtoupper(mb_substr($title, 0, 1)) : mb_strtoupper(mb_substr($title, 0, 1))]],
                     'scheme' => $r->game_scheme, 'matches' => (int) $r->matches_together, 'wins' => (int) $r->wins_together, 'winrate' => (float) $r->winrate,
-                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []), 'few' => (int) $r->events_together < $minEvents,
+                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []), 'few' => (int) $r->matches_together < $minMatches,
                     'mine' => $viewer && in_array((string) $viewer->id, explode(',', $key), true)];
                 $modals[$key] = ['avg' => $avg($plist), 'title' => $title, 'avatar' => $photo($cap), 'size' => (int) $r->size, 'scheme' => $r->game_scheme, 'scheme_label' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '', 'players' => $plist,
                     'url' => $info ? route('tournament.public.team', [$info->event_id, $tid]) : null];
@@ -164,7 +172,7 @@ class PlayerRatingController extends Controller
                 $rows[] = ['key' => $key, 'kind' => 'pair', 'title' => $a['short'] . ' + ' . $b['short'], 'sub' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '',
                     'avatars' => [['url' => $a['avatar'], 'ini' => $a['ini1']], ['url' => $b['avatar'], 'ini' => $b['ini1']]],
                     'scheme' => $r->game_scheme, 'matches' => (int) $r->matches_together, 'wins' => (int) $r->wins_together, 'winrate' => (float) $r->winrate,
-                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []), 'few' => (int) $r->events_together < $minEvents,
+                    'city' => $r->city_name, 'last' => $matches[$key][0]['date'] ?? null, 'tournaments' => count($matches[$key] ?? []), 'few' => (int) $r->matches_together < $minMatches,
                     'mine' => $viewer && in_array($viewer->id, [(int) $r->player1_id, (int) $r->player2_id], true)];
                 $modals[$key] = ['avg' => $avg([$a, $b]), 'title' => $a['name'] . ' + ' . $b['name'], 'avatar' => null, 'size' => 2, 'scheme' => $r->game_scheme, 'scheme_label' => $r->game_scheme ? volley_scheme_label($r->game_scheme) : '', 'players' => [$a + ['position' => null, 'captain' => false], $b + ['position' => null, 'captain' => false]], 'url' => null];
             }
@@ -179,7 +187,7 @@ class PlayerRatingController extends Controller
         $activeFilters = \App\Services\PlayerTeamListService::activeCount($f);
         $availableSchemes = \App\Services\PlayerTeamListService::SCHEMES[$dir];
 
-        return view('players.teams', compact('f', 'pairs', 'rows', 'few', 'minEvents', 'modals', 'gamesData', 'best', 'cities', 'schools', 'selectedCity', 'selectedSchool', 'activeFilters', 'availableSchemes', 'levelScope'));
+        return view('players.teams', compact('f', 'pairs', 'rows', 'few', 'minMatches', 'modals', 'gamesData', 'best', 'cities', 'schools', 'selectedCity', 'selectedSchool', 'activeFilters', 'availableSchemes', 'levelScope'));
     }
 
     /** «Показать N» в фильтре связок. */
