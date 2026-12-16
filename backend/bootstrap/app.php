@@ -56,6 +56,26 @@ return Application::configure(basePath: dirname(__DIR__))
             abort(404);
         });
 
+        // Понятные тексты вместо технических английских в JSON-ответах сайта (AJAX из браузера/WebView).
+        // /api/* не трогаем — приложения могут разбирать ответы. Переводы — lang/ru.json (ключи = исходные английские фразы).
+        $humanJson = function (\Illuminate\Http\Request $request): bool {
+            return $request->expectsJson() && !$request->is('api/*');
+        };
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) use ($humanJson) {
+            if ($humanJson($request)) return response()->json(['message' => __('Unauthenticated.')], 401);
+        });
+        // TokenMismatch/Authorization фреймворк превращает в HttpException (419/403) ДО наших обработчиков — ловим по коду и тексту
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) use ($humanJson) {
+            if (!$humanJson($request)) return null;
+            $map = [419 => 'CSRF token mismatch.', 403 => 'This action is unauthorized.'];
+            $code = $e->getStatusCode();
+            if (isset($map[$code]) && $e->getMessage() === $map[$code]) return response()->json(['message' => __($map[$code])], $code);
+            return null;
+        });
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) use ($humanJson) {
+            if ($humanJson($request)) return response()->json(['message' => __('Too Many Attempts.')], 429, $e->getHeaders());
+        });
+
         // GlitchTip/Sentry: «ожидаемые» исключения не репортим. Формально уже входят
         // в $internalDontReport самого Laravel (Handler.php) — дублируем явно, чтобы
         // не зависеть от недокументированного дефолта фреймворка.

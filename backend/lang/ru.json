@@ -7,5 +7,9 @@
     "Register": "Зарегистрироваться",
     "Terms of Service": "Условия использования",
     "Privacy Policy": "Политика конфиденциальности",
-    "I agree to the :terms_of_service and :privacy_policy": "Я принимаю :terms_of_service и :privacy_policy"
+    "I agree to the :terms_of_service and :privacy_policy": "Я принимаю :terms_of_service и :privacy_policy",
+    "Unauthenticated.": "Сессия истекла или вы не вошли в аккаунт. Обновите страницу и войдите заново.",
+    "CSRF token mismatch.": "Страница устарела. Обновите страницу и повторите действие.",
+    "This action is unauthorized.": "У вас нет прав на это действие.",
+    "Too Many Attempts.": "Слишком много попыток. Подождите немного и повторите."
 }
