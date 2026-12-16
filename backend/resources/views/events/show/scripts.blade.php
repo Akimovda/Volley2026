@@ -435,6 +435,13 @@ function initJoinForms() {
                 body: new FormData(form),
             });
 
+            // 401/419: сессия страницы устарела (смена аккаунта, истёк вход) — вместо технического «Unauthenticated» понятный текст и обновление
+            if (res.status === 401 || res.status === 419) {
+                showJoinError(@json(__('events.join_session_expired')));
+                setTimeout(function () { window.location.reload(); }, 2000);
+                return;
+            }
+
             const data = await res.json();
 
             if (!data.ok) {

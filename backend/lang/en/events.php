@@ -127,6 +127,7 @@ return [
     'join_free_label'   => 'Free:',
     'join_load_error'   => 'Loading error.',
     'join_net_error'    => 'Network error.',
+    'join_session_expired' => 'This page is out of date (for example after switching accounts). Refreshing — please try signing up again.',
 
     // Countdown
     'countdown_open' => 'Registration is open — refresh the page',
