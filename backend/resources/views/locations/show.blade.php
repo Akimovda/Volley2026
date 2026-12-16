@@ -443,7 +443,7 @@
                 col.className = 'col-12';
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'btn btn-primary w-100';
+                btn.className = 'btn btn-small btn-primary mt-1';
                 btn.textContent = @json(__('levelscheme.minor_send_request_btn'));
                 btn.addEventListener('click', () => {
                     btn.disabled = true;

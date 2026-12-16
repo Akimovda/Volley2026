@@ -970,7 +970,7 @@
 					posWrap.innerHTML = '';
 					const mbtn = document.createElement('button');
 					mbtn.type = 'button';
-					mbtn.className = 'btn w-100 mb-1';
+					mbtn.className = 'btn btn-small btn-primary mt-1';
 					mbtn.textContent = @json(__('levelscheme.minor_send_request_btn'));
 					mbtn.addEventListener('click', () => {
 						mbtn.disabled = true;
