@@ -61,6 +61,7 @@ class TournamentOpenSkillService
         // --- Старт игрока и точки отсчёта (заявленный рейтинг, правки организатора) на момент матча ---
         $strength = [];
         $caps = [];
+        $nBefore = null;   // учтённые матчи игроков в направлении до этого матча (для v2.2); null — не считается (нет даты матча)
         if ($at !== null) {
             foreach ($allIds as $uid) {
                 $this->applyAnchors((int) $uid, $direction, $careerMap->get($uid), $at);
@@ -75,6 +76,7 @@ class TournamentOpenSkillService
             $prelimLosers = 0;
             foreach ($allIds as $uid) {
                 $n = (int) ($this->games[$direction][$uid] ?? 0);
+                $nBefore[$uid] = $n;
                 $caps[$uid] = ($n < $fastN ? max($capFirst, $capBase) : $capBase) / $b;   // в единицах μ
                 if (in_array($uid, $loserIds, true) && $n < $min) $prelimLosers++;
                 if (!config('rating.reliability_enabled', true)) continue;
@@ -99,7 +101,7 @@ class TournamentOpenSkillService
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
         if (RatingModel::v2()) {
-            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers, $direction);
+            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers, $direction, $nBefore);
         } else {
             [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
         }
@@ -702,9 +704,10 @@ class TournamentOpenSkillService
      *
      * @param array|null $sets партии с точки зрения победителя: [[очки победителя, очки соперника, цель партии], …]
      */
-    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null, ?string $direction = null): array
+    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null, ?string $direction = null, ?array $nBefore = null): array
     {
         $b = max(1e-9, (float) config('rating.b', 0.20));
+        $v22 = $nBefore !== null && RatingModel::v22();
         $eff = function (array $ratings, array $ids) use ($shiftIds, $strength): float {
             $sum = 0.0;
             foreach ($ratings as $i => $r) {
@@ -820,7 +823,10 @@ class TournamentOpenSkillService
                 $uid = $ids[$i];
                 $x = ($r['sigma'] - $sLo) / max(1e-9, $sHi - $sLo);
                 $capMu = ($capLo + ($capHi - $capLo) * max(0.0, min(1.0, $x))) / $b;
-                $tot = $dMu[$uid]; $ap = max(-$capMu, min($capMu, $tot));
+                // v2.2 (флаг): множитель шага от n и собственного рейтинга; потолок F1 масштабируется вместе с шагом
+                $fac = $v22 && isset($nBefore[$uid]) ? RatingModel::v22Factor((int) $nBefore[$uid], RatingScale::toRating($r['mu'])) : 1.0;
+                $capMu *= $fac;
+                $tot = $dMu[$uid] * $fac; $ap = max(-$capMu, min($capMu, $tot));
                 if ($eveningKey !== null) {
                     $capEv = (float) config('rating.kb_cap_event', 0.40) / $b;
                     $cum = $this->eveningCum[$eveningKey][$uid] ?? 0.0;
@@ -828,7 +834,7 @@ class TournamentOpenSkillService
                     $this->eveningCum[$eveningKey][$uid] = $cum + $ap;
                 }
                 $sg = $dSg[$uid];
-                $t0 = $dPre[$uid] ?? $tot;
+                $t0 = ($dPre[$uid] ?? $dMu[$uid]) * $fac;   // σ множителем не меняется: сжимается только когда шаг обрезан потолком
                 if (abs($t0) > 1e-12 && abs($ap) < abs($t0)) $sg *= abs($ap) / abs($t0);   // F1: обрезан сдвиг (потолок, зажим знака) — σ падает пропорционально применённому
                 $out[$g][$i] = ['mu' => round($r['mu'] + $ap, 4), 'sigma' => round(max(self::MIN_SIGMA, $r['sigma'] - $sg), 4)];
             }

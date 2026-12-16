@@ -21,6 +21,25 @@ final class RatingModel
         return round(max(1.0, $rating - self::genderOffset()), 2);
     }
 
+    /** v2.2 (за флагом rating.v22.enabled, по умолчанию выключено): множитель шага μ. Действует только вместе с model_v2. */
+    public static function v22(): bool
+    {
+        return self::v2() && (bool) config('rating.v22.enabled', false);
+    }
+
+    /**
+     * Множитель шага M(n, R) = base · (1 + b·e^(−n/τ)) · g(R); g = 1 до r0, далее 1 − slope·(R − r0), не ниже floor.
+     * n — учтённые матчи игрока в этом направлении до матча; R — собственный рейтинг игрока (без поправки F2). Потолок F1 масштабируется так же.
+     */
+    public static function v22Factor(int $n, float $rating): float
+    {
+        $c = (array) config('rating.v22', []);
+        $m = 1.0 + (float) ($c['b'] ?? 1.7) * exp(-max(0, $n) / max(1e-9, (float) ($c['tau'] ?? 75.0)));
+        $r0 = (float) ($c['r0'] ?? 2.8);
+        $g = $rating <= $r0 ? 1.0 : max((float) ($c['floor'] ?? 0.35), 1.0 - (float) ($c['slope'] ?? 0.7) * ($rating - $r0));
+        return (float) ($c['base'] ?? 0.40) * $m * $g;
+    }
+
     private static array $setTab = [];
 
     /**
