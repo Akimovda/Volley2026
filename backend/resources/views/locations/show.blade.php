@@ -441,9 +441,10 @@
                 posWrap.innerHTML = '';
                 const col = document.createElement('div');
                 col.className = 'col-12';
+                col.style.cssText = 'text-align:center;margin-top:1rem';
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'btn btn-small btn-primary mt-1';
+                btn.className = 'btn btn-primary';
                 btn.textContent = @json(__('levelscheme.minor_send_request_btn'));
                 btn.addEventListener('click', () => {
                     btn.disabled = true;

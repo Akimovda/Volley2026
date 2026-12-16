@@ -658,7 +658,7 @@ $levelOptions = level_numbers();
 					posWrap.innerHTML = '';
 					const btn = document.createElement('button');
 					btn.type      = 'button';
-					btn.className = 'btn btn-small btn-primary mt-1';
+					btn.className = 'btn btn-primary';
 					btn.textContent = @json(__('levelscheme.minor_send_request_btn'));
 					btn.addEventListener('click', () => {
 						btn.disabled = true;
@@ -667,7 +667,10 @@ $levelOptions = level_numbers();
 						jQuery.fancybox.close();
 						joinForm.submit();
 					});
-					posWrap.appendChild(btn);
+					const wrap = document.createElement('div');
+					wrap.style.cssText = 'text-align:center;margin-top:1rem';
+					wrap.appendChild(btn);
+					posWrap.appendChild(wrap);
 				}
 
 				async function fetchAvailability(occurrenceId) {

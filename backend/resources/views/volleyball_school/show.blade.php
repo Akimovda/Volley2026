@@ -970,7 +970,7 @@
 					posWrap.innerHTML = '';
 					const mbtn = document.createElement('button');
 					mbtn.type = 'button';
-					mbtn.className = 'btn btn-small btn-primary mt-1';
+					mbtn.className = 'btn btn-primary';
 					mbtn.textContent = @json(__('levelscheme.minor_send_request_btn'));
 					mbtn.addEventListener('click', () => {
 						mbtn.disabled = true;
@@ -978,7 +978,10 @@
 						joinPos.value = '';
 						joinForm.submit();
 					});
-					posWrap.appendChild(mbtn);
+					const mwrap = document.createElement('div');
+					mwrap.style.cssText = 'text-align:center;margin-top:1rem';
+					mwrap.appendChild(mbtn);
+					posWrap.appendChild(mwrap);
 					return null;
 				}
 				return data;
