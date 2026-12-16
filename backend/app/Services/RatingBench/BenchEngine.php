@@ -303,7 +303,7 @@ final class BenchEngine
                 }
                 // P2 (классика): сумма сдвигов команды сохраняется, делится по разнице рейтинга игрока со средним команды:
                 // при росте команды сильнее получает меньшую долю, при падении — большую
-                if ($this->p['p2_k'] > 0 && $dir === 'classic' && count($team) > 1) {
+                if ($this->p['p2_k'] > 0 && ($dir === 'classic' || $this->p['p2_beach']) && count($team) > 1) {
                     $T = array_sum($dd);
                     if (abs($T) > 1e-12) {
                         $rs = []; foreach ($team as $u) $rs[$u] = $this->toRating($effAll[$u]);
