@@ -92,4 +92,14 @@ class RatingV22Test extends TestCase
         $dOff2 = $off2[0][0]['mu'] - RatingScale::toMu(2.8); $dOn2 = $on2[0][0]['mu'] - RatingScale::toMu(2.8);
         $this->assertEqualsWithDelta(RatingModel::v22Factor(100, 2.8) * $dOff2, $dOn2, 2e-4);
     }
+
+    public function test_since_applies_only_forward(): void
+    {
+        config(['rating.v22' => ['enabled' => true, 'since' => '2026-12-17 08:00:00'] + self::CFG]);
+        $this->assertFalse(RatingModel::v22AppliesAt('2026-12-17 07:59:59'));   // старые матчи — как в v2 (история не меняется при пересчёте)
+        $this->assertTrue(RatingModel::v22AppliesAt('2026-12-17 08:00:00'));
+        $this->assertTrue(RatingModel::v22AppliesAt('2026-12-20 12:00:00'));
+        config(['rating.v22.since' => null]);
+        $this->assertTrue(RatingModel::v22AppliesAt('2020-01-01 00:00:00'));
+    }
 }

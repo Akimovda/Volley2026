@@ -27,6 +27,13 @@ final class RatingModel
         return self::v2() && (bool) config('rating.v22.enabled', false);
     }
 
+    /** v2.2 «только вперёд»: действует ли множитель на матч с датой $at (UTC 'Y-m-d H:i:s'); rating.v22.since пусто — на все матчи. */
+    public static function v22AppliesAt(?string $at): bool
+    {
+        $since = config('rating.v22.since');
+        return !$since || ($at !== null && $at >= (string) $since);
+    }
+
     /**
      * Множитель шага M(n, R) = base · (1 + b·e^(−n/τ)) · g(R); g = 1 до r0, далее 1 − slope·(R − r0), не ниже floor.
      * n — учтённые матчи игрока в этом направлении до матча; R — собственный рейтинг игрока (без поправки F2). Потолок F1 масштабируется так же.

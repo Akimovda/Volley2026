@@ -96,6 +96,9 @@ class TournamentOpenSkillService
             }
         }
 
+        // v2.2 «только вперёд»: матчи раньше rating.v22.since (UTC, 'Y-m-d H:i:s') считаются как в v2 — перерасчёт истории после включения воспроизводит прежние рейтинги
+        if ($nBefore !== null && !RatingModel::v22AppliesAt($at)) $nBefore = null;
+
         // --- Вычисляем новые рейтинги ---
         $winnerRatings = $this->getRatings($winnerIds, $careerMap, 'mu', 'sigma');
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
