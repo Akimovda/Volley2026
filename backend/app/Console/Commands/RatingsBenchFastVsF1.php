@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  */
 class RatingsBenchFastVsF1 extends Command
 {
-    protected $signature = 'ratings:bench-fast-vs-f1 {--runs=1000} {--games=60} {--out=/tmp/ratings-fast-vs-f1}';
+    protected $signature = 'ratings:bench-fast-vs-f1 {--runs=1000} {--games=60} {--out=/tmp/ratings-fast-vs-f1} {--v22 : с множителем шага v2.2 (боевые значения rating.v22)}';
     protected $description = 'Вариант А (F1) против варианта Б (FAST_CONVERGE): траектории новичка (dry-run)';
 
     private const START = 1.25;
@@ -23,7 +23,7 @@ class RatingsBenchFastVsF1 extends Command
     {
         $ns = $dir === 'classic' ? 5 : 1; $no = $dir === 'classic' ? 6 : 2; $T = $dir === 'classic' ? 25 : 21;
         mt_srand($seed);
-        $e = new BenchEngine(self::BASE + ($dir === 'classic' ? ['p2_k' => 0.10] : []) + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
+        $e = new BenchEngine(self::BASE + $this->v22() + ($dir === 'classic' ? ['p2_k' => 0.10] : []) + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
         if ($scen === 'all') $wins = array_fill(0, $games, true);
         elseif ($scen === 'half') { $wins = array_merge(array_fill(0, intdiv($games, 2), true), array_fill(0, $games - intdiv($games, 2), false)); shuffle($wins); }
         else { $wins = []; for ($g = 0; $g < $games; $g++) $wins[] = mt_rand(1, 100) <= 75; }
@@ -38,6 +38,11 @@ class RatingsBenchFastVsF1 extends Command
             $c[$g] = $e->playerRating($dir, 1);
         }
         return $c;
+    }
+
+    private function v22(): array
+    {
+        return $this->option('v22') ? ['v22' => true, 'v22_base' => 0.40, 'v22_b' => 1.7, 'v22_tau' => 75.0, 'v22_r0' => 2.8, 'v22_slope' => 0.7, 'v22_floor' => 0.35] : [];
     }
 
     public function handle(): int

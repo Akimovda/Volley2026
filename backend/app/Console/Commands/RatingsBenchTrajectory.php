@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
  */
 class RatingsBenchTrajectory extends Command
 {
-    protected $signature = 'ratings:bench-trajectory {--runs=1000} {--ref-runs=200} {--games=60} {--out=/tmp/ratings-bench-traj} {--k=0.10} {--G=1.0} {--m=0.5} {--persistent : реалистичный режим: сокомандники и соперники постоянные, их рейтинг обновляется теми же правилами; пляж — P0}';
+    protected $signature = 'ratings:bench-trajectory {--runs=1000} {--ref-runs=200} {--games=60} {--out=/tmp/ratings-bench-traj} {--k=0.10} {--G=1.0} {--m=0.5} {--v22 : с множителем шага v2.2 (боевые значения rating.v22)} {--persistent : реалистичный режим: сокомандники и соперники постоянные, их рейтинг обновляется теми же правилами; пляж — P0}';
     protected $description = 'Траектории новичка v2: «Начальный» → «Средний» (dry-run)';
 
     private const START = 1.25;
@@ -43,7 +43,7 @@ class RatingsBenchTrajectory extends Command
         $curves = [];
         for ($r = 0; $r < $runs; $r++) {
             mt_srand(7000 + $r);
-            $e = new BenchEngine(self::BASE + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
+            $e = new BenchEngine(self::BASE + $this->v22() + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
             $wins = $mode === 'all' ? array_fill(0, $games, true) : array_merge(array_fill(0, intdiv($games, 2), true), array_fill(0, $games - intdiv($games, 2), false));
             if ($mode === 'half') shuffle($wins);
             $c = [];
@@ -68,7 +68,7 @@ class RatingsBenchTrajectory extends Command
         $curves = [];
         for ($r = 0; $r < $runs; $r++) {
             mt_srand(9000 + $r);
-            $e = new BenchEngine(self::BASE + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
+            $e = new BenchEngine(self::BASE + $this->v22() + $model, [], ['classic' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]], 'beach' => [1 => [['at' => 0, 'rating' => self::START, 'source' => 'self']]]]);
             $A = [1]; $B = [];
             for ($i = 0; $i < $ns; $i++) { $id = 100 + $i; $e->seedPlayer($dir, $id, $mateLevel, 3.0, 10); $A[] = $id; }
             for ($i = 0; $i < $no; $i++) { $id = 200 + $i; $e->seedPlayer($dir, $id, 2.50, 3.0, 10); $B[] = $id; }
@@ -91,6 +91,11 @@ class RatingsBenchTrajectory extends Command
         return ['median' => $med, 'p10' => $p10, 'p90' => $p90, 'reach_share' => round(count($hits) / $runs, 3),
             'reach_median' => count($hits) * 2 >= $runs ? $hits[intdiv(count($hits), 2)] : null,
             'at' => ['10' => $med[10], '20' => $med[20], '40' => $med[40]]];
+    }
+
+    private function v22(): array
+    {
+        return $this->option('v22') ? ['v22' => true, 'v22_base' => 0.40, 'v22_b' => 1.7, 'v22_tau' => 75.0, 'v22_r0' => 2.8, 'v22_slope' => 0.7, 'v22_floor' => 0.35] : [];
     }
 
     public function handle(): int
