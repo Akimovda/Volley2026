@@ -38,9 +38,19 @@ final class BenchParams
             // exp_scale — множитель шага для опытных (n ≥ exp_n0 учтённых матчей; линейно от 1 при exp_n0 до exp_scale при exp_n1, exp_n1 = exp_n0 — ступенька);
             // exp_len — поправка на длину матча: множитель = min(1, exp_scale·sqrt(N/exp_len_ref)), N — сумма очков обеих команд по партиям
             'batch' => false, 'batch_live_n' => false, 'exp_scale' => 1.0, 'exp_n0' => 5, 'exp_n1' => 5, 'exp_len' => false, 'exp_len_ref' => 21.0,
+            // v2.2 (только стенд, 16.12): множитель шага M = base · m(n) · g(R); m(n) = 1 + b·exp(−n/tau), n — учтённые матчи игрока в этом направлении до матча;
+            // g(R) = 1 при R ≤ r0, далее 1 − slope·(R − r0), не ниже floor. Потолок F1 за матч масштабируется вместе с шагом. Значения по умолчанию — из config rating.v22.*
+            'v22' => false, 'v22_base' => self::v22('base', 1.0), 'v22_b' => self::v22('b', 1.7), 'v22_tau' => self::v22('tau', 75.0),
+            'v22_r0' => self::v22('r0', 2.7), 'v22_slope' => self::v22('slope', 0.6), 'v22_floor' => self::v22('floor', 0.3),
             // Король пляжа
             'kb' => false, 'kb_w21' => 0.50, 'kb_w15' => 0.35, 'kb_cap_event' => 0.40,
         ];
+    }
+
+    /** Значение rating.v22.* из config (если приложение загружено) или запасное. */
+    private static function v22(string $k, float $d): float
+    {
+        return function_exists('config') && function_exists('app') && app()->bound('config') ? (float) config('rating.v22.' . $k, $d) : $d;
     }
 
     /** Готовые варианты: имя => переопределения. */

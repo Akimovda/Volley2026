@@ -195,6 +195,14 @@ final class BenchEngine
         return 1.0 + ($m - 1.0) * $x;
     }
 
+    /** v2.2: base · m(n) · g(R). */
+    public function v22Factor(int $n, float $rating): float
+    {
+        $m = 1.0 + $this->p['v22_b'] * exp(-$n / max(1e-9, $this->p['v22_tau']));
+        $g = $rating <= $this->p['v22_r0'] ? 1.0 : max($this->p['v22_floor'], 1.0 - $this->p['v22_slope'] * ($rating - $this->p['v22_r0']));
+        return $this->p['v22_base'] * $m * $g;
+    }
+
     /** Все матчи: при batch туры (подряд идущие матчи с одним ключом) считаются от рейтингов до тура, Δ складываются в конце. */
     public function processAll(array $matches): void
     {
@@ -400,6 +408,8 @@ final class BenchEngine
             $s = &$this->st[$dir][$u];
             $capMu = $this->capRating($s) / $this->p['b'];
             $dMu[$u] *= $this->expFactor((int) ($this->frozenN[$dir][$u] ?? $s['n']), $sets);
+            $fac22 = 1.0;
+            if ($this->p['v22']) { $fac22 = $this->v22Factor((int) ($this->frozenN[$dir][$u] ?? $s['n']), $this->toRating($s['mu'])); $dMu[$u] *= $fac22; $capMu *= $fac22; }
             $tot = $dMu[$u]; $ap = max(-$capMu, min($capMu, $tot));
             if ($m['kb'] && $m['evening'] !== null) {
                 $capEv = $this->p['kb_cap_event'] / $this->p['b'];
@@ -408,7 +418,7 @@ final class BenchEngine
                 $this->evening[$m['evening']][$u] = $cum + $ap;
             }
             $sg = $dSg[$u];
-            $t0 = $this->p['s_prop'] ? ($dPre[$u] ?? $tot) : $tot;
+            $t0 = ($this->p['s_prop'] ? ($dPre[$u] ?? $tot / $fac22) : $tot / $fac22) * $fac22;
             if (($this->p['f1'] || ($this->p['s_prop'] && $this->p['v3'])) && abs($t0) > 1e-12 && abs($ap) < abs($t0)) $sg *= abs($ap) / abs($t0);
             $s['mu'] += $ap; $s['sigma'] = max($this->p['min_sigma'], $s['sigma'] - $sg);
             $s['n']++; $s['last'] = $ts;
