@@ -430,9 +430,29 @@
                 let data = null;
                 try { data = await res.json(); } catch(e) {}
                 if (!res.ok || !data || data.ok === false) {
-                    showError((data?.message) || @json(__('locations.join_data_error'))); return null;
+                    showError((data?.message) || @json(__('locations.join_data_error')));
+                    if (data && data.minor_gate === 'request_needed') renderMinorRequest(occurrenceId);
+                    return null;
                 }
                 return data;
+            }
+            // Подросток на взрослом мероприятии (нужно одобрение организатора): кнопка отправки запроса организатору
+            function renderMinorRequest(occurrenceId) {
+                posWrap.innerHTML = '';
+                const col = document.createElement('div');
+                col.className = 'col-12';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-primary w-100';
+                btn.textContent = @json(__('levelscheme.minor_send_request_btn'));
+                btn.addEventListener('click', () => {
+                    btn.disabled = true;
+                    joinForm.action = `/occurrences/${occurrenceId}/join`;
+                    joinPos.value = '';
+                    joinForm.submit();
+                });
+                col.appendChild(btn);
+                posWrap.appendChild(col);
             }
 
             window.__posNames = @json(__('events.positions'));

@@ -370,7 +370,9 @@
                 'message' => !empty($errors) ? $this->primaryAvailabilityMessage($errors) : null,
                 'free_positions' => $freePositions,
                 'meta' => $meta,
-        
+                // подросток на взрослом мероприятии с одобрением организатора: окно записи показывает кнопку «Отправить запрос организатору»
+                'minor_gate' => $result->meta['minor_gate'] ?? null,
+
                 // можно оставить и старую вложенную структуру для совместимости
                 'data' => $result->data ?? [],
                 'errors' => $errors,

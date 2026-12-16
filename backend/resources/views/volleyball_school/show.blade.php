@@ -963,6 +963,24 @@
 				});
 				const data = await res.json().catch(() => null);
 				if (!res.ok || !data) { showError('Не удалось получить данные.'); return null; }
+				// Подросток на взрослом мероприятии (нужно одобрение организатора): текст и кнопка отправки запроса в этом же окне
+				if (data.minor_gate === 'request_needed') {
+					setLoading(false);
+					showError(data.message || 'Нужно одобрение организатора.');
+					posWrap.innerHTML = '';
+					const mbtn = document.createElement('button');
+					mbtn.type = 'button';
+					mbtn.className = 'btn w-100 mb-1';
+					mbtn.textContent = @json(__('levelscheme.minor_send_request_btn'));
+					mbtn.addEventListener('click', () => {
+						mbtn.disabled = true;
+						joinForm.action = '/occurrences/' + occurrenceId + '/join';
+						joinPos.value = '';
+						joinForm.submit();
+					});
+					posWrap.appendChild(mbtn);
+					return null;
+				}
 				return data;
 			}
 			

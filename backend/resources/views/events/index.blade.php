@@ -652,6 +652,24 @@ $levelOptions = level_numbers();
 				
 				
 				
+				// Подросток на взрослом мероприятии (нужно одобрение организатора): кнопка отправки запроса.
+				// Отправляет ту же форму записи — сервер создаёт запрос организатору и возвращает на страницу мероприятия с подтверждением.
+				function renderMinorRequest(occurrenceId) {
+					posWrap.innerHTML = '';
+					const btn = document.createElement('button');
+					btn.type      = 'button';
+					btn.className = 'btn btn-primary w-100 mb-1';
+					btn.textContent = @json(__('levelscheme.minor_send_request_btn'));
+					btn.addEventListener('click', () => {
+						btn.disabled = true;
+						joinForm.action = '/occurrences/' + occurrenceId + '/join';
+						joinPos.value   = '';
+						jQuery.fancybox.close();
+						joinForm.submit();
+					});
+					posWrap.appendChild(btn);
+				}
+
 				async function fetchAvailability(occurrenceId) {
 					try {
 						const res  = await fetch('/occurrences/' + occurrenceId + '/availability', {
@@ -662,6 +680,7 @@ $levelOptions = level_numbers();
 						if (data && data.redirect_url) { window.location = data.redirect_url; return null; }
 						if (!res.ok || data.ok === false) {
 							showError((data && data.message) ? data.message : @json(__('events.join_load_error')));
+							if (data && data.minor_gate === 'request_needed') renderMinorRequest(occurrenceId);
 							return null;
 						}
 						return data;
