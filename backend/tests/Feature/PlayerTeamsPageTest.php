@@ -136,15 +136,15 @@ class PlayerTeamsPageTest extends PgsqlTestCase
         return $ta;
     }
 
-    public function test_classic_versions_merge_by_captain_name_and_overlap_and_threshold_is_matches(): void
+    public function test_classic_versions_merge_by_name_and_overlap_and_threshold_is_matches(): void
     {
         $u = []; for ($i = 0; $i < 9; $i++) $u[$i] = $this->makeUser(['last_name' => 'Игрок' . $i]);
         // «Локос»: 2 версии (4 из 6 общих — ровно 2/3), по 2 матча в каждой → 4 матча у объединённой
         $this->classicTeam('Локос', [$u[0], $u[1], $u[2], $u[3], $u[4], $u[5]], 2, 1);
         $last = $this->classicTeam(' локос ', [$u[0], $u[1], $u[2], $u[3], $u[6], $u[7]], 2, 2);
-        // тот же капитан и название, но состав почти другой (1 из 6) — отдельная команда
+        // то же название, но состав почти другой (1 из 6) — отдельная команда
         $this->classicTeam('Локос', [$u[0], $u[8], $this->makeUser(), $this->makeUser(), $this->makeUser(), $this->makeUser()], 1, 1);
-        // то же название, но другой капитан — отдельная команда
+        // то же название, другой капитан и состав без пересечения — отдельная команда
         $this->classicTeam('Локос', [$u[1], $this->makeUser(), $this->makeUser(), $this->makeUser(), $this->makeUser(), $this->makeUser()], 3, 0);
         $svc = new S(); $f = $this->f(['direction' => 'classic', 'city' => 0]);
 
@@ -166,5 +166,25 @@ class PlayerTeamsPageTest extends PgsqlTestCase
         $html = $this->withHeader('Accept-Language', 'ru')->get('/players/teams?direction=classic&city=0')->assertOk()->getContent();
         $this->assertStringContainsString('Пока ни одна команда не сыграла 3 совместных матча', $html);
         $this->assertStringContainsString('Мало совместных игр', $html);
+    }
+
+    public function test_classic_merge_ignores_captain_but_not_name_or_low_overlap(): void
+    {
+        $u = []; for ($i = 0; $i < 8; $i++) $u[$i] = $this->makeUser();
+        // «Loco»/«loco»: капитаны разные (u0 и u1 поменялись), общих 4 из 6 = 2/3 — одна команда
+        $a = $this->classicTeam('Loco', [$u[0], $u[1], $u[2], $u[3], $u[4], $u[5]], 2, 2, null, 0);
+        $b = $this->classicTeam(' loco', [$u[1], $u[0], $u[2], $u[3], $u[6], $u[7]], 2, 2, null, 0);
+        // тот же состав, другое название — не склеивается по названию, но идентичный состав склеивается
+        $c = $this->classicTeam('Другое имя', [$u[0], $u[1], $u[2], $u[3], $u[6], $u[7]], 3, 1);
+        // то же название, пересечение 2 из 6 — отдельная команда
+        $d = $this->classicTeam('LOCO', [$u[0], $u[1], $this->makeUser(), $this->makeUser(), $this->makeUser(), $this->makeUser()], 3, 3);
+        $rows = (new S())->teamRows($this->f(['direction' => 'classic', 'city' => 0]))->filter(fn ($r) => in_array($r->last_team_id, [$a, $b, $c, $d], true));
+
+        $this->assertSame(2, $rows->count(), 'a+b+c (по названию и идентичному составу) — одна строка, d — отдельная');
+        $big = $rows->firstWhere('versions', 3);
+        $this->assertNotNull($big);
+        $this->assertSame(7, (int) $big->matches_together);
+        $this->assertSame(1, $rows->where('versions', 1)->count());
+        $this->assertSame(3, (int) $rows->firstWhere('versions', 1)->matches_together);
     }
 }

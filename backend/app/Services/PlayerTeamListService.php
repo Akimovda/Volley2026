@@ -11,7 +11,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Страница «Связки и команды» (/players/teams): пляжка — пары (player_pair_stats), классика — команды (версии состава с тем же капитаном и названием объединяются, см. teamRows()).
+ * Страница «Связки и команды» (/players/teams): пляжка — пары (player_pair_stats), классика — команды (версии состава с тем же названием объединяются, см. teamRows()).
  * Фильтры: город (хотя бы у одного из состава), школа (хотя бы один из состава сыграл учтённую игру у организатора школы за school_activity_months),
  * схема, «только с моим участием», поиск. Период (сезон) недоступен: статистика связок хранится агрегатом без привязки к сезону.
  */
@@ -88,7 +88,7 @@ class PlayerTeamListService
 
     /**
      * Команды (классика) с объединением версий состава. Из БД — одна строка на команду-в-мероприятии (event_teams) с итогами матчей,
-     * дальше в PHP: версии с одним капитаном и названием (без регистра/пробелов) и составами, пересекающимися не меньше
+     * дальше в PHP: версии с одним названием (без регистра/пробелов; капитан не учитывается) и составами, пересекающимися не меньше
      * rating.teams_merge_overlap (от меньшего состава), — одна строка; одинаковые составы тоже склеиваются (как раньше).
      * Строка: последнее название/состав/схема, матчи и победы суммируются, rosters — все версии (для окна «Совместные игры»).
      *
@@ -168,7 +168,7 @@ class PlayerTeamListService
         foreach ($teams as $i => $t) {
             if (isset($byRoster[$t->roster])) $union($byRoster[$t->roster], $i); else $byRoster[$t->roster] = $i;
             $name = preg_replace('/\s+/u', '', mb_strtolower((string) $t->name));
-            if ($name !== '' && $t->captain_user_id) $byKey[$name . '|' . $t->captain_user_id][] = $i;
+            if ($name !== '') $byKey[$name][] = $i;
         }
         foreach ($byKey as $list) {
             foreach ($list as $x => $i) {
@@ -197,6 +197,8 @@ class PlayerTeamListService
                 'matches_together' => $m, 'wins_together' => $w, 'winrate' => round($w / $m * 100, 1),
                 'events_together' => $vers->unique(fn ($t) => $t->event_id . ':' . (int) $t->occurrence_id)->count(),
                 'versions' => $vers->count(), 'last_match' => (int) $last->last_match,
+                'parts' => $vers->map(fn ($t) => ['team_id' => (int) $t->team_id, 'name' => $t->name, 'captain' => $t->captain_user_id ? (int) $t->captain_user_id : null, 'event_id' => (int) $t->event_id,
+                    'roster' => (string) $t->roster, 'matches' => (int) $t->matches, 'wins' => (int) $t->wins])->all(),
                 'city_name' => $last->captain_user_id ? ($cities[$last->captain_user_id] ?? null) : null,
             ];
         }
