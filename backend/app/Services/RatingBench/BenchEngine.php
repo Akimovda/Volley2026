@@ -27,6 +27,11 @@ final class BenchEngine
     /** @var array<int,array{0:float,1:int}> ошибка оценки (квадрат) по числу сыгранных игр игрока: [n] => [сумма, счётчик] */
     private array $errByN = [];
     private ?string $lastMonth = null;
+    /** Δ рейтинга игроков по каждому матчу тура (batch): [id матча][uid] => Δ в единицах рейтинга — для сверки со сторонними данными */
+    public array $batchDeltas = [];
+    private bool $inBatch = false;
+    /** n игроков «до тура» (для множителя опытных; надёжность новичка может считать матчи тура — batch_live_n) */
+    private array $frozenN = [];
     private static array $setTab = [];
     private const PLATFORM_FROM = [1.00, 1.50, 2.00, 2.50, 3.50, 4.00, 5.00, 6.00];
     private const RANK = ['organizer' => 4, 'test' => 3, 'self' => 2, 'migration' => 1];
@@ -174,6 +179,71 @@ final class BenchEngine
             return $this->p['f1_lo'] + ($this->p['f1_hi'] - $this->p['f1_lo']) * max(0.0, min(1.0, $x));
         }
         return ($this->p['fast'] && $s['n'] < $this->p['fast_n']) ? max($this->p['cap_first'], $this->p['cap']) : $this->p['cap'];
+    }
+
+    // ───────────── v2.1: опытные и длина матча ─────────────
+    private function expFactor(int $n, ?array $sets): float
+    {
+        $m = (float) $this->p['exp_scale'];
+        if ($m >= 1.0 - 1e-12 || $n < $this->p['exp_n0']) return 1.0;
+        if ($this->p['exp_len'] && $sets) {
+            $pts = 0; foreach ($sets as $st) $pts += $st[0] + $st[1];
+            if ($pts > 0) $m = min(1.0, $m * sqrt($pts / $this->p['exp_len_ref']));
+        }
+        $n0 = (float) $this->p['exp_n0']; $n1 = (float) $this->p['exp_n1'];
+        $x = $n1 > $n0 ? max(0.0, min(1.0, ($n - $n0) / ($n1 - $n0))) : 1.0;
+        return 1.0 + ($m - 1.0) * $x;
+    }
+
+    /** Все матчи: при batch туры (подряд идущие матчи с одним ключом) считаются от рейтингов до тура, Δ складываются в конце. */
+    public function processAll(array $matches): void
+    {
+        if (!$this->p['batch']) { foreach ($matches as $m) $this->process($m); return; }
+        $group = []; $key = null;
+        foreach ($matches as $m) {
+            $k = ($m['tid'] ?? null) !== null ? 'T' . $m['tid'] : $m['dir'] . ':' . gmdate('Y-m-d', (int) $m['ts']);
+            if ($key !== null && $k !== $key) { $this->runBatch($group); $group = []; }
+            $key = $k; $group[] = $m;
+        }
+        if ($group) $this->runBatch($group);
+    }
+
+    private function runBatch(array $group): void
+    {
+        // игроки тура заводятся до расчёта (рейтинг «до тура»), затем каждый матч считается от одного и того же снимка
+        foreach ($group as $m) foreach (array_unique(array_merge($m['teamA'], $m['teamB'], $m['rosterA'] ?? [], $m['rosterB'] ?? [])) as $u) $this->state($m['dir'], (int) $u, (int) $m['ts']);
+        $snap = $this->st; $sumMu = []; $sumSg = []; $cnt = []; $last = [];
+        $this->inBatch = true;
+        $this->frozenN = []; foreach ($snap as $d3 => $pl3) foreach ($pl3 as $u3 => $s3) $this->frozenN[$d3][$u3] = $s3['n'];
+        foreach ($group as $m) {
+            $this->st = $snap;
+            // batch_live_n: μ и σ заморожены, но число сыгранных в туре матчей идёт в «надёжность» новичка (n < prelim_min)
+            if ($this->p['batch_live_n']) foreach ($cnt as $d2 => $pl) foreach ($pl as $u2 => $c2) $this->st[$d2][$u2]['n'] = $snap[$d2][$u2]['n'] + $c2;
+            $this->process($m);
+            $dir = $m['dir'];
+            foreach ($this->st[$dir] ?? [] as $u => $s) {
+                $b0 = $snap[$dir][$u];
+                if ($s['n'] === $b0['n'] + ($cnt[$dir][$u] ?? 0) * ($this->p['batch_live_n'] ? 1 : 0)) continue;
+                $sumMu[$dir][$u] = ($sumMu[$dir][$u] ?? 0.0) + ($s['mu'] - $b0['mu']);
+                $sumSg[$dir][$u] = ($sumSg[$dir][$u] ?? 0.0) + ($b0['sigma'] - $s['sigma']);
+                $cnt[$dir][$u] = ($cnt[$dir][$u] ?? 0) + 1; $last[$dir][$u] = $s['last'];
+                $this->batchDeltas[$m['id'] ?? 0][$u] = ($s['mu'] - $b0['mu']) * $this->p['b'];
+                $snap[$dir][$u]['maxj'] = max($snap[$dir][$u]['maxj'], $s['maxj']);
+            }
+        }
+        $this->inBatch = false; $this->frozenN = [];
+        $this->st = $snap;
+        foreach ($sumMu as $dir => $pl) foreach ($pl as $u => $dm) {
+            $s = &$this->st[$dir][$u];
+            $s['mu'] += $dm; $s['sigma'] = max($this->p['min_sigma'], $s['sigma'] - $sumSg[$dir][$u]);
+            $s['n'] += $cnt[$dir][$u]; $s['last'] = $last[$dir][$u];
+            if (isset($this->truth[$dir][$u])) {
+                $e = ($this->toRating($s['mu']) - $this->truth[$dir][$u]) ** 2;
+                $this->errByN[$s['n']][0] = ($this->errByN[$s['n']][0] ?? 0.0) + $e;
+                $this->errByN[$s['n']][1] = ($this->errByN[$s['n']][1] ?? 0) + 1;
+            }
+            unset($s);
+        }
     }
 
     // ───────────── обработка матча ─────────────
@@ -329,6 +399,7 @@ final class BenchEngine
         foreach (array_unique($allUsers) as $u) {
             $s = &$this->st[$dir][$u];
             $capMu = $this->capRating($s) / $this->p['b'];
+            $dMu[$u] *= $this->expFactor((int) ($this->frozenN[$dir][$u] ?? $s['n']), $sets);
             $tot = $dMu[$u]; $ap = max(-$capMu, min($capMu, $tot));
             if ($m['kb'] && $m['evening'] !== null) {
                 $capEv = $this->p['kb_cap_event'] / $this->p['b'];
@@ -341,7 +412,7 @@ final class BenchEngine
             if (($this->p['f1'] || ($this->p['s_prop'] && $this->p['v3'])) && abs($t0) > 1e-12 && abs($ap) < abs($t0)) $sg *= abs($ap) / abs($t0);
             $s['mu'] += $ap; $s['sigma'] = max($this->p['min_sigma'], $s['sigma'] - $sg);
             $s['n']++; $s['last'] = $ts;
-            if (isset($this->truth[$dir][$u])) {
+            if (!$this->inBatch && isset($this->truth[$dir][$u])) {
                 $e = ($this->toRating($s['mu']) - $this->truth[$dir][$u]) ** 2;
                 $this->errByN[$s['n']][0] = ($this->errByN[$s['n']][0] ?? 0.0) + $e;
                 $this->errByN[$s['n']][1] = ($this->errByN[$s['n']][1] ?? 0) + 1;

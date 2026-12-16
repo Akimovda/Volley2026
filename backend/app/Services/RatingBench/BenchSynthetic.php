@@ -34,7 +34,7 @@ final class BenchSynthetic
     public function generate(int $seed, array $o = []): array
     {
         $o += ['delta_f' => 0.6, 'kappa' => 0.9, 'weeks' => 78, 'n_classic' => 80, 'n_beach' => 80, 'women' => 0.38,
-            'unknown_lineup' => 0.20, 'kb' => true, 'beach_model' => 'mean'];
+            'unknown_lineup' => 0.20, 'kb' => true, 'beach_model' => 'mean', 'drift' => 0.0];   // drift — σ недельного случайного изменения силы (рейтинга)
         mt_srand($seed);
         $base = 1780272000; // 2026-06-01 UTC
         $gender = []; $truth = ['classic' => [], 'beach' => []]; $declared = [];
@@ -56,7 +56,7 @@ final class BenchSynthetic
         $matches = []; $mid = 0;
         $active = fn (string $d, int $day) => array_values(array_filter($ids[$d], fn ($u) => $join[$u] <= $day && $leave[$u] >= $day && $this->rnd() < 0.55));
         // истина: женщина слабее в матче, где на площадке есть мужчина (у любой из команд), независимо от своей команды
-        $contrib = function (string $d, array $team, bool $hasMan) use ($truth, $gender, $o): float {
+        $contrib = function (string $d, array $team, bool $hasMan) use (&$truth, $gender, $o): float {
             $vals = []; foreach ($team as $u) $vals[] = $truth[$d][$u] - (($gender[$u] === 'f' && $hasMan) ? $o['delta_f'] : 0.0);
             return $d === 'beach' ? self::pairStrength($vals, $o['beach_model']) : array_sum($vals) / count($vals);
         };
@@ -64,7 +64,7 @@ final class BenchSynthetic
             $a = 0; $b = 0;
             while (true) { $this->rnd() < $pr ? $a++ : $b++; if (($a >= $T || $b >= $T) && abs($a - $b) >= 2) return [$a, $b]; }
         };
-        $snake = function (string $d, array $pool, int $size) use ($truth): array {
+        $snake = function (string $d, array $pool, int $size) use (&$truth): array {
             usort($pool, fn ($x, $y) => ($truth[$d][$y] + 0.35 * $this->norm()) <=> ($truth[$d][$x] + 0.35 * $this->norm()));
             $A = []; $B = []; foreach ($pool as $i => $u) { if ($i % 4 === 0 || $i % 4 === 3) { $A[] = $u; } else { $B[] = $u; } }
             return [$A, $B];
@@ -82,6 +82,7 @@ final class BenchSynthetic
                 'weight' => 1.0, 'sets' => $sets, 'winner' => $wa > $wb ? 'A' : 'B', 'kb' => $kb, 'evening' => $ev];
         };
         for ($w = 0; $w < $o['weeks']; $w++) {
+            if ($o['drift'] > 0) foreach ($truth as $d0 => $tt) foreach ($tt as $u0 => $v0) $truth[$d0][$u0] = round(max(1.3, min(6.5, $v0 + $o['drift'] * $this->norm())), 3);
             // классика: два вечера в неделю, 12 игроков, 3 матча со сменой составов
             foreach ([2, 4] as $dd) {
                 $day = $w * 7 + $dd; $pool = $active('classic', $day);

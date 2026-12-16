@@ -11,7 +11,7 @@ final class BenchRunner
     public function run(array $overrides, array $ds): array
     {
         $e = new BenchEngine($overrides, $ds['genders'], $ds['declared'] ?? [], $ds['truth'] ?? []);
-        foreach ($ds['matches'] as $m) $e->process($m);
+        $e->processAll($ds['matches']);
         $truth = $ds['truth'] ?? [];
         $byG = ['f' => [], 'm' => []]; $all = [];
         foreach ($truth as $d => $tt) foreach ($e->players($d) as $u => $s) {
