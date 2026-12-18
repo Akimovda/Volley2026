@@ -108,6 +108,48 @@
                         </table>
                     </div>
 
+                    @if(!empty($debtRows) && count($debtRows))
+                    <h3 class="f-16 b-600 mt-3">{{ __('profile.pay_ctrl_cancelled_debts') }}</h3>
+                    <div class="table-scrollable mb-0">
+                        <table class="table f-16">
+                            <tbody>
+                                @foreach($debtRows as $row)
+                                    @php
+                                        $rUser = $row['user'];
+                                        $rPayment = $row['payment'];
+                                        $isDebt = $rPayment->isCashDebt();
+                                        $isBanned = $isDebt && !empty($rPayment->cash_banned_at);
+                                        $name = $rUser ? trim($rUser->first_name . ' ' . $rUser->last_name) : '';
+                                    @endphp
+                                    <tr>
+                                        <td>
+                                            @if($name !== '')
+                                                <a href="{{ route('users.show', $rUser->id) }}">{{ $name }}</a>
+                                            @else
+                                                #{{ $row['payer_id'] }}
+                                            @endif
+                                        </td>
+                                        <td class="b-600">{{ number_format($rPayment->amount_minor / 100, 2) }} ₽</td>
+                                        <td>
+                                            @if($isBanned)
+                                                <span class="red b-600">{{ __('profile.pay_ctrl_status_banned') }}</span>
+                                            @else
+                                                <span style="opacity:.6">{{ __('profile.pay_ctrl_status_pending') }}</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <label class="checkbox-item">
+                                                <input type="checkbox" name="paid_user_ids[]" value="{{ $row['payer_id'] }}">
+                                                <div class="custom-checkbox"></div>
+                                            </label>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @endif
+
                     <ul class="list f-14 mt-2">
                         <li>{{ __('profile.pay_ctrl_hint') }}</li>
                     </ul>

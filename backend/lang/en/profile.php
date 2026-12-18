@@ -749,6 +749,7 @@ return [
     'pay_ctrl_status_pending' => '⏳ Not paid',
     'pay_ctrl_status_banned'  => '⛔ Banned for non-payment',
     'pay_ctrl_hint'           => 'If a player has no mark, they will get a reminder to pay. Important! If they are not marked as paid within 12 hours of saving (this rule only applies after your edits, once the event has started or ended), they will be automatically restricted from signing up for your events.',
+    'pay_ctrl_cancelled_debts' => 'Debts on cancelled sign-ups',
     'pay_ctrl_other_debt'     => 'Another debt remains: :what. The signup block stays until it is cleared.',
     'pay_ctrl_other_debt_org' => 'Another organizer (:organizer) still has a debt: :what. This mark does not clear it.',
     'pay_ctrl_btn_save'       => 'Save',

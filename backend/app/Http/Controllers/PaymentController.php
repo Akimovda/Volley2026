@@ -285,8 +285,12 @@ class PaymentController extends Controller
     {
         return DB::table('event_registrations as er')
             ->whereColumn('er.occurrence_id', 'event_occurrences.id')
-            ->whereRaw('(er.is_cancelled IS NULL OR er.is_cancelled = false)')
-            ->where('er.status', '!=', 'cancelled')
+            ->where(function ($w) {
+                $w->where(function ($active) {
+                    $active->whereRaw('(er.is_cancelled IS NULL OR er.is_cancelled = false)')
+                        ->where('er.status', '!=', 'cancelled');
+                })->orWhereRaw('er.cancelled_at >= (SELECT eo.starts_at FROM event_occurrences eo WHERE eo.id = er.occurrence_id)');
+            })
             ->whereExists(function ($q) {
                 $q->select(DB::raw(1))
                     ->from('payments as p')
@@ -323,13 +327,26 @@ class PaymentController extends Controller
                     ->where('cash_payment_tracking_enabled', true);
             })
             ->whereRaw('(is_cancelled IS NULL OR is_cancelled = false)')
-            // Есть активная регистрация — иначе мероприятию нечего контролировать
-            ->whereExists(function ($q) {
-                $q->select(DB::raw(1))
-                    ->from('event_registrations as er')
-                    ->whereColumn('er.occurrence_id', 'event_occurrences.id')
-                    ->whereRaw('(er.is_cancelled IS NULL OR er.is_cancelled = false)')
-                    ->where('er.status', '!=', 'cancelled');
+            // Живая запись или наличный долг по отменённой после старта записи.
+            ->where(function ($q) {
+                $q->whereExists(function ($er) {
+                    $er->select(DB::raw(1))
+                        ->from('event_registrations as er')
+                        ->whereColumn('er.occurrence_id', 'event_occurrences.id')
+                        ->whereRaw('(er.is_cancelled IS NULL OR er.is_cancelled = false)')
+                        ->where('er.status', '!=', 'cancelled');
+                })->orWhereExists(function ($debt) {
+                    $debt->select(DB::raw(1))
+                        ->from('payments as p')
+                        ->whereColumn('p.occurrence_id', 'event_occurrences.id')
+                        ->whereExists(function ($er) {
+                            $er->select(DB::raw(1))
+                                ->from('event_registrations as er')
+                                ->whereColumn('er.id', 'p.registration_id')
+                                ->whereRaw('er.cancelled_at >= (SELECT eo.starts_at FROM event_occurrences eo WHERE eo.id = er.occurrence_id)');
+                        });
+                    Payment::constrainCashDebt($debt, 'p');
+                });
             })
             ->addSelect(['unpaid_count' => $this->unpaidRegistrationsSubquery()->selectRaw('count(*)')])
             ->with(['event:id,title,location_id', 'event.location:id,name', 'location:id,name']);
@@ -393,8 +410,9 @@ class PaymentController extends Controller
         }
 
         $rows = $this->cashTracking->getTrackingRows($event, $occurrence);
+        $debtRows = $this->cashTracking->cancelledDebtRows($event, $occurrence);
 
-        return view('payment.event_control', compact('event', 'occurrence', 'rows'));
+        return view('payment.event_control', compact('event', 'occurrence', 'rows', 'debtRows'));
     }
 
     /**

@@ -98,6 +98,69 @@ class CashTrackingSaveTest extends PgsqlTestCase
         $this->assertNull($p->org_confirmed_at);
     }
 
+    /** Долг по отменённой после старта записи виден и отметка снимает бан. */
+    public function test_cancelled_after_start_debt_can_be_marked_paid(): void
+    {
+        $occ = $this->classic42(['starts_in_hours' => -5, 'paid' => true, 'payment_method' => 'cash', 'price_minor' => 50000]);
+        $event = Event::find($occ->event_id);
+        DB::table('events')->where('id', $event->id)->update(['cash_payment_tracking_enabled' => true]);
+        $event = $event->fresh();
+        $u = $this->makeUser();
+        $reg = $this->seatDirect($occ, null, $u);
+        $startsAt = \Illuminate\Support\Carbon::parse($occ->getRawOriginal('starts_at'), 'UTC');
+        DB::table('event_registrations')->where('id', $reg->id)->update([
+            'is_cancelled' => true, 'status' => 'cancelled', 'cancelled_at' => $startsAt->copy()->addHour(),
+        ]);
+        Payment::create([
+            'user_id' => $u->id, 'organizer_id' => $event->organizer_id, 'event_id' => $event->id, 'occurrence_id' => $occ->id,
+            'registration_id' => $reg->id, 'method' => 'cash', 'status' => 'pending', 'amount_minor' => 50000, 'currency' => 'RUB',
+            'cash_ban_deadline_at' => now()->subHour(), 'cash_banned_at' => now()->subMinutes(30),
+        ]);
+        UserRestriction::create(['user_id' => $u->id, 'scope' => 'organizer', 'organizer_id' => $event->organizer_id, 'ends_at' => null, 'reason' => 't']);
+        $svc = app(CashPaymentTrackingService::class);
+
+        $this->assertCount(1, $svc->cancelledDebtRows($event, $occ->fresh()));
+
+        $svc->save($event, $occ->fresh(), [$u->id], $event->organizer);
+
+        $p = Payment::where('user_id', $u->id)->first();
+        $this->assertSame('paid', $p->status);
+        $active = UserRestriction::where('user_id', $u->id)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->exists();
+        $this->assertFalse($active);
+    }
+
+    /** Долг переехал на новый аккаунт: отметка снимает бан у текущего, не у старого. */
+    public function test_moved_debt_mark_lifts_ban_on_current_account(): void
+    {
+        $occ = $this->classic42(['starts_in_hours' => -5, 'paid' => true, 'payment_method' => 'cash', 'price_minor' => 50000]);
+        $event = Event::find($occ->event_id);
+        DB::table('events')->where('id', $event->id)->update(['cash_payment_tracking_enabled' => true]);
+        $event = $event->fresh();
+        $old = $this->makeUser();
+        $current = $this->makeUser();
+        $reg = $this->seatDirect($occ, null, $old);
+        $startsAt = \Illuminate\Support\Carbon::parse($occ->getRawOriginal('starts_at'), 'UTC');
+        DB::table('event_registrations')->where('id', $reg->id)->update([
+            'is_cancelled' => true, 'status' => 'cancelled', 'cancelled_at' => $startsAt->copy()->addHour(),
+        ]);
+        Payment::create([
+            'user_id' => $current->id, 'organizer_id' => $event->organizer_id, 'event_id' => $event->id, 'occurrence_id' => $occ->id,
+            'registration_id' => $reg->id, 'method' => 'cash', 'status' => 'pending', 'amount_minor' => 50000, 'currency' => 'RUB',
+            'cash_banned_at' => now()->subHour(), 'cash_ban_deadline_at' => now()->subHours(2),
+        ]);
+        UserRestriction::create(['user_id' => $current->id, 'scope' => 'organizer', 'organizer_id' => $event->organizer_id, 'ends_at' => null, 'reason' => 't']);
+        $svc = app(CashPaymentTrackingService::class);
+        $rows = $svc->cancelledDebtRows($event, $occ->fresh());
+
+        $this->assertSame($current->id, $rows->first()['payer_id']);
+
+        $svc->save($event, $occ->fresh(), [$current->id], $event->organizer);
+
+        $this->assertSame('paid', Payment::where('user_id', $current->id)->value('status'));
+        $active = UserRestriction::where('user_id', $current->id)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->exists();
+        $this->assertFalse($active);
+    }
+
     /** Отмена записи ПОСЛЕ старта долг не гасит (бан ставится), ДО старта — гасит. */
     public function test_ban_command_cancellation_after_start_keeps_debt(): void
     {

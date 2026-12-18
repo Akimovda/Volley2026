@@ -89,6 +89,47 @@ class CashPaymentTrackingService
     }
 
     /**
+     * Наличные долги тура, которых нет в основном списке: запись отменена после старта
+     * или долг переехал на другой аккаунт. Имя — текущий владелец платежа.
+     *
+     * @return Collection<int, array{registration: ?EventRegistration, user: mixed, payment: Payment, payer_id: int, debt_row: true}>
+     */
+    public function cancelledDebtRows(Event $event, EventOccurrence $occurrence): Collection
+    {
+        return Payment::query()
+            ->cashDebt()
+            ->where('occurrence_id', $occurrence->id)
+            ->where('organizer_id', $event->organizer_id)
+            ->withLiveCashDebt()
+            ->with([
+                'user' => fn ($q) => $q->withTrashed()->select('id', 'first_name', 'last_name', 'deleted_at'),
+                'registration',
+            ])
+            ->orderBy('id')
+            ->get()
+            ->filter(function (Payment $payment) {
+                $reg = $payment->registration;
+                if (!$reg) {
+                    return true;
+                }
+                $cancelled = $reg->status === 'cancelled' || $reg->is_cancelled || $reg->cancelled_at !== null;
+                $moved = (int) $reg->user_id !== (int) $payment->user_id;
+
+                return $cancelled || $moved;
+            })
+            ->map(function (Payment $payment) {
+                return [
+                    'registration' => $payment->registration,
+                    'user'         => $payment->user,
+                    'payment'      => $payment,
+                    'payer_id'     => (int) $payment->user_id,
+                    'debt_row'     => true,
+                ];
+            })
+            ->values();
+    }
+
+    /**
      * Другие живые наличные долги этих игроков (другая дата или другой организатор).
      * Именно они не дают снять бан, когда текущую строку уже отметили оплаченной.
      *
@@ -165,11 +206,12 @@ class CashPaymentTrackingService
 
         $confirmed = 0;
         $reminded = 0;
+        $rows = $rows->concat($this->cancelledDebtRows($event, $occurrence));
 
         foreach ($rows as $row) {
             /** @var Payment $payment */
             $payment = $row['payment'];
-            $userId = (int) $row['registration']->user_id;
+            $userId = (int) ($row['payer_id'] ?? $row['registration']->user_id);
             $isPaidNow = in_array($userId, $paidUserIds, true);
             $wasAlreadyConfirmed = (bool) $payment->org_confirmed;
             // Новый инцидент задержки — только переход "не был отмечен" -> "отмечен не
