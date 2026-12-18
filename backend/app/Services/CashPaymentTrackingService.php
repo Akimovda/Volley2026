@@ -193,7 +193,11 @@ class CashPaymentTrackingService
                     // Откат из paid в pending — организатор поправил ошибочную отметку.
                     $wasPaid = $payment->isPaid();
                     if ($wasPaid) {
-                        $payment->update(['status' => 'pending']);
+                        $payment->update([
+                            'status'           => 'pending',
+                            'org_confirmed'    => false,
+                            'org_confirmed_at' => null,
+                        ]);
                         EventRegistration::where('id', $payment->registration_id)
                             ->update(['payment_status' => 'pending']);
                     }

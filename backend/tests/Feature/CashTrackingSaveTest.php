@@ -75,6 +75,29 @@ class CashTrackingSaveTest extends PgsqlTestCase
         $this->assertFalse($active(), 'долгов нет — бан снят');
     }
 
+    /** Снятие галочки «оплатил» возвращает pending и сбрасывает org_confirmed. */
+    public function test_uncheck_paid_clears_org_confirmed(): void
+    {
+        $occ = $this->classic42(['starts_in_hours' => -2, 'paid' => true, 'payment_method' => 'cash', 'price_minor' => 50000]);
+        $event = Event::find($occ->event_id);
+        DB::table('events')->where('id', $event->id)->update(['cash_payment_tracking_enabled' => true]);
+        $event = $event->fresh();
+        $u = $this->makeUser();
+        $reg = $this->seatDirect($occ, null, $u);
+        Payment::create([
+            'user_id' => $u->id, 'organizer_id' => $event->organizer_id, 'event_id' => $event->id, 'occurrence_id' => $occ->id,
+            'registration_id' => $reg->id, 'method' => 'cash', 'status' => 'paid', 'amount_minor' => 50000, 'currency' => 'RUB',
+            'org_confirmed' => true, 'org_confirmed_at' => now()->subHour(),
+        ]);
+
+        app(CashPaymentTrackingService::class)->save($event, $occ->fresh(), [], $event->organizer);
+
+        $p = Payment::where('user_id', $u->id)->first();
+        $this->assertSame('pending', $p->status);
+        $this->assertFalse((bool) $p->org_confirmed);
+        $this->assertNull($p->org_confirmed_at);
+    }
+
     /** Отмена записи ПОСЛЕ старта долг не гасит (бан ставится), ДО старта — гасит. */
     public function test_ban_command_cancellation_after_start_keeps_debt(): void
     {
