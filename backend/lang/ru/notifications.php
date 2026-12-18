@@ -34,4 +34,19 @@ return [
     'new_event_broadcast_kind_camp'          => 'кемп',
     'new_event_broadcast_kind_master_class'  => 'мастер-класс',
     'new_event_broadcast_body'               => 'Привет! Появился новый :kind: :title — :address, начало :datetime. Подробности и запись — по кнопке!',
+
+    // «Новая запись» организатору: статус регистрации и склонение мест. Не путать с events.positions (там «Игрок» / «Запасной»).
+    'player_profile_btn' => '👤 Профиль игрока',
+    'seats_word'         => ':count место|:count места|:count мест',
+    'reg_status' => [
+        'player'   => 'Основной состав',
+        'reserve'  => 'Резерв',
+        'setter'   => 'Связующий',
+        'outside'  => 'Доигровщик',
+        'opposite' => 'Диагональный',
+        'middle'   => 'Центральный',
+        'libero'   => 'Либеро',
+        'blocker'  => 'Блокирующий',
+        'defender' => 'Защитник',
+    ],
 ];

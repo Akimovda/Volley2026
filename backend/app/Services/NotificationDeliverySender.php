@@ -247,12 +247,12 @@ final class NotificationDeliverySender
         $replyMarkup = null;
         if ($rich['button_url'] !== '') {
             $replyMarkup = [
-                'inline_keyboard' => [[
-                    [
-                        'text' => $rich['button_text'] !== '' ? $rich['button_text'] : 'Подробнее',
-                        'url'  => $rich['button_url'],
-                    ],
-                ]],
+                'inline_keyboard' => $this->urlButtonRows(
+                    $rich['button_text'] !== '' ? $rich['button_text'] : 'Подробнее',
+                    $rich['button_url'],
+                    $payload,
+                    'telegram'
+                ),
             ];
         }
 
@@ -389,15 +389,7 @@ final class NotificationDeliverySender
         if ($buttonUrl !== '' && $buttonText !== '') {
             $params['keyboard'] = json_encode([
                 'inline'  => true,
-                'buttons' => [[
-                    [
-                        'action' => [
-                            'type'  => 'open_link',
-                            'link'  => $buttonUrl,
-                            'label' => mb_substr($buttonText, 0, 40),
-                        ],
-                    ],
-                ]],
+                'buttons' => $this->urlButtonRows($buttonText, $buttonUrl, $payload, 'vk'),
             ], JSON_UNESCAPED_UNICODE);
         }
 
@@ -491,13 +483,7 @@ final class NotificationDeliverySender
             $body['attachments'] = [[
                 'type'    => 'inline_keyboard',
                 'payload' => [
-                    'buttons' => [[
-                        [
-                            'type' => 'link',
-                            'text' => $buttonText,
-                            'url'  => $rich['button_url'],
-                        ],
-                    ]],
+                    'buttons' => $this->urlButtonRows($buttonText, $rich['button_url'], $payload, 'max'),
                 ],
             ]];
         }
@@ -512,6 +498,40 @@ final class NotificationDeliverySender
         if (!$resp->ok()) {
             throw new \RuntimeException('MAX HTTP ' . $resp->status() . ': ' . $resp->body());
         }
+    }
+
+    /**
+     * Ряд кнопок-ссылок. Кнопку мероприятия не меняем по виду; если в payload есть player_profile_url
+     * (только «новая запись») — сначала кнопка профиля, потом мероприятие.
+     * VK умеет inline open_link, поэтому тоже кнопка, не URL в тексте.
+     *
+     * @return array<int, array<int, array<string, mixed>>>
+     */
+    private function urlButtonRows(string $eventText, string $eventUrl, array $payload, string $kind): array
+    {
+        $event = $this->channelLinkButton($kind, $eventText, $eventUrl);
+        $profileUrl = trim((string) ($payload['player_profile_url'] ?? ''));
+        if ($profileUrl === '' || !str_starts_with($profileUrl, 'https://')) {
+            return [[$event]];
+        }
+        $profileText = (string) __('notifications.player_profile_btn', [], 'ru');
+        $profile = $this->channelLinkButton($kind, $profileText, $profileUrl);
+        // Сначала профиль записавшегося, потом мероприятие. Длинные подписи — двумя рядами, короткий ряд — слева направо.
+        if (mb_strlen($eventText) + mb_strlen($profileText) > 40) {
+            return [[$profile], [$event]];
+        }
+
+        return [[$profile, $event]];
+    }
+
+    /** @return array<string, mixed> */
+    private function channelLinkButton(string $kind, string $text, string $url): array
+    {
+        return match ($kind) {
+            'vk'  => ['action' => ['type' => 'open_link', 'link' => $url, 'label' => mb_substr($text, 0, 40)]],
+            'max' => ['type' => 'link', 'text' => $text, 'url' => $url],
+            default => ['text' => $text, 'url' => $url],
+        };
     }
 
     // -------------------------------------------------------------------------
@@ -644,7 +664,10 @@ final class NotificationDeliverySender
         $bookedCount    = trim((string) ($payload['booked_count'] ?? ''));
         $availableCount = trim((string) ($payload['available_count'] ?? ''));
         if ($bookedCount !== '' || $availableCount !== '') {
-            $lines[] = "Сейчас {$bookedCount} мест(о) забронировано, а {$availableCount} доступно.";
+            $bookedLabel = is_numeric($bookedCount)
+                ? trans_choice('notifications.seats_word', (int) $bookedCount, ['count' => (int) $bookedCount], 'ru')
+                : $bookedCount;
+            $lines[] = "Сейчас {$bookedLabel} забронировано, а {$availableCount} доступно.";
             $lines[] = '';
         }
 

@@ -115,7 +115,13 @@
 								<div class="notif-row-text">
 									@if(!empty($notification->body))
 									@php
-									$message = \App\Support\NotifLinks::toHtml($notification->body, __('notifications.follow_link'));
+									$bodyText = (string) $notification->body;
+									$playerName = trim((string) ($payload['player_name'] ?? ''));
+									$playerUrl = trim((string) ($payload['player_profile_url'] ?? ''));
+									if ($type === 'organizer_player_registered' && $playerName !== '' && \App\Support\NotifLinks::isOurUrl($playerUrl)) {
+									    $bodyText = str_replace($playerName, \App\Support\NotifLinks::link($playerName, $playerUrl), $bodyText);
+									}
+									$message = \App\Support\NotifLinks::toHtml($bodyText, __('notifications.follow_link'));
 									@endphp
 									{!! $message !!}
 									@endif

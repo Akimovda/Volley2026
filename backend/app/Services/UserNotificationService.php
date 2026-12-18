@@ -43,6 +43,10 @@ final class UserNotificationService
                 fallbackBody: $body
             );
 
+            if ($type === 'organizer_player_registered' && is_string($rendered['body'] ?? null)) {
+                $rendered['body'] = $this->pluralizeSeatToken($rendered['body']);
+            }
+
             // Базовый payload для хранения в БД (без template_data — он большой)
             $notificationPayload = array_merge($payload, [
                 'title'         => $rendered['title'],
@@ -1207,6 +1211,16 @@ final class UserNotificationService
         }
 
         return array_values(array_unique($result));
+    }
+
+    /** «5 мест(о)» → «5 мест». Остальной текст шаблона не трогаем. */
+    private function pluralizeSeatToken(string $body): string
+    {
+        return (string) preg_replace_callback(
+            '/(\d+)\s+мест\(о\)/u',
+            fn (array $m) => trans_choice('notifications.seats_word', (int) $m[1], ['count' => (int) $m[1]], 'ru'),
+            $body
+        );
     }
 
     private function makeDedupeKey(int $notificationId, string $channel, string $type): string

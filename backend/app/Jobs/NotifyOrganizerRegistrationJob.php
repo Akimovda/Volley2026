@@ -23,17 +23,6 @@ class NotifyOrganizerRegistrationJob implements ShouldQueue
 
     public ?int $bookedSnapshot = null;
 
-    private const POS_LABELS = [
-        'setter'   => 'Связующий',
-        'outside'  => 'Доигровщик',
-        'opposite' => 'Диагональный',
-        'middle'   => 'Центральный',
-        'libero'   => 'Либеро',
-        'blocker'   => 'Блокирующий',
-        'defender'   => 'Защитник',
-        'defender' => 'Защитник',
-    ];
-
     public function __construct(
         public readonly int $occurrenceId,
         public readonly int $playerId,
@@ -174,7 +163,7 @@ class NotifyOrganizerRegistrationJob implements ShouldQueue
             ->where('occurrence_id', $occurrence->id)
             ->whereNull('cancelled_at')
             ->value('position');
-        $playerPosition = $positionCode ? (self::POS_LABELS[$positionCode] ?? $positionCode) : '';
+        $playerPosition = $this->registrationStatusLabel(is_string($positionCode) ? $positionCode : null);
 
         $booked = $this->bookedSnapshot ?? self::countBooked((int) $occurrence->id);
         // Ёмкость даты (с учётом авто увеличения кворума); не расширена — max_players даты ?? мероприятия, как раньше
@@ -192,7 +181,7 @@ class NotifyOrganizerRegistrationJob implements ShouldQueue
         $eventDate = mb_ucfirst($starts->translatedFormat('l')) . ', ' . $starts->translatedFormat('j F');
         $eventTime = $starts->format('H:i') . ($ends ? ' - ' . $ends->format('H:i') : '');
 
-        return [
+        $extra = [
             'player_name'     => $playerName,
             'player_phone'    => (string) ($player->phone ?? ''),
             'player_position' => $playerPosition,
@@ -201,5 +190,39 @@ class NotifyOrganizerRegistrationJob implements ShouldQueue
             'event_date'      => $eventDate,
             'event_time'      => $eventTime,
         ];
+        // Кнопка «Профиль игрока» — только у «новой записи», не у отмены и не у действий организатора.
+        if ($this->type === 'registered') {
+            $extra['player_id'] = (int) $player->id;
+            $extra['player_profile_url'] = $this->playerProfileUrl($player);
+        }
+
+        return $extra;
+    }
+
+    /** Статус записи по-русски. Неизвестное значение не подменяем — иначе пропадёт новый код. */
+    private function registrationStatusLabel(?string $code): string
+    {
+        $code = strtolower(trim((string) $code));
+        if ($code === '') {
+            return '';
+        }
+        $key = 'notifications.reg_status.' . $code;
+        $label = __($key, [], 'ru');
+
+        return $label !== $key ? $label : $code;
+    }
+
+    private function playerProfileUrl(User $player): string
+    {
+        try {
+            $url = route('users.show', ['user' => $player->id]);
+        } catch (\Throwable) {
+            $url = rtrim((string) config('app.url'), '/') . '/user/' . $player->id;
+        }
+        if (str_starts_with($url, 'http://') && str_contains($url, 'volleyplay.club')) {
+            $url = 'https://' . substr($url, 7);
+        }
+
+        return $url;
     }
 }

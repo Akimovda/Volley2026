@@ -34,4 +34,18 @@ return [
     'new_event_broadcast_kind_camp'          => 'camp',
     'new_event_broadcast_kind_master_class'  => 'master class',
     'new_event_broadcast_body'               => 'Hi! A new :kind has been announced: :title — :address, starting :datetime. Details and sign-up via the button!',
+
+    'player_profile_btn' => '👤 Player profile',
+    'seats_word'         => ':count seat|:count seats|:count seats',
+    'reg_status' => [
+        'player'   => 'Main roster',
+        'reserve'  => 'Reserve',
+        'setter'   => 'Setter',
+        'outside'  => 'Outside hitter',
+        'opposite' => 'Opposite',
+        'middle'   => 'Middle blocker',
+        'libero'   => 'Libero',
+        'blocker'  => 'Blocker',
+        'defender' => 'Defender',
+    ],
 ];
