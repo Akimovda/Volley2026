@@ -329,9 +329,7 @@ Schedule::command('matches:played-asks')->everyTenMinutes()->withoutOverlapping(
 // Контрольный отчёт рейтинга по 5 критериям (владельцу в Telegram). Ежемесячный — ВЫКЛ, включаем вместе с model_v2 (RATING_CONTROL_REPORT=true).
 Schedule::command('ratings:control-report --mode=monthly')->monthlyOn(1, '10:00')->timezone('Europe/Moscow')
     ->when(fn () => (bool) config('rating.control_report_enabled', false))->withoutOverlapping(60);
-// Однократный финальный dry-run v2 (после отметок «Кто играл»), 21.12.2026 10:00 МСК — только считает и присылает отчёт, ничего не применяет
-Schedule::command('ratings:control-report --mode=preview --no-snapshot')->dailyAt('10:00')->timezone('Europe/Moscow')
-    ->when(fn () => now('Europe/Moscow')->format('Y-m-d') === '2026-12-21')->withoutOverlapping(60);
+// Однократный dry-run 21.12.2026 снят 18.12: v2 уже на проде.
 
 // Уведомления организаторам мероприятий с запасными («Отметьте, кто играл»): 16.12 10:00 МСК и напоминание 20.12 10:00 МСК —
 // только при RATING_RESERVE_ANNOUNCE=true (включаем после «ок» владельца)
