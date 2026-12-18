@@ -277,11 +277,9 @@ class PaymentController extends Controller
     }
 
     /**
-     * Коррелированный подзапрос "активные регистрации occurrence без организаторского
-     * подтверждения наличной оплаты" — единая точка правды и для счётчика (SELECT
-     * COUNT(*)), и для фильтра "только неоплаченные" (WHERE EXISTS). Платёж создаётся
-     * при регистрации (PaymentService::createForRegistration) для ЛЮБОГО метода —
-     * здесь фильтруем именно method='cash', т.к. это учёт наличных.
+     * Активные регистрации тура, по которым есть наличный долг (Payment::cashDebt:
+     * status=pending). refunded/cancelled/paid долгом не являются. Тот же признак,
+     * что у бана и галочки тура.
      */
     private function unpaidRegistrationsSubquery(): \Illuminate\Database\Query\Builder
     {
@@ -289,12 +287,11 @@ class PaymentController extends Controller
             ->whereColumn('er.occurrence_id', 'event_occurrences.id')
             ->whereRaw('(er.is_cancelled IS NULL OR er.is_cancelled = false)')
             ->where('er.status', '!=', 'cancelled')
-            ->whereNotExists(function ($q) {
+            ->whereExists(function ($q) {
                 $q->select(DB::raw(1))
                     ->from('payments as p')
-                    ->whereColumn('p.registration_id', 'er.id')
-                    ->where('p.method', 'cash')
-                    ->where('p.org_confirmed', true);
+                    ->whereColumn('p.registration_id', 'er.id');
+                Payment::constrainCashDebt($q, 'p');
             });
     }
 

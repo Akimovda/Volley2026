@@ -39,6 +39,29 @@ class Payment extends Model
     public function courtBooking() { return $this->belongsTo(CourtBooking::class); }
 
     /**
+     * Наличный долг — только статус pending. paid, refunded, cancelled и прочие
+     * закрытые статусы долгом не являются. Бан, галочка тура и список «неполная
+     * оплата» берут признак отсюда; бан сверху добавляет дедлайн и живую запись.
+     */
+    public const CASH_DEBT_STATUS = 'pending';
+
+    /** Наличный долг: method=cash и status=pending. Алиас нужен сырому подзапросу списка. */
+    public static function constrainCashDebt($query, string $table = 'payments')
+    {
+        return $query->where($table.'.method', 'cash')->where($table.'.status', self::CASH_DEBT_STATUS);
+    }
+
+    public function scopeCashDebt($query)
+    {
+        return self::constrainCashDebt($query, $query->getModel()->getTable());
+    }
+
+    public function isCashDebt(): bool
+    {
+        return $this->method === 'cash' && $this->status === self::CASH_DEBT_STATUS;
+    }
+
+    /**
      * Платежи, по которым долг по наличным ещё «живой»: запись активна ЛИБО отменена
      * уже после начала мероприятия (после старта отмена долг не гасит). Платежи удалённых
      * аккаунтов (soft delete) исключены — банить уже некого.

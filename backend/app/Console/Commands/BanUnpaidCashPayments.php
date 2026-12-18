@@ -20,8 +20,7 @@ class BanUnpaidCashPayments extends Command
         $dryRun = (bool) $this->option('dry-run');
 
         $payments = Payment::with(['event:id,title,organizer_id', 'user:id,role'])
-            ->where('method', 'cash')
-            ->where('status', 'pending')
+            ->cashDebt()
             ->whereNotNull('cash_ban_deadline_at')
             ->where('cash_ban_deadline_at', '<=', now())
             ->whereNull('cash_banned_at')

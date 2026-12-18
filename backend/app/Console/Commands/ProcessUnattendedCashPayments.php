@@ -81,8 +81,7 @@ class ProcessUnattendedCashPayments extends Command
                     // не находит что гасить — см. CLAUDE.md); без этой проверки отменившему
                     // запись игроку всё равно уходило бы "Требуется оплата"/бан.
                     $pendingPayments = Payment::where('occurrence_id', $occurrence->id)
-                        ->where('method', 'cash')
-                        ->where('status', 'pending')
+                        ->cashDebt()
                         // отмена ДО старта долг гасит, после старта — нет (Payment::scopeWithLiveCashDebt)
                         ->withLiveCashDebt()
                         ->get();

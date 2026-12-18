@@ -59,7 +59,8 @@
                                     @php
                                         $rUser = $row['user'];
                                         $rPayment = $row['payment'];
-                                        $isBanned = !empty($rPayment->cash_banned_at) && !$rPayment->isPaid();
+                                        $isDebt = $rPayment->isCashDebt();
+                                        $isBanned = $isDebt && !empty($rPayment->cash_banned_at);
                                     @endphp
                                     <tr>
                                         <td>
@@ -86,7 +87,7 @@
                                         </td>
                                         <td class="b-600">{{ number_format($rPayment->amount_minor / 100, 2) }} ₽</td>
                                         <td>
-                                            @if($rPayment->isPaid())
+                                            @if(!$isDebt && $rPayment->isPaid())
                                                 <span class="cs b-600">{{ __('profile.pay_ctrl_status_paid') }}</span>
                                             @elseif($isBanned)
                                                 <span class="red b-600">{{ __('profile.pay_ctrl_status_banned') }}</span>
@@ -97,7 +98,7 @@
                                         <td>
                                             <label class="checkbox-item">
                                                 <input type="checkbox" name="paid_user_ids[]" value="{{ $row['registration']->user_id }}"
-                                                    @checked($rPayment->isPaid())>
+                                                    @checked(!$isDebt && $rPayment->isPaid())>
                                                 <div class="custom-checkbox"></div>
                                             </label>
                                         </td>

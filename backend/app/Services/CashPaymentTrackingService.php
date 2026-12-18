@@ -102,9 +102,8 @@ class CashPaymentTrackingService
         $byUser = [];
         if ($userIds) {
             $debts = Payment::query()
+                ->cashDebt()
                 ->whereIn('user_id', $userIds)
-                ->where('method', 'cash')
-                ->where('status', 'pending')
                 ->whereNotIn('id', $currentIds)
                 ->where(function ($q) {
                     $q->whereNotNull('cash_banned_at')
@@ -303,8 +302,7 @@ class CashPaymentTrackingService
     {
         $hasOtherDebt = Payment::where('user_id', $userId)
             ->where('organizer_id', $organizerId)
-            ->where('method', 'cash')
-            ->where('status', 'pending')
+            ->cashDebt()
             ->where('id', '!=', $paidPaymentId)
             ->where(function ($q) {
                 $q->whereNotNull('cash_banned_at')
