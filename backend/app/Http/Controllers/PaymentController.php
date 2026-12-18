@@ -277,11 +277,10 @@ class PaymentController extends Controller
     }
 
     /**
-     * Коррелированный подзапрос "активные регистрации occurrence без организаторского
-     * подтверждения наличной оплаты" — единая точка правды и для счётчика (SELECT
-     * COUNT(*)), и для фильтра "только неоплаченные" (WHERE EXISTS). Платёж создаётся
-     * при регистрации (PaymentService::createForRegistration) для ЛЮБОГО метода —
-     * здесь фильтруем именно method='cash', т.к. это учёт наличных.
+     * Коррелированный подзапрос "активные регистрации occurrence без оплаченного
+     * наличного платежа" — единая точка правды и для счётчика (SELECT COUNT(*)),
+     * и для фильтра "только неоплаченные" (WHERE EXISTS). Как галочка на странице
+     * тура и как бан: смотрим status платежа, не флаг org_confirmed.
      */
     private function unpaidRegistrationsSubquery(): \Illuminate\Database\Query\Builder
     {
@@ -294,7 +293,7 @@ class PaymentController extends Controller
                     ->from('payments as p')
                     ->whereColumn('p.registration_id', 'er.id')
                     ->where('p.method', 'cash')
-                    ->where('p.org_confirmed', true);
+                    ->where('p.status', 'paid');
             });
     }
 
