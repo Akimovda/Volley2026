@@ -71,6 +71,18 @@
                                                     #{{ $row['registration']->user_id }}
                                                 @endif
                                             </div>
+                                            @foreach($row['other_debts'] ?? [] as $debt)
+                                                @php
+                                                    $what = trim(($debt['event_title'] ?? '') . ($debt['when'] !== '' ? ', ' . $debt['when'] : '') . ', ' . $debt['amount'] . ' ₽', ' ,');
+                                                @endphp
+                                                <div class="red f-14 mt-1">
+                                                    @if($debt['same_organizer'])
+                                                        {{ __('profile.pay_ctrl_other_debt', ['what' => $what]) }}
+                                                    @else
+                                                        {{ __('profile.pay_ctrl_other_debt_org', ['organizer' => $debt['organizer'] !== '' ? $debt['organizer'] : '—', 'what' => $what]) }}
+                                                    @endif
+                                                </div>
+                                            @endforeach
                                         </td>
                                         <td class="b-600">{{ number_format($rPayment->amount_minor / 100, 2) }} ₽</td>
                                         <td>
