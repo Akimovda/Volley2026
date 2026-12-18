@@ -81,6 +81,7 @@ return [
     'admin_broadcasts'           => 'Рассылки',
     'admin_impersonate'          => 'Войти как...',
     'admin_apps'                 => 'Настройка App',
+    'admin_platform_channel'     => 'Общий канал анонсов',
 
     // OAuth кнопки
     'auth_apple'    => 'Войти через Apple',

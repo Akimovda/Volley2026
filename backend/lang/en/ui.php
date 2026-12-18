@@ -81,6 +81,7 @@ return [
     'admin_broadcasts'             => 'Broadcasts',
     'admin_impersonate'            => 'Sign in as...',
     'admin_apps'                   => 'App settings',
+    'admin_platform_channel'       => 'Shared announcement channel',
 
     // OAuth buttons
     'auth_apple'    => 'Sign in with Apple',

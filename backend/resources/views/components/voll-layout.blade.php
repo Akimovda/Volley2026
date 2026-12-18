@@ -660,6 +660,10 @@
 									<span class="menu-text"><x-ico name="layers" /> {{ __('levelscales.title') }}</span>
 								</a>
 								
+								<a href="{{ route('admin.platform_channel.index') }}" class="menu-item">
+									<span class="menu-text"><x-ico name="megaphone" /> {{ __('ui.admin_platform_channel') }}</span>
+								</a>
+								
 							</nav>
 						</div>
 						@endif
