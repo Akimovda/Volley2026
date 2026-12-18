@@ -51,7 +51,7 @@ class CashPaymentTrackingService
             ->orderBy('created_at')
             ->get();
 
-        return $registrations->map(function (EventRegistration $reg) use ($event, $occurrence) {
+        $rows = $registrations->map(function (EventRegistration $reg) use ($event, $occurrence) {
             $payment = Payment::where('occurrence_id', $occurrence->id)
                 ->where('user_id', $reg->user_id)
                 ->where('method', 'cash')
@@ -83,6 +83,62 @@ class CashPaymentTrackingService
                 'user'         => $reg->user,
                 'payment'      => $payment,
             ];
+        });
+
+        return $this->attachOtherDebts($rows, (int) $event->organizer_id);
+    }
+
+    /**
+     * Другие живые наличные долги этих игроков (другая дата или другой организатор).
+     * Именно они не дают снять бан, когда текущую строку уже отметили оплаченной.
+     *
+     * @param  Collection<int, array{registration: EventRegistration, user: mixed, payment: Payment}>  $rows
+     * @return Collection<int, array{registration: EventRegistration, user: mixed, payment: Payment, other_debts: list<array<string, mixed>>}>
+     */
+    private function attachOtherDebts(Collection $rows, int $organizerId): Collection
+    {
+        $userIds = $rows->map(fn ($row) => (int) $row['registration']->user_id)->unique()->values()->all();
+        $currentIds = $rows->map(fn ($row) => (int) $row['payment']->id)->all();
+        $byUser = [];
+        if ($userIds) {
+            $debts = Payment::query()
+                ->whereIn('user_id', $userIds)
+                ->where('method', 'cash')
+                ->where('status', 'pending')
+                ->whereNotIn('id', $currentIds)
+                ->where(function ($q) {
+                    $q->whereNotNull('cash_banned_at')
+                        ->orWhere(function ($qq) {
+                            $qq->whereNotNull('cash_ban_deadline_at')->where('cash_ban_deadline_at', '<=', now());
+                        });
+                })
+                ->withLiveCashDebt()
+                ->with(['event:id,title,organizer_id', 'event.organizer:id,first_name,last_name', 'registration.occurrence:id,starts_at,timezone'])
+                ->get();
+            foreach ($debts as $debt) {
+                $occ = $debt->registration?->occurrence;
+                $tz = $occ?->timezone ?: 'UTC';
+                $rawStart = $occ?->getRawOriginal('starts_at');
+                $when = $rawStart
+                    ? Carbon::parse($rawStart, 'UTC')->setTimezone($tz)->locale('ru')->translatedFormat('j F Y, H:i')
+                    : '';
+                $org = $debt->event?->organizer;
+                $orgName = trim(implode(' ', array_filter([$org?->first_name, $org?->last_name])));
+                $byUser[(int) $debt->user_id][] = [
+                    'payment_id'    => (int) $debt->id,
+                    'event_title'   => (string) ($debt->event?->title ?? ''),
+                    'when'          => $when,
+                    'amount'        => number_format(((int) $debt->amount_minor) / 100, 0, '.', ' '),
+                    'same_organizer'=> (int) $debt->organizer_id === $organizerId,
+                    'organizer'     => $orgName,
+                ];
+            }
+        }
+
+        return $rows->map(function ($row) use ($byUser) {
+            $row['other_debts'] = $byUser[(int) $row['registration']->user_id] ?? [];
+
+            return $row;
         });
     }
 
