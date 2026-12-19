@@ -158,7 +158,8 @@ class RatingModelV2Test extends TestCase
             return array_map(fn ($u) => $e->players('classic')[$u]['mu'] - $e->toMu($decl['classic'][$u][0]['rating']), array_combine($A, $A));
         };
         $p0 = $run([]); $p2 = $run(['p2_k' => 0.3]);
-        $this->assertEqualsWithDelta(array_sum($p0), array_sum($p2), 1e-9, 'сумма сдвигов команды сохраняется');
+        // каждый μ пишется с точностью колонки (3 знака), сумма трёх округлений может разойтись на 0.001
+        $this->assertEqualsWithDelta(array_sum($p0), array_sum($p2), 1.5e-3, 'сумма сдвигов команды сохраняется');
         $this->assertLessThan($p0[1], $p2[1], 'сильнейший при победе получает меньше');
         $this->assertGreaterThan($p0[3], $p2[3], 'слабейший — больше');
     }

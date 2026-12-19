@@ -68,7 +68,8 @@ class RatingBenchTest extends TestCase
             $e->process($this->match([1], [2], 'A', $sets));
             $d = $e->players('classic')[1]['mu'] - $e->toMu(3.0);
             $this->assertGreaterThanOrEqual(0.6 * $d0 - 1e-6, $d);
-            $this->assertLessThanOrEqual(1.4 * $d0 + 1e-6, $d);
+            // стенд после матча округляет μ до тысячных, как колонка numeric(6,3); допуск на это округление
+            $this->assertLessThanOrEqual(1.4 * $d0 + 1e-3, $d);
             $this->assertGreaterThan(0, $d, 'победитель не уходит в минус');
         }
         // разгром сильнее, чем волевая победа
