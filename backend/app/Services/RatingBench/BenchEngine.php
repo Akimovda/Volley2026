@@ -197,11 +197,21 @@ final class BenchEngine
 
         $hasMan = false; foreach (array_merge($A, $B) as $u) if (($this->genders[$u] ?? null) === 'm') { $hasMan = true; break; }
         $eA = $this->effMus($dir, $A, $hasMan); $eB = $this->effMus($dir, $B, $hasMan);
-        $nA = count($A); $nB = count($B); $k = min($nA, $nB);
-        $sA = $k / $nA; $sB = $k / $nB;
-        $muA = array_sum($eA) * $sA; $muB = array_sum($eB) * $sB;
-        $sgA = 0.0; foreach ($A as $u) $sgA += $this->st[$dir][$u]['sigma'] ** 2; $sgA *= $sA;
-        $sgB = 0.0; foreach ($B as $u) $sgB += $this->st[$dir][$u]['sigma'] ** 2; $sgB *= $sB;
+        $seat = $m['seat'] ?? null;
+        $nA = count($A); $nB = count($B);
+        if ($seat === null) {
+            $k = min($nA, $nB); $sA = $k / $nA; $sB = $k / $nB;
+            $muA = array_sum($eA) * $sA; $muB = array_sum($eB) * $sB;
+            $sgA = 0.0; foreach ($A as $u) $sgA += $this->st[$dir][$u]['sigma'] ** 2; $sgA *= $sA;
+            $sgB = 0.0; foreach ($B as $u) $sgB += $this->st[$dir][$u]['sigma'] ** 2; $sgB *= $sB;
+        } else {
+            $sumA = 0.0; $sumB = 0.0; $sgA = 0.0; $sgB = 0.0; $seatsA = 0.0; $seatsB = 0.0;
+            foreach ($A as $u) { $sw = $seat[$u] ?? 1.0; $sumA += $sw * $eA[$u]; $sgA += $sw * $this->st[$dir][$u]['sigma'] ** 2; $seatsA += $sw; }
+            foreach ($B as $u) { $sw = $seat[$u] ?? 1.0; $sumB += $sw * $eB[$u]; $sgB += $sw * $this->st[$dir][$u]['sigma'] ** 2; $seatsB += $sw; }
+            $seatsA = max(1e-9, $seatsA); $seatsB = max(1e-9, $seatsB);
+            $k = min($seatsA, $seatsB); $sA = $k / $seatsA; $sB = $k / $seatsB;
+            $muA = $sumA * $sA; $muB = $sumB * $sB; $sgA *= $sA; $sgB *= $sB;
+        }
         $cSq = 2 * $this->p['beta'] ** 2 + $sgA + $sgB; $c = sqrt($cSq);
         $tA = ($muA - $muB) / $c;
         $pA = self::cdf($tA);
@@ -228,7 +238,8 @@ final class BenchEngine
 
         // вес матча
         $w0 = (float) ($m['weight'] ?? 1.0);
-        if (!$m['lineup_known']) $w0 *= $this->p['unknown_lineup_weight'];
+        // delta_scale задан — штраф неизвестного состава уже разложен по игрокам, матч целиком не режем
+        if (!$m['lineup_known'] && !isset($m['delta_scale'])) $w0 *= $this->p['unknown_lineup_weight'];
         if ($m['kb']) { $T = $sets[0][2] ?? 21; $w0 *= $T >= 21 ? $this->p['kb_w21'] : $this->p['kb_w15']; }
 
         // единицы обновления: матч целиком или каждая партия
@@ -299,6 +310,10 @@ final class BenchEngine
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v * $mult;
                     }
+                    if (isset($m['seat']) || isset($m['delta_scale'])) {
+                        $dw = ($m['seat'][$u] ?? 1.0) * ($m['delta_scale'][$u] ?? 1.0);
+                        $d *= $dw; $sgPart *= $dw;
+                    }
                     $dd[$u] = $d; $sgd[$u] = $sgPart;
                 }
                 // P2 (классика): сумма сдвигов команды сохраняется, делится по разнице рейтинга игрока со средним команды:
@@ -306,7 +321,20 @@ final class BenchEngine
                 if ($this->p['p2_k'] > 0 && ($dir === 'classic' || $this->p['p2_beach']) && count($team) > 1) {
                     $T = array_sum($dd);
                     if (abs($T) > 1e-12) {
-                        $rs = []; foreach ($team as $u) $rs[$u] = $this->toRating($effAll[$u]);
+                        // Как в бою: рейтинг для P2 — сила до перевода в μ (надёжная сила, затем F2), не toRating(toMu(...)). Иначе двойное округление расходится на границе .xxx5.
+                        $rs = [];
+                        foreach ($team as $u) {
+                            $raw = $this->toRating($this->st[$dir][$u]['mu']);
+                            $rt = $raw;
+                            if ($this->st[$dir][$u]['n'] < $this->p['prelim_min'] && $this->p['reliability'] > 0) {
+                                $kk = 1 - $this->p['reliability'] * (1 - $this->st[$dir][$u]['n'] / $this->p['prelim_min']);
+                                $rt = $this->p['unknown_rating'] + ($raw - $this->p['unknown_rating']) * $kk;
+                            }
+                            if ($this->p['f2'] && $hasMan && ($this->genders[$u] ?? null) === 'f') {
+                                $rt = round(max(1.0, $rt - $this->p['f2_offset']), 2);
+                            }
+                            $rs[$u] = $rt;
+                        }
                         $rm = array_sum($rs) / count($rs); $sg = $T > 0 ? 1.0 : -1.0;
                         $tilt = []; $sum = 0.0;
                         foreach ($team as $u) { $tilt[$u] = $dd[$u] * max($this->p['p2_floor'], 1.0 - $this->p['p2_k'] * $sg * ($rs[$u] - $rm)); $sum += $tilt[$u]; }
@@ -339,7 +367,9 @@ final class BenchEngine
             $sg = $dSg[$u];
             $t0 = $this->p['s_prop'] ? ($dPre[$u] ?? $tot) : $tot;
             if (($this->p['f1'] || ($this->p['s_prop'] && $this->p['v3'])) && abs($t0) > 1e-12 && abs($ap) < abs($t0)) $sg *= abs($ap) / abs($t0);
-            $s['mu'] += $ap; $s['sigma'] = max($this->p['min_sigma'], $s['sigma'] - $sg);
+            // Бой: computeUpdateV2 округляет до 4 знаков, колонка numeric(6,3) — ещё раз до 3. Следующий матч читает уже это. Один round(..., 3) на границе .xxx5 даёт другой старт.
+            $s['mu'] = round(round($s['mu'] + $ap, 4), 3);
+            $s['sigma'] = round(round(max($this->p['min_sigma'], $s['sigma'] - $sg), 4), 3);
             $s['n']++; $s['last'] = $ts;
             if (isset($this->truth[$dir][$u])) {
                 $e = ($this->toRating($s['mu']) - $this->truth[$dir][$u]) ** 2;

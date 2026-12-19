@@ -38,7 +38,9 @@ class TournamentOpenSkillService
         ?string $at = null,
         ?array $sets = null,
         ?string $eveningKey = null,
-        ?array $setPlayers = null
+        ?array $setPlayers = null,
+        ?array $seatWeight = null,
+        ?array $deltaScale = null
     ): void {
         if (empty($winnerIds) || empty($loserIds)) return;
 
@@ -104,7 +106,7 @@ class TournamentOpenSkillService
         $loserRatings  = $this->getRatings($loserIds,  $careerMap, 'mu', 'sigma');
 
         if (RatingModel::v2()) {
-            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers, $direction, $nBefore);
+            [$newWinner, $newLoser] = $this->computeUpdateV2($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $sets, $eveningKey, $setPlayers, $direction, $nBefore, $seatWeight, $deltaScale);
         } else {
             [$newWinner, $newLoser] = $this->computeUpdate($winnerRatings, $loserRatings, $weight, $shiftIds, $winnerIds, $loserIds, $strength, $caps);
         }
@@ -299,11 +301,26 @@ class TournamentOpenSkillService
                 }
 
                 $weight = $match->stage?->type === TournamentStage::TYPE_FRIENDLY ? (float) config('rating.friendly_weight', 0.5) : 1.0;
-                // состав на площадке неизвестен (нет match_set_lineups/отметок «кто играл» хотя бы у одной команды) — вес ниже; Король пляжа — пары известны
-                if (!$isKb && (empty($onCourt[$match->id][$winnerTeamId]) || empty($onCourt[$match->id][$loserTeamId]))) {
+                $v2 = RatingModel::v2();
+                $seat = null;
+                $deltaScale = null;
+                // Флаг: штраф неизвестного состава только у той стороны, у которой его нет. Иначе — как раньше, на весь матч.
+                if ($v2 && !$isKb && config('rating.oncourt_from_stats', false)) {
+                    $seat = [];
+                    $deltaScale = [];
+                    $half = (float) config('rating.unknown_lineup_weight', 0.5);
+                    foreach ([[$winnerTeamId, $winnerIds], [$loserTeamId, $loserIds]] as [$tid, $ids]) {
+                        $known = !empty($onCourt[$match->id][$tid]);
+                        foreach ($ids as $uid) {
+                            $seat[$uid] = $this->seatWeights[$match->id][$tid][$uid] ?? 1.0;
+                            if (!$known) {
+                                $deltaScale[$uid] = $half;
+                            }
+                        }
+                    }
+                } elseif (!$isKb && (empty($onCourt[$match->id][$winnerTeamId]) || empty($onCourt[$match->id][$loserTeamId]))) {
                     $weight *= (float) config('rating.unknown_lineup_weight', 0.5);
                 }
-                $v2 = RatingModel::v2();
                 $shift  = $v2
                     ? $this->womenAnyShift($winnerIds, $loserIds, $genders)
                     : array_merge($this->womenToShift($winnerIds, $genders), $this->womenToShift($loserIds, $genders));
@@ -328,7 +345,7 @@ class TournamentOpenSkillService
                 $this->processMatchByIds(
                     $winnerIds, $loserIds, $direction,
                     $seasonId, $leagueId, $event->id, $match->id,
-                    $weight, $shift, $at, $sets, $eveningKey, $setPlayers
+                    $weight, $shift, $at, $sets, $eveningKey, $setPlayers, $seat, $deltaScale
                 );
                 $match->forceFill(['stats_processed_at' => now()])->saveQuietly();
                 $processed++;
@@ -432,7 +449,7 @@ class TournamentOpenSkillService
     private function loadOnCourt(array $matchIds): array
     {
         $out = [];
-        $this->setMarks = []; $this->liveMatches = [];
+        $this->setMarks = []; $this->liveMatches = []; $this->seatWeights = [];
         if (!$matchIds) return $out;
         foreach (array_chunk($matchIds, 2000) as $chunk) {
             foreach (DB::table('match_set_lineups')->whereIn('match_id', $chunk)->get(['match_id', 'team_id', 'user_id']) as $r) {
@@ -474,8 +491,65 @@ class TournamentOpenSkillService
             if (config('rating.auto_known_lineup', true) && RatingModel::v2()) {
                 $this->fillAutoRoster($chunk, $out);
             }
+            if (config('rating.oncourt_from_stats', false) && RatingModel::v2()) {
+                $this->fillFromStats($chunk, $out);
+            }
         }
         return $out;
+    }
+
+    /** @var array<int,array<int,array<int,float>>> [матч][команда][игрок] => вес места из статистики */
+    private array $seatWeights = [];
+
+    /** Команды с запасными без расстановки и отметок: веса мест из ненулевой статистики. k=0 — не трогаем. */
+    private function fillFromStats(array $matchIds, array &$out): void
+    {
+        $rows = DB::table('tournament_matches as m')->join('tournament_stages as s', 's.id', '=', 'm.stage_id')
+            ->whereIn('m.id', $matchIds)->where('s.type', '!=', 'king_beach')
+            ->get(['m.id', 'm.team_home_id', 'm.team_away_id', 's.event_id', 's.type']);
+        $teams = [];
+        foreach ($rows as $r) {
+            foreach ([$r->team_home_id, $r->team_away_id] as $t) {
+                if ($t && empty($out[$r->id][$t])) {
+                    $teams[$t] = true;
+                }
+            }
+        }
+        if (!$teams) {
+            return;
+        }
+        $rosters = [];
+        foreach (DB::table('event_team_members')->whereIn('event_team_id', array_keys($teams))->where('confirmation_status', 'confirmed')->get(['event_team_id', 'user_id']) as $x) {
+            $rosters[$x->event_team_id][] = (int) $x->user_id;
+        }
+        $or = implode(' OR ', array_map(fn ($f) => "$f > 0", \App\Services\RatingBench\OnCourtFromStats::FIELDS));
+        $active = [];
+        foreach (DB::select('SELECT match_id, team_id, user_id FROM match_player_stats WHERE match_id = ANY(?) AND (' . $or . ') GROUP BY match_id, team_id, user_id', ['{' . implode(',', $matchIds) . '}']) as $r) {
+            $active[$r->match_id][$r->team_id][] = (int) $r->user_id;
+        }
+        $events = \App\Models\Event::with(['tournamentSetting', 'gameSettings'])->whereIn('id', $rows->pluck('event_id')->unique())->get()->keyBy('id');
+        $size = [];
+        foreach ($rows as $r) {
+            $ev = $events->get($r->event_id);
+            if (!$ev) {
+                continue;
+            }
+            $F = $size[$r->event_id . $r->type] ??= \App\Services\MatchSchemeProfile::rosterSize($ev, $r->type === 'friendly');
+            foreach ([$r->team_home_id, $r->team_away_id] as $t) {
+                if (!$t || !empty($out[$r->id][$t])) {
+                    continue;
+                }
+                $ids = $rosters[$t] ?? [];
+                $w = \App\Services\RatingBench\OnCourtFromStats::weights($ids, $active[$r->id][$t] ?? [], $F);
+                if ($w === null) {
+                    continue;
+                }
+                foreach ($w as $u => $share) {
+                    $out[$r->id][$t][$u] = true;
+                    $this->seatWeights[$r->id][$t][$u] = $share;
+                }
+            }
+        }
     }
 
     /** Для команд без расстановки/отметок/состава по умолчанию, у которых заявка ≤ размера состава по формату, состав матча = вся заявка. */
@@ -707,7 +781,7 @@ class TournamentOpenSkillService
      *
      * @param array|null $sets партии с точки зрения победителя: [[очки победителя, очки соперника, цель партии], …]
      */
-    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null, ?string $direction = null, ?array $nBefore = null): array
+    private function computeUpdateV2(array $winnerRatings, array $loserRatings, float $weight, array $shiftIds, array $winnerIds, array $loserIds, array $strength, ?array $sets, ?string $eveningKey, ?array $setPlayers = null, ?string $direction = null, ?array $nBefore = null, ?array $seatWeight = null, ?array $deltaScale = null): array
     {
         $b = max(1e-9, (float) config('rating.b', 0.20));
         $v22 = $nBefore !== null && RatingModel::v22();
@@ -736,10 +810,35 @@ class TournamentOpenSkillService
             }
         }
         $nW = max(1, count($winnerRatings)); $nL = max(1, count($loserRatings));
-        $k = min($nW, $nL); $sW = $k / $nW; $sL = $k / $nL;
-        $muW = $eff($winnerRatings, $winnerIds) * $sW; $muL = $eff($loserRatings, $loserIds) * $sL;
-        $sigmaWsq = array_sum(array_map(fn ($r) => $r['sigma'] ** 2, $winnerRatings)) * $sW;
-        $sigmaLsq = array_sum(array_map(fn ($r) => $r['sigma'] ** 2, $loserRatings)) * $sL;
+        $seatOf = fn ($uid) => $seatWeight[$uid] ?? 1.0;
+        if ($seatWeight === null) {
+            $k = min($nW, $nL); $sW = $k / $nW; $sL = $k / $nL;
+            $muW = $eff($winnerRatings, $winnerIds) * $sW; $muL = $eff($loserRatings, $loserIds) * $sL;
+            $sigmaWsq = array_sum(array_map(fn ($r) => $r['sigma'] ** 2, $winnerRatings)) * $sW;
+            $sigmaLsq = array_sum(array_map(fn ($r) => $r['sigma'] ** 2, $loserRatings)) * $sL;
+        } else {
+            $muOf = function (array $r, $uid) use ($shiftIds, $strength): float {
+                $mu = $r['mu'];
+                $rt = ($uid !== null && isset($strength[$uid])) ? (float) $strength[$uid] : null;
+                if ($shiftIds && $uid !== null && in_array($uid, $shiftIds, true)) {
+                    $rt = RatingModel::womanAdjusted($rt ?? RatingScale::toRating($mu));
+                }
+                return $rt !== null ? RatingScale::toMu($rt) : $mu;
+            };
+            $sumW = 0.0; $sumL = 0.0; $sgW = 0.0; $sgL = 0.0; $seatsW = 0.0; $seatsL = 0.0;
+            foreach ($winnerRatings as $i => $r) {
+                $uid = $winnerIds[$i]; $sw = $seatOf($uid);
+                $sumW += $sw * $muOf($r, $uid); $sgW += $sw * $r['sigma'] ** 2; $seatsW += $sw;
+            }
+            foreach ($loserRatings as $i => $r) {
+                $uid = $loserIds[$i]; $sw = $seatOf($uid);
+                $sumL += $sw * $muOf($r, $uid); $sgL += $sw * $r['sigma'] ** 2; $seatsL += $sw;
+            }
+            $seatsW = max(1e-9, $seatsW); $seatsL = max(1e-9, $seatsL);
+            $k = min($seatsW, $seatsL); $sW = $k / $seatsW; $sL = $k / $seatsL;
+            $muW = $sumW * $sW; $muL = $sumL * $sL;
+            $sigmaWsq = $sgW * $sW; $sigmaLsq = $sgL * $sL;
+        }
         $cSq = 2 * self::BETA ** 2 + $sigmaWsq + $sigmaLsq; $c = sqrt($cSq);
         $t = ($muW - $muL) / $c;
         $pr = 1.0 / (1.0 + exp(-(float) config('rating.gamma', 0.90) * $b * (($muW - $muL) / $k)));   // вероятность розыгрыша у победителя
@@ -791,6 +890,11 @@ class TournamentOpenSkillService
                         $d = $dc;
                     } else {
                         $d = $un['w'] * ($isWinner ? 1 : -1) * $rf * $v;
+                    }
+                    $dw = ($seatWeight[$uid] ?? 1.0) * ($deltaScale[$uid] ?? 1.0);
+                    if ($seatWeight !== null || $deltaScale !== null) {
+                        $d *= $dw;
+                        $sgPart *= $dw;
                     }
                     $dd[$uid] = $d; $sgd[$uid] = $sgPart;
                 }
